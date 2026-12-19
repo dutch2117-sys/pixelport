@@ -150,8 +150,8 @@ The current source is authoritative for exact values and mechanics. The playable
 | PT-01 | Remove the floating Ready to Fly / Flight Board panel. Put a small numerical badge on the existing Flights navigation button showing how many aircraft are ready to depart, reclaiming screen space for the airstrip. | Implemented in 0.1.1 |
 | PT-02 | Redesign airport art from straight top-down to the user's reference's angled, detailed, colorful isometric pixel-art look. Give buildings depth and shadows, recognizable aircraft sprites, richer scenery, and visually evolving weather/seasonal details. Keep the airport visible behind panels. Use original artwork and a distinct layout, rather than copying another game's assets. | Implemented in 0.1.1 |
 | PT-03 | Rebalance progression to make the early game faster and target working toward spaceport development at approximately six months of normal play. Tune prices, earnings and unlock/upgrade pacing together. | Early economy rebalance implemented in 0.1.1; six-month spaceport progression target remains open pending late-game content and validation |
-| PT-04 | Explore additional passive income beyond owned-aircraft flight payouts, including airport facilities and services that generate Aero Credits automatically. | Discussion requested; no design change approved or code implemented |
-| PT-05 | Reintroduce visiting airlines as a passive-income possibility: independent aircraft arrive and depart automatically, earn AC per visit, and become more frequent and numerous as the airport develops, giving the airport a livelier appearance. | User-directed design possibility; not implemented |
+| PT-04 | Explore additional passive income beyond owned-aircraft flight payouts, including airport facilities and services that generate Aero Credits automatically. | Priority for 0.2; implementation details pending |
+| PT-05 | Reintroduce visiting airlines as a passive-income possibility: independent aircraft arrive and depart automatically, earn AC per visit, and become more frequent and numerous as the airport develops, giving the airport a livelier appearance. | Priority for 0.2; not implemented |
 
 ### PT-04 — Passive income exploration (proposed, not approved)
 
@@ -184,3 +184,23 @@ The current source is authoritative for exact values and mechanics. The playable
 - If making changes without deployment is requested, respect that and do not push.
 - On new notes: add a backlog entry, mark status, and clarify proposals versus accepted changes. On implementation authorization: group notes into the intended release, test, and mark verified completed items.
 - For planning, read this file instead of reconstructing the entire conversation. Where it differs from the current code, distinguish planned design from shipped behavior rather than silently assuming implementation.
+
+## 12. Development roadmap — proposed release plan
+
+**Priority update (user, 2026-12-19):** Put passive income modules first in the next development cycle; continue building incrementally beyond the enjoyable 0.1.1 prototype after the user's first 3–4 hours of play. The user asked for a development roadmap; exact release numbering, scope, income formulas and milestone timelines below are recommendations, not a schedule or implementation authorization.
+
+| Release | Priority and scope |
+|---|---|
+| 0.2 — Living airport | First priority: PT-04 and PT-05. Introduce automatic visiting aircraft (arrivals, turnaround, departures, fees, traffic growth with airport development) and initial facility income modules (e.g. parking, café, hangar rental, museum admission where unlocked). Preserve existing saves and use automatic offline catch-up. Add a compact income breakdown for owned flights, visitors and facilities. Implement in small testable increments and playtest both together. |
+| 0.2.x — Pacing and polish | Incorporate playtest feedback; tune visitor frequency/capacity, passive revenue, investment paybacks, badge and scene visibility, and performance. Test new and existing saves plus multi-day offline catch-up. |
+| 0.3 — Regional airport | Add regional turboprops and light/regional jets, more runway/apron development, relevant visitor types, facility upgrades and new construction plots. Make airport stages visibly distinct. |
+| 0.4 — World exploration | Expand real-world airport coverage, interactive world/passport map, country/region achievements, distance and route filters, and richer Flight Board opportunities/events. |
+| 0.5 — Aviation collection | Broaden historical, international military (noncombat), cargo and civilian aircraft catalogs, recognizable original sprites, heritage liveries, specialized missions, museums and facilities. Add collection search/filtering and aircraft/visit milestones. |
+| 0.6 — International airport | Introduce major passenger and cargo jets, long-haul routes measured in hours, larger terminals and gates, hotel/retail/cargo and visitor income, stronger automation and airport expansion. |
+| 0.7 — Global hub and research | Introduce widebody and ultra-long-haul aircraft, freighters, experimental aircraft, research facilities/contracts, major infrastructure upgrades and staged prerequisites for spaceport development. |
+| 0.8 — Spaceport | Add spaceport construction milestones, real-world spacecraft and civilian space opportunities, distinct facilities and long missions; validate the economy from a new and established save. |
+| 0.9+ / 1.0 — Refinement | Expand the catalog, add recurring events and achievements, tune late-game progression, improve art, performance, accessibility and save reliability. Consider optional cloud saves as a separately scoped feature. |
+
+**Illustrative player progression targets (normal play with regular idle catch-up; not release dates):** First session: purchase an additional aircraft and unlock or work toward initial passive modules; days 1–7: develop a local airport; weeks 2–4: regional airport; months 2–3: international airport; months 4–5: global hub and advanced research; around month 6: start working toward a spaceport. These milestones are hypotheses; use simulations and actual playtests to tune them, not hard-coded calendar locks. Preserve permanent progression, unlimited aircraft ownership, no operating expenses, real-world aircraft, visual-only weather, and uncapped offline earnings.
+
+**Release gate:** Each release is playable and backward-compatible where feasible, verified with regression tests and scenario simulations before deployment, and documented here. Prefer smaller releases with user feedback between them. Avoid automatically changing numerical rules or implementing future roadmap items without user authorization.
