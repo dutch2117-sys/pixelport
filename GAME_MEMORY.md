@@ -1,0 +1,164 @@
+# Pixelport — Living Game Memory
+
+**Last updated:** 2026-12-19  
+**Current release:** 0.1, with fullscreen update  
+**Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
+**Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
+
+This is Pixelport's durable design record. Consult this document and the current repository before planning or changing the game. It records user-approved decisions, the current prototype, and unimplemented feedback separately. Update it when a decision is made or an authorized change ships. Do not treat an idea, balancing example, or playtest note as permission to implement it.
+
+## 1. Game identity and goals
+
+- **Name:** Pixelport.
+- Original long-term idle airport tycoon. Start at a small local airport and gradually develop it into a global aviation hub, with potential spaceflight at very advanced levels.
+- Three complementary goals: **build** the airport, **collect** aircraft, and **explore** real-world destinations.
+- Main currency: **Aero Credits (AC)**. No dollars, operating expenses, upkeep, or separate fuel budgets.
+- Permanent progression; no prestige resets. Large purchases and major milestones should take time.
+- Player earns from their own aircraft only. No automatic income from visiting third-party airlines.
+- The player can own unlimited aircraft, including multiple copies of every model. Do not impose an ownership cap.
+- Standard aircraft remain available once unlocked; special editions rotate and should return eventually.
+- Real-world aircraft only, including civilian, historical, military, experimental and eventual real-world spacecraft. Military aircraft operate noncombat training, demonstrations, transport or research flights. No combat gameplay.
+
+## 2. Platform and presentation
+
+- Target mobile browser, particularly iPhone in landscape.
+- The animated airport is the main screen and remains visible behind management panels.
+- Small bottom navigation buttons open panels for Airport, Flights, Fleet, Build, Passport and Collection. Settings is also accessible.
+- The preferred art direction is detailed, colorful isometric pixel art with angled 2.5D depth, original building and aircraft artwork, and visible environmental details. **This is the requested direction for 0.2, not the currently shipped art style.**
+- Current airport art is procedural, pixelated overhead artwork. Preserve gameplay logic when redesigning the rendering.
+- Upgrade locations are predetermined; empty future construction plots are visible.
+- Weather is based on the selected airport's actual local conditions and is **visual only**. It must not reduce earnings, suspend dispatch, or penalize airport choice.
+- Day/night lighting uses the selected airport's local time and sunrise/sunset where available. Aircraft continue flying overnight.
+- Full Screen setting is implemented, with an iPhone Home Screen web app fallback where native browser fullscreen is unsupported. Landscape safe areas matter.
+
+## 3. Starting conditions and airport geography
+
+- New player chooses a real-world airport. All starting airports have equivalent facilities and difficulty; choosing a major city does not skip progression.
+- Flight distances use real-world airport coordinates, rounded for gameplay. Flight times and aircraft statistics are intentionally game-balanced.
+- Regional variation can influence scenery, not progression difficulty.
+- No destination purchase system: the **Flight Board replaces it**.
+- Long-term target of hundreds of airports; do not promise an exact catalog size until validated.
+
+## 4. The flight loop (confirmed)
+
+1. Owned aircraft completes a round trip and earns AC.
+2. Aircraft becomes ready after its turnaround, and starts an automatic departure countdown (15 minutes initially).
+3. Player can choose a compatible Flight Board opportunity and manually dispatch the aircraft early. Manual departure earns a small income bonus.
+4. If the player does not dispatch, the plane automatically departs when the countdown expires, including offline.
+5. Flight completes, income is credited, the airport visit is recorded, and the cycle repeats.
+
+- Short early-game flights; longer flights may last hours or days later.
+- Offline earnings and construction continue indefinitely at normal rates. No daily cap or reduced offline payout.
+- Manual dispatch rewards active play; idle play remains rewarding without constant check-ins.
+- Manual route choice plus unlockable automatic route optimization.
+- Income is awarded on returning to the home airport in the current prototype.
+- Ground operations upgrades reduce automatic departure wait over time.
+- Airplanes have different ranges, speeds, revenue potential and specializations. Range restricts available destinations.
+- No loss of player time or currency due to cosmetic weather.
+
+## 5. Flight Board (confirmed design)
+
+- Randomized opportunities from actual airports; different distance, trip time and income.
+- Show destinations beyond the selected aircraft's range as aspirational opportunities, but do not allow incompatible dispatch.
+- Always give owned aircraft a viable flight option (a local circuit is the prototype fallback when necessary).
+- Multiple aircraft may use the same opportunity; unlimited ownership is preserved.
+- Random automatic dispatch can discover new destinations while offline.
+- Special simulated events offer increased income (potential examples: high demand, sporting events, conventions, festivals, airshows, priority cargo, heritage celebrations).
+- Once dispatched, the chosen flight's duration and event earnings are fixed.
+- Exploration achievements for visiting different airports, completing a region, and visiting countries or continents.
+- Later potential: separate Passenger, Cargo, Historical, Military, Research and Space opportunities; current 0.1 uses one board with mission labels.
+- Later route optimization can prioritize random destinations, revenue per flight, revenue per hour, unexplored airports, special events, short flights or long flights.
+
+## 6. Economy and progression
+
+- Currency is earned through owned aircraft and invested in aircraft and airport upgrades.
+- No operating expenses; calculations are straightforward. A flight's gameplay payout can include aircraft, facility, event and manual-dispatch multipliers.
+- Aircraft prices for repeated purchases increase gradually but **eventually stop increasing**. The exact curve is a balancing parameter.
+- Large purchases should remain meaningful even with unlimited fleet size.
+- Longer trips should generally have stronger income potential; short flights provide more frequent payouts.
+- Do not make real-world prices or performance statistics mandatory for balancing.
+- Unlock larger aircraft through facility development, not simply by accumulating currency.
+- Development branches advance independently; players can choose to focus on passenger, cargo, historical or military aviation.
+- Long-term pacing vision (not fixed requirements): first additional aircraft in minutes; early airport improvements on the first day; larger aircraft over days/weeks; global aviation over months; spaceport much later.
+- All economic values are subject to playtesting. Do not treat an illustrative example from planning as final unless confirmed.
+
+## 7. Building and construction decisions
+
+- Predetermined locations. Empty plots remain visible until facilities are developed.
+- Upgrades change the appearance of facilities and/or provide a meaningful mechanical improvement.
+- Start with one construction slot; unlock additional slots through progression.
+- Increasing construction times at higher levels. Existing operations continue during construction; offline construction progresses normally.
+- Branches are independent. Avoid forcing the player to develop every branch at the same rate.
+
+| Facility | Intended role |
+|---|---|
+| Runway | Unlock larger aircraft; physically expands/develops |
+| Passenger terminal | Passenger income multiplier |
+| Apron/gates | Ground operations efficiency or earnings bonuses, never a fleet ownership cap |
+| Taxiways | Ground movement efficiency (future expansion) |
+| Hangar | Aircraft improvements/earning bonuses, not an ownership cap |
+| Control tower | Flight coordination and construction slot milestones |
+| Ground operations | Reduce automatic departure wait |
+| Cargo terminal | Unlock cargo aircraft / improve cargo revenue |
+| Operations center | Unlock automatic dispatch optimization |
+| Aviation museum | Unlock historical aircraft / boost heritage flights |
+| Military aviation center | Unlock military aircraft and noncombat missions |
+| Research center | Advanced and experimental aircraft (future) |
+| Spaceport | Extremely late-game spaceflight (future) |
+
+The exact number of levels, construction times, and individual costs remain balancing parameters, not immutable design promises.
+
+## 8. Aircraft collecting
+
+- All aircraft models must exist or have existed in the real world.
+- Categories: general aviation, commercial passenger, cargo, historical civilian, historical and modern military, experimental/research and eventually space.
+- Include aircraft from many countries, not just US designs.
+- Each aircraft ideally has a recognizable original pixel-art sprite, name, range, speed, income multiplier and unlock requirements.
+- Collectible editions can have distinctive liveries and optional bonuses, bought with normal AC; rotations must recur.
+- Collection and achievements reward variety, geography and aviation history.
+- Potential later expansion: real-world manufacturer, origin, first-flight era, history and approximate specifications, searchable/filterable catalog.
+- Examples of future models favored during planning: commercial Boeing and Airbus families, Concorde, historic DC-3, Spitfire, Mustang, F-14, MiG, Saab, Rafale and other international designs. These are examples, not a guaranteed implemented roster.
+- Long-term content ideas: 300+ models, special liveries, hundreds of airports and multiple branches, with scope increased incrementally.
+
+## 9. What is actually implemented in 0.1
+
+The current source is authoritative for exact values and mechanics. The initial playable prototype has:
+
+- Static HTML/CSS/JavaScript, original canvas-rendered pixel art, no build dependencies.
+- 156 real-world airport records with approximate coordinates and time zones.
+- 12 aircraft: Cessna 172, Piper PA-28, Cessna 182, Beechcraft Bonanza, Piper J-3 Cub, North American T-6, Beechcraft Baron, Cessna 208 Caravan, DHC-6 Twin Otter, Supermarine Spitfire, Douglas DC-3, Pilatus PC-12.
+- Starting Cessna 172, 50 AC, one construction slot and one-time 200 AC starter aircraft offer.
+- Prototype duplicate pricing: +8% per additional copy, capped at 2.5× base. These values are provisional.
+- Board refresh every 30 minutes; special edition rotation every 72 hours.
+- Manual dispatch bonus: +5%. Heritage edition bonus: +8%. These are provisional values used by 0.1.
+- Automatic departure waits by ground level: 15, 12, 10, 7, 5, 3, 1 minutes.
+- Flight Board opportunities, event modifiers, range eligibility, automatic dispatch strategies and completion-based income.
+- Building upgrades, timers, empty plots, independent categories and additional construction slots when the tower reaches levels 2 and 4.
+- Passport regional progress, visited destinations and achievements. A fully illustrated interactive world map is not yet implemented.
+- Aircraft market, owned fleet, rotating special edition market and collection.
+- Cosmetic live weather (Open-Meteo), cached weather and local time fallback; daylight/night and weather rendering.
+- Browser-local save, export/import and unlimited timestamp-based offline catch-up.
+- Native fullscreen toggle where supported; web app manifest and iPhone Add to Home Screen fallback.
+- Research is a reserved plot; commercial jet, advanced research, spaceflight and the extended catalog are future expansions.
+- Tested simulation for manual dispatch, range, duplicate cap, construction, and seven offline days with 61 aircraft. Browser preview tested; physical iPhone testing depends on the user's playtesting.
+
+## 10. Playtest backlog — record only until implementation is authorized
+
+| ID | Requested change | Status |
+|---|---|---|
+| PT-01 | Remove the floating Ready to Fly / Flight Board panel. Put a small numerical badge on the existing Flights navigation button showing how many aircraft are ready to depart, reclaiming screen space for the airstrip. | Recorded, not implemented |
+| PT-02 | Redesign airport art from straight top-down to the user's reference's angled, detailed, colorful isometric pixel-art look. Give buildings depth and shadows, recognizable aircraft sprites, richer scenery, and visually evolving weather/seasonal details. Keep the airport visible behind panels. Use original artwork and a distinct layout, rather than copying another game's assets. | Recorded, not implemented |
+
+**Current instruction:** The user is providing notes while playing. Log feedback; do not modify or deploy game code until the user explicitly asks to implement changes. Updating this memory document is allowed when a decision or note is shared.
+
+## 11. Development and release workflow
+
+- GitHub `main` is the primary source. GitHub Pages hosts the playable build from the repository root. The earlier ChatGPT-hosted prototype is separate; do not assume its version is synchronized.
+- Core files: `index.html` (UI), `style.css` (responsive styles), `data.js` (catalog), `engine.js` (simulation), `app.js` (interface and artwork), `manifest.webmanifest` (web app), `test-engine.cjs` (regression tests), `README.md` (technical overview).
+- Keep game saves compatible when updating where feasible. If a migration is necessary, plan it and communicate it. Do not reset player progress unintentionally.
+- Saves are browser/origin-specific; use export/import for backup or transferring between hosts or installed web app modes.
+- Before deployment: review the current code, run `node test-engine.cjs`, check JS syntax and inspect the relevant interface if possible.
+- On each authorized release, update this document: implemented changes, unresolved issues, and current version; preserve the user's confirmed design choices.
+- If making changes without deployment is requested, respect that and do not push.
+- On new notes: add a backlog entry, mark status, and clarify proposals versus accepted changes. On implementation authorization: group notes into the intended release, test, and mark verified completed items.
+- For planning, read this file instead of reconstructing the entire conversation. Where it differs from the current code, distinguish planned design from shipped behavior rather than silently assuming implementation.
