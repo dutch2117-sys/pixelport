@@ -14,7 +14,7 @@ This is Pixelport's durable design record. Consult this document and the current
 - Three complementary goals: **build** the airport, **collect** aircraft, and **explore** real-world destinations.
 - Main currency: **Aero Credits (AC)**. No dollars, operating expenses, upkeep, or separate fuel budgets.
 - Permanent progression; no prestige resets. Large purchases and major milestones should take time.
-- Player earns from their own aircraft only. No automatic income from visiting third-party airlines.
+- The currently shipped prototype earns exclusively from the player's own aircraft. On 2026-12-19 the user reopened independent visiting-airline revenue as an additional design possibility (PT-05); implementation is not yet authorized.
 - The player can own unlimited aircraft, including multiple copies of every model. Do not impose an ownership cap.
 - Standard aircraft remain available once unlocked; special editions rotate and should return eventually.
 - Real-world aircraft only, including civilian, historical, military, experimental and eventual real-world spacecraft. Military aircraft operate noncombat training, demonstrations, transport or research flights. No combat gameplay.
@@ -71,7 +71,7 @@ This is Pixelport's durable design record. Consult this document and the current
 
 ## 6. Economy and progression
 
-- Currency is earned through owned aircraft and invested in aircraft and airport upgrades.
+- Currently, currency is earned through owned aircraft and invested in aircraft and airport upgrades. Additional facility and visiting-airline revenue are under design exploration (PT-04, PT-05).
 - No operating expenses; calculations are straightforward. A flight's gameplay payout can include aircraft, facility, event and manual-dispatch multipliers.
 - Aircraft prices for repeated purchases increase gradually but **eventually stop increasing**. The exact curve is a balancing parameter.
 - Large purchases should remain meaningful even with unlimited fleet size.
@@ -151,14 +151,25 @@ The current source is authoritative for exact values and mechanics. The playable
 | PT-02 | Redesign airport art from straight top-down to the user's reference's angled, detailed, colorful isometric pixel-art look. Give buildings depth and shadows, recognizable aircraft sprites, richer scenery, and visually evolving weather/seasonal details. Keep the airport visible behind panels. Use original artwork and a distinct layout, rather than copying another game's assets. | Implemented in 0.1.1 |
 | PT-03 | Rebalance progression to make the early game faster and target working toward spaceport development at approximately six months of normal play. Tune prices, earnings and unlock/upgrade pacing together. | Early economy rebalance implemented in 0.1.1; six-month spaceport progression target remains open pending late-game content and validation |
 | PT-04 | Explore additional passive income beyond owned-aircraft flight payouts, including airport facilities and services that generate Aero Credits automatically. | Discussion requested; no design change approved or code implemented |
+| PT-05 | Reintroduce visiting airlines as a passive-income possibility: independent aircraft arrive and depart automatically, earn AC per visit, and become more frequent and numerous as the airport develops, giving the airport a livelier appearance. | User-directed design possibility; not implemented |
 
 ### PT-04 — Passive income exploration (proposed, not approved)
 
-- The user wants to explore more passive income opportunities (2026-12-19). The current confirmed owned-aircraft-only rule remains in effect until a revised economy is approved.
-- Candidate income sources: aircraft hangar rentals and maintenance leases, parking, café and retail concessions, aviation museum admissions, airport hotel, cargo and warehouse rental, business lounge, and eventual research contracts. External airline landing fees are a separate option that would require an explicit change to the existing no-third-party-aircraft rule.
+- The user wants to explore more passive income opportunities (2026-12-19). Owned-aircraft-only income remains the shipped behavior until a revised economy is implemented. Visiting-airline income was explicitly reopened in PT-05.
+- Candidate income sources: aircraft hangar rentals and maintenance leases, parking, café and retail concessions, aviation museum admissions, airport hotel, cargo and warehouse rental, business lounge, and eventual research contracts. External airline landing fees were reopened by the user as a design possibility in PT-05; the current prototype still does not generate third-party flight revenue.
 - Suggested hybrid: buildings earn a modest, steady AC/hour base after completion; compatible owned-fleet activity can boost their earnings. Expand eligibility as the airport grows. Keep flight income the primary engine; an illustrative target of roughly 15–30% of total income from facilities at a balanced airport is a proposal, not a fixed requirement. Consider facility costs, payback periods and progression stage together so passive earnings support the six-month spaceport goal without trivializing major purchases.
 - Proposed rules to preserve: unlimited offline earnings at normal rates, no operating expenses, permanent progression, predetermined building plots, and construction timers/slots. Credit income automatically; no collection taps or storage caps. Weather remains cosmetic.
 - Open questions: fixed hourly income vs traffic-driven income vs a hybrid; which facilities unlock at each airport stage; income shares and upgrade rates. Do not implement until user approves.
+
+### PT-05 — Visiting aircraft and airlines (user-directed possibility)
+
+- The user wants other airlines and aircraft to visit the home airport again as an additional passive revenue stream, explicitly reconsidering the earlier owned-aircraft-only decision.
+- Visiting planes are not part of the player's owned fleet. They land and take off autonomously, without dispatching or other player interaction. Each completed visit generates additional Aero Credits.
+- As the airport develops, it can accommodate more visitors and receive them at shorter intervals. Their arrivals, taxiing, parking/turnaround and departures should animate, making the airport feel alive even while owned aircraft are away.
+- Proposed progression: start with occasional general aviation visitors, then regional aircraft, commercial jets, cargo, historical/military noncombat visitors and eventually larger aircraft as compatible facilities unlock. Revenue should scale with visiting aircraft and airport development.
+- Suggested mechanics (not approved numerical tuning): runway unlocks compatible types, apron/gates affect simultaneous visiting capacity, terminal/ground operations affect visitor demand and frequency; production should not impose a cap on owned aircraft, block owned-flight income, or require manual collection. Unlimited offline income at normal rates, no operating expenses and cosmetic-only weather remain intended. Use the same deterministic timestamp catch-up approach so income is not tied to rendering or open-screen time.
+- Distinguish visitors visually from the player's aircraft and exclude them from the Flights-ready badge. Consider a separate visiting traffic count/income breakdown, without crowding the airport UI.
+- Balance visiting revenue alongside owned flights and possible facility income to preserve the six-month spaceport goal. Specific intervals, fees, concurrent visitor counts and unlocks remain proposals to validate, not final rules. No code changes authorized by this note.
 
 **Current instruction:** The user authorized implementing PT-01 through PT-03 in 0.1 on 2026-12-19. For new playtesting notes, record feedback without modifying or deploying game code until the user explicitly authorizes implementation. Updating this memory document is allowed when a decision or note is shared.
 
