@@ -79,7 +79,7 @@ This is Pixelport's durable design record. Consult this document and the current
 - Do not make real-world prices or performance statistics mandatory for balancing.
 - Unlock larger aircraft through facility development, not simply by accumulating currency.
 - Development branches advance independently; players can choose to focus on passenger, cargo, historical or military aviation.
-- Long-term pacing vision (not fixed requirements): first additional aircraft in minutes; early airport improvements on the first day; larger aircraft over days/weeks; global aviation over months; spaceport much later.
+- **Updated pacing target (user decision, 2026-12-19):** Accelerate early-game progress; current 0.1 feels too slow. Aim for the player to be working toward a spaceport after approximately six months of normal play, rather than 12+ months. This is a target for approaching spaceport development, not a guaranteed completion date. Rebalance aircraft, earnings, unlocks and upgrade costs/timers together while preserving the permanent, long-term idle progression. Exact milestone schedules and numerical changes require playtesting.
 - All economic values are subject to playtesting. Do not treat an illustrative example from planning as final unless confirmed.
 
 ## 7. Building and construction decisions
@@ -148,6 +148,7 @@ The current source is authoritative for exact values and mechanics. The initial 
 |---|---|---|
 | PT-01 | Remove the floating Ready to Fly / Flight Board panel. Put a small numerical badge on the existing Flights navigation button showing how many aircraft are ready to depart, reclaiming screen space for the airstrip. | Recorded, not implemented |
 | PT-02 | Redesign airport art from straight top-down to the user's reference's angled, detailed, colorful isometric pixel-art look. Give buildings depth and shadows, recognizable aircraft sprites, richer scenery, and visually evolving weather/seasonal details. Keep the airport visible behind panels. Use original artwork and a distinct layout, rather than copying another game's assets. | Recorded, not implemented |
+| PT-03 | Rebalance progression to make the early game faster and target working toward spaceport development at approximately six months of normal play. Tune prices, earnings and unlock/upgrade pacing together; do not change the game yet. | Recorded, not implemented |
 
 **Current instruction:** The user is providing notes while playing. Log feedback; do not modify or deploy game code until the user explicitly asks to implement changes. Updating this memory document is allowed when a decision or note is shared.
 
