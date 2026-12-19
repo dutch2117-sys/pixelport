@@ -17,16 +17,16 @@ const MODELS = [
 {id:"pc12",name:"Pilatus PC-12",cat:"General",range:1700,speed:300,mult:4.1,price:250000,run:4,shape:"twin",color:"#d2d9ea"}
 ];
 const BUILDINGS=[
-{id:"run",name:"Runway",info:"Unlock larger aircraft.",start:1,max:6,price:4500,secs:70,growth:3.3,pos:[20,165]},
-{id:"terminal",name:"Passenger terminal",info:"+10% passenger revenue per level after 1.",start:1,max:10,price:800,secs:30,growth:2.35,pos:[219,77]},
-{id:"apron",name:"Apron & gates",info:"+3% flight income per level after 1.",start:1,max:8,price:650,secs:25,growth:2.4,pos:[210,118]},
-{id:"ground",name:"Ground operations",info:"Reduce automatic departure wait.",start:1,max:7,price:1200,secs:40,growth:2.55,pos:[67,77]},
-{id:"tower",name:"Control tower",info:"Level 2 unlocks an extra construction slot.",start:0,max:5,price:850,secs:40,growth:2.7,pos:[332,70]},
+{id:"run",name:"Runway",info:"Unlock larger owned and visiting aircraft; increase visitor capacity.",start:1,max:6,price:4500,secs:70,growth:3.3,pos:[20,165]},
+{id:"terminal",name:"Passenger terminal",info:"+10% passenger revenue per level after 1; more visitor revenue and arrivals.",start:1,max:10,price:800,secs:30,growth:2.35,pos:[219,77]},
+{id:"apron",name:"Apron & gates",info:"+3% flight income per level after 1; additional visitor stands.",start:1,max:8,price:650,secs:25,growth:2.4,pos:[210,118]},
+{id:"ground",name:"Ground operations",info:"Reduce automatic departure wait and visitor turnaround.",start:1,max:7,price:1200,secs:40,growth:2.55,pos:[67,77]},
+{id:"tower",name:"Control tower",info:"More frequent visitors; levels 2 and 4 unlock construction slots.",start:0,max:5,price:850,secs:40,growth:2.7,pos:[332,70]},
 {id:"hangar",name:"Hangar",info:"+4% aircraft earnings per level after 1.",start:1,max:8,price:1000,secs:40,growth:2.45,pos:[105,83]},
 {id:"ops",name:"Operations center",info:"Unlock dispatch strategies at level 1.",start:0,max:4,price:3000,secs:75,growth:3,pos:[377,79]},
-{id:"museum",name:"Aviation museum",info:"Unlock historical aircraft; +8% historical income per level.",start:0,max:6,price:2000,secs:60,growth:3,pos:[63,32]},
-{id:"military",name:"Military aviation center",info:"Unlock military aircraft; +8% military income per level.",start:0,max:6,price:3000,secs:75,growth:3,pos:[400,42]},
-{id:"cargo",name:"Cargo terminal",info:"Unlock cargo aircraft; +10% cargo income per level.",start:0,max:6,price:5000,secs:100,growth:3,pos:[414,128]},
+{id:"museum",name:"Aviation museum",info:"Unlock historical aircraft and rare heritage visitors; +8% historical flight income per level.",start:0,max:6,price:2000,secs:60,growth:3,pos:[63,32]},
+{id:"military",name:"Military aviation center",info:"Unlock military aircraft and noncombat visitors; +8% military flight income per level.",start:0,max:6,price:3000,secs:75,growth:3,pos:[400,42]},
+{id:"cargo",name:"Cargo terminal",info:"Unlock cargo aircraft and visiting cargo operators; +10% cargo flight income per level.",start:0,max:6,price:5000,secs:100,growth:3,pos:[414,128]},
 {id:"research",name:"Research plot",info:"Reserved for a future development branch.",start:0,max:0,price:0,secs:0,growth:0,pos:[325,24]}
 ];
 const EVENTS=[["High demand",1.2],["Sporting event",1.35],["Music festival",1.4],["Convention",1.3],["Holiday travel",1.5],["Airshow",1.75],["Priority cargo",1.6],["Heritage celebration",2]];

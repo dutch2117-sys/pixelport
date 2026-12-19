@@ -10,3 +10,9 @@
 
 /* Flights badge replaces the floating Ready to Fly panel. */
 #nav button{position:relative}#nav button .nav-count{position:absolute;top:3px;right:5px;padding:0 5px;min-width:19px;height:17px;line-height:15px;font-size:10px;border-radius:9px;background:#172e36;color:#b4c8c5;border:1px solid #5a7980;font-weight:800;text-align:center}#nav button .nav-count.has-ready{background:#b9e39b;color:#193832;border-color:#d6f3b4;box-shadow:0 1px 0 #121c29}#game.panelopen #sceneBadges{max-width:44%}#world{object-fit:cover}#toast{bottom:calc(var(--nav-h) + var(--safe-bottom) + 7px)}
+
+/* Compact, interactive visitor status; keep the airfield fully visible. */
+#sceneBadges #visitorBadge{pointer-events:auto;min-height:0;padding:6px 8px;border-radius:4px;border:1px solid #78b6c5;background:#153941e8;color:#b5e4ef;font-size:10px;line-height:1.2;letter-spacing:.2px}
+#sceneBadges #visitorBadge:hover,#sceneBadges #visitorBadge:focus-visible{background:#315761}
+#sceneBadges #visitorBadge[hidden]{display:none}
+.visitor-tag{background:#264852!important;color:#b8e7ef!important;border-color:#5f8994!important}

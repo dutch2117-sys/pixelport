@@ -18,7 +18,7 @@ function boardFor(home,t){const key=home+":"+Math.floor(t/BOARD_MS);if(boardCach
 }
 function specialFor(t){const i=Math.floor(t/SPECIAL_MS), candidates=["c172","pa28","cub","t6","c182","spitfire","dc3","c208"];return candidates[Math.floor(rand("edition"+i)*candidates.length)]}
 function modelFor(p){return modelBy[p.model]}
-function initial(home,now=Date.now()){return {version:1,home,credits:50,earned:0,flights:0,nextId:2,planes:[{id:1,model:"c172",edition:false,phase:"ready",due:now+WAIT[0]*60000}],build:Object.fromEntries(BUILDINGS.map(b=>[b.id,b.start])),jobs:[],starterDeal:true,strategy:"random",visits:{},owned:{c172:true},achievements:{},last:now,created:now,seed:Math.floor(Math.random()*1e9)}}
+function initial(home,now=Date.now()){return {version:1,home,credits:50,earned:0,flights:0,nextId:2,planes:[{id:1,model:"c172",edition:false,phase:"ready",due:now+WAIT[0]*60000}],build:Object.fromEntries(BUILDINGS.map(b=>[b.id,b.start])),jobs:[],starterDeal:true,strategy:"random",visits:{},owned:{c172:true},achievements:{},last:now,created:now,seed:Math.floor(Math.random()*1e9),traffic:newTraffic(now)}}
 function waiting(s){return WAIT[Math.max(0,Math.min(6,(s.build.ground||1)-1))]*60000}
 function price(s,m,edition=false){if(!edition&&s.starterDeal&&["c172","pa28"].includes(m.id))return 200;const n=s.planes.filter(p=>p.model===m.id&&p.edition===edition).length;return Math.round(m.price*(edition?1.6:1)*Math.min(2.5,1.08**n)/10)*10}
 function requirement(s,m){if(s.build.run<m.run)return "Runway "+m.run;if(m.museum&&s.build.museum<m.museum)return "Museum "+m.museum;if(m.military&&s.build.military<m.military)return "Military center "+m.military;if(m.cargo&&s.build.cargo<m.cargo)return "Cargo terminal "+m.cargo;return ""}
@@ -58,16 +58,19 @@ const ACH=[
 ...["North America","Europe","Asia","South America","Africa","Oceania"].map(r=>({id:"region:"+r,name:r+" explorer",desc:"Visit every included airport in "+r,test:s=>AIRPORTS.filter(a=>a.region===r&&a.code!==s.home).every(a=>s.visits[a.code])}))
 ];
 function achieve(s,t){for(const a of ACH)if(!s.achievements[a.id]&&a.test(s))s.achievements[a.id]=t}
-function advance(s,now){if(now<s.last)return;const old=s.last;let jobs=s.jobs.filter(j=>j.end<=now).sort((a,b)=>a.end-b.end);const boundaries=[...jobs.map(j=>j.end),now];
+function advance(s,now){if(now<s.last){if(!hasTraffic(s))s.traffic=newTraffic(s.last);return 0;}const old=s.last,legacy=!hasTraffic(s);if(legacy)delete s.traffic;let jobs=s.jobs.filter(j=>j.end<=now).sort((a,b)=>a.end-b.end);const boundaries=[...jobs.map(j=>j.end),now];
  // Process events chronologically in each construction interval with a min heap.
  // The active fleet never has a hard cap. Rebuild heap only once per boundary.
  for(const lim of boundaries){const heap=[];const push=p=>{let i=heap.length;heap.push(p);while(i){let par=(i-1)>>1;if(heap[par].due<=p.due)break;heap[i]=heap[par];i=par;heap[i]=p}};
  const pop=()=>{let top=heap[0],last=heap.pop();if(heap.length){let i=0;heap[0]=last;while(true){let l=i*2+1,r=l+1;if(l>=heap.length)break;let k=r<heap.length&&heap[r].due<heap[l].due?r:l;if(heap[k].due>=heap[i].due)break;[heap[i],heap[k]]=[heap[k],heap[i]];i=k}}return top};
  for(const p of s.planes)if(p.due<=lim)push(p);
  while(heap.length){let p=pop(),t=p.due;if(p.phase==="flying")land(s,p,t);else depart(s,p,autoChoose(s,p,t),t,false);if(p.due<=lim)push(p)}
- for(const j of jobs.filter(j=>j.end===lim)){s.build[j.id]=j.level;s.jobs=s.jobs.filter(x=>x!==j)}
+ advanceTraffic(s,lim);
+ const finishing=jobs.filter(j=>j.end===lim&&s.jobs.includes(j)),previousInterval=visitorInterval(s.build);
+ for(const j of finishing){s.build[j.id]=j.level;s.jobs=s.jobs.filter(x=>x!==j)}
+ if(s.traffic&&finishing.length&&visitorInterval(s.build)<previousInterval)s.traffic.nextArrival=Math.min(s.traffic.nextArrival,lim+visitorDelay(s,visitorInterval(s.build),s.traffic.serial));
  }
- s.last=now;achieve(s,now);return now-old;
+ s.last=now;if(legacy)s.traffic=newTraffic(now);achieve(s,now);return now-old;
 }
 function manualDispatch(s,planeId,code,now){advance(s,now);const p=s.planes.find(p=>p.id===planeId);if(!p||p.phase!=="ready")return false;const a=options(s,p,now).find(a=>a.code===code);if(!a)return false;return depart(s,p,a,now,true)}
 function hourly(s,t=Date.now()){return s.planes.reduce((acc,p)=>{const opts=s.build.ops&&s.strategy!=="random"?[autoChoose(s,p,t)]:options(s,p,t);let pay=0,ms=0;for(const a of opts){const q=quote(s,p,a);pay+=q.pay;ms+=q.ms+waiting(s)}return acc+pay/ms*3600000},0)}

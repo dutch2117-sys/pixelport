@@ -1,7 +1,7 @@
 # Pixelport — Living Game Memory
 
 **Last updated:** 2026-12-19  
-**Current release:** 0.1.1 (playtest patch to 0.1)  
+**Current release:** 0.2.0 (Living Airport — autonomous visitors)  
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
 
@@ -14,7 +14,7 @@ This is Pixelport's durable design record. Consult this document and the current
 - Three complementary goals: **build** the airport, **collect** aircraft, and **explore** real-world destinations.
 - Main currency: **Aero Credits (AC)**. No dollars, operating expenses, upkeep, or separate fuel budgets.
 - Permanent progression; no prestige resets. Large purchases and major milestones should take time.
-- The currently shipped prototype earns exclusively from the player's own aircraft. On 2026-12-19 the user reopened independent visiting-airline revenue as an additional design possibility (PT-05); implementation is not yet authorized.
+- Income comes from the player’s own aircraft and, starting in 0.2.0, autonomous visiting aircraft. Visiting traffic is a confirmed additional revenue stream (PT-05). Further facility income is planned for 0.2.1.
 - The player can own unlimited aircraft, including multiple copies of every model. Do not impose an ownership cap.
 - Standard aircraft remain available once unlocked; special editions rotate and should return eventually.
 - Real-world aircraft only, including civilian, historical, military, experimental and eventual real-world spacecraft. Military aircraft operate noncombat training, demonstrations, transport or research flights. No combat gameplay.
@@ -71,7 +71,7 @@ This is Pixelport's durable design record. Consult this document and the current
 
 ## 6. Economy and progression
 
-- Currently, currency is earned through owned aircraft and invested in aircraft and airport upgrades. Additional facility and visiting-airline revenue are under design exploration (PT-04, PT-05).
+- Currency is earned from owned flight payouts and autonomous visitor departure fees in 0.2.0, then invested in aircraft and airport upgrades. Further facility-based hourly income is planned (PT-04).
 - No operating expenses; calculations are straightforward. A flight's gameplay payout can include aircraft, facility, event and manual-dispatch multipliers.
 - Aircraft prices for repeated purchases increase gradually but **eventually stop increasing**. The exact curve is a balancing parameter.
 - Large purchases should remain meaningful even with unlimited fleet size.
@@ -120,9 +120,9 @@ The exact number of levels, construction times, and individual costs remain bala
 - Examples of future models favored during planning: commercial Boeing and Airbus families, Concorde, historic DC-3, Spitfire, Mustang, F-14, MiG, Saab, Rafale and other international designs. These are examples, not a guaranteed implemented roster.
 - Long-term content ideas: 300+ models, special liveries, hundreds of airports and multiple branches, with scope increased incrementally.
 
-## 9. What is actually implemented in 0.1.1
+## 9. What is actually implemented in 0.2.0
 
-The current source is authoritative for exact values and mechanics. The playable prototype, updated in the 0.1.1 patch, has:
+The current source is authoritative for exact values and mechanics. The playable prototype, updated in 0.2.0, has:
 
 - Static HTML/CSS/JavaScript, original isometric canvas-rendered pixel art, no build dependencies. The floating Ready to Fly panel has been removed; the Flights button displays a live ready-aircraft count.
 - 156 real-world airport records with approximate coordinates and time zones.
@@ -139,9 +139,10 @@ The current source is authoritative for exact values and mechanics. The playable
 - Aircraft market, owned fleet, rotating special edition market and collection.
 - Cosmetic live weather (Open-Meteo), cached weather and local time fallback; daylight/night and weather rendering.
 - Browser-local save, export/import and unlimited timestamp-based offline catch-up.
+- Autonomous visiting aircraft arrive, taxi, park and depart; completed visits credit airport service fees, including offline. Visitors have independent stands, distinct liveries and a compact clickable Visitors status badge with a traffic panel. Visitor stats are separate from owned fleet and passport data. Initial capacity is 1, up to 8 with runway/apron upgrades. Initial subsequent arrival interval averages 7 minutes; runway, terminal and tower upgrades accelerate it. First visitor starts 20 seconds after new game or legacy save migration. Visitor fees start around 50 AC. Rates and capacity are provisional; see traffic.js. No historic visitor payments are credited before the first 0.2.0 launch. Legacy save key/version are preserved.
 - Native fullscreen toggle where supported; web app manifest and iPhone Add to Home Screen fallback.
 - Research is a reserved plot; commercial jet, advanced research, spaceflight and the extended catalog are future expansions.
-- Regression tests pass for manual dispatch, all 156 airports' route eligibility, duplicate cap, construction, new early-game payouts and timers, existing in-flight payout and job completion preservation, and seven offline days with 61 aircraft. The isometric renderer was rendered and inspected using a local canvas harness (starting, upgraded, snowy night). A full browser smoke test was blocked by missing Chromium; real iPhone testing remains pending.
+- Regression tests pass for manual dispatch, all 156 airports’ route eligibility, duplicate cap, construction, early-game payouts/timers, legacy save migration, existing in-flight payout and job completion preservation, visitor fee exact-once accounting, compatible types, traffic capacity, deterministic offline catch-up, seven offline days with 61 owned aircraft, and 180 offline days of visiting traffic. Local application and canvas harnesses exercised the visitor badge/panel, fee notifications, owned dispatch, saves and arrival/parking/departure art. Physical iPhone testing remains pending.
 
 ## 10. Playtest backlog — record only until implementation is authorized
 
@@ -151,17 +152,17 @@ The current source is authoritative for exact values and mechanics. The playable
 | PT-02 | Redesign airport art from straight top-down to the user's reference's angled, detailed, colorful isometric pixel-art look. Give buildings depth and shadows, recognizable aircraft sprites, richer scenery, and visually evolving weather/seasonal details. Keep the airport visible behind panels. Use original artwork and a distinct layout, rather than copying another game's assets. | Implemented in 0.1.1 |
 | PT-03 | Rebalance progression to make the early game faster and target working toward spaceport development at approximately six months of normal play. Tune prices, earnings and unlock/upgrade pacing together. | Early economy rebalance implemented in 0.1.1; six-month spaceport progression target remains open pending late-game content and validation |
 | PT-04 | Explore additional passive income beyond owned-aircraft flight payouts, including airport facilities and services that generate Aero Credits automatically. | Priority for 0.2; implementation details pending |
-| PT-05 | Reintroduce visiting airlines as a passive-income possibility: independent aircraft arrive and depart automatically, earn AC per visit, and become more frequent and numerous as the airport develops, giving the airport a livelier appearance. | Priority for 0.2; not implemented |
+| PT-05 | Reintroduce visiting airlines as a passive-income possibility: independent aircraft arrive and depart automatically, earn AC per visit, and become more frequent and numerous as the airport develops, giving the airport a livelier appearance. | Implemented in 0.2.0; playtesting and future content expansion pending |
 
 ### PT-04 — Passive income exploration (proposed, not approved)
 
-- The user wants to explore more passive income opportunities (2026-12-19). Owned-aircraft-only income remains the shipped behavior until a revised economy is implemented. Visiting-airline income was explicitly reopened in PT-05.
-- Candidate income sources: aircraft hangar rentals and maintenance leases, parking, café and retail concessions, aviation museum admissions, airport hotel, cargo and warehouse rental, business lounge, and eventual research contracts. External airline landing fees were reopened by the user as a design possibility in PT-05; the current prototype still does not generate third-party flight revenue.
+- The user wants to explore more passive income opportunities (2026-12-19). Visiting-aircraft income is now implemented in 0.2.0; facility income remains planned for 0.2.1.
+- Candidate income sources: aircraft hangar rentals and maintenance leases, parking, café and retail concessions, aviation museum admissions, airport hotel, cargo and warehouse rental, business lounge, and eventual research contracts. External airline landing fees were reopened by the user as a design possibility in PT-05; the 0.2.0 prototype now generates third-party airport service revenue.
 - Suggested hybrid: buildings earn a modest, steady AC/hour base after completion; compatible owned-fleet activity can boost their earnings. Expand eligibility as the airport grows. Keep flight income the primary engine; an illustrative target of roughly 15–30% of total income from facilities at a balanced airport is a proposal, not a fixed requirement. Consider facility costs, payback periods and progression stage together so passive earnings support the six-month spaceport goal without trivializing major purchases.
 - Proposed rules to preserve: unlimited offline earnings at normal rates, no operating expenses, permanent progression, predetermined building plots, and construction timers/slots. Credit income automatically; no collection taps or storage caps. Weather remains cosmetic.
 - Open questions: fixed hourly income vs traffic-driven income vs a hybrid; which facilities unlock at each airport stage; income shares and upgrade rates. Do not implement until user approves.
 
-### PT-05 — Visiting aircraft and airlines (user-directed possibility)
+### PT-05 — Visiting aircraft and airlines (implemented core in 0.2.0)
 
 - The user wants other airlines and aircraft to visit the home airport again as an additional passive revenue stream, explicitly reconsidering the earlier owned-aircraft-only decision.
 - Visiting planes are not part of the player's owned fleet. They land and take off autonomously, without dispatching or other player interaction. Each completed visit generates additional Aero Credits.
@@ -169,14 +170,14 @@ The current source is authoritative for exact values and mechanics. The playable
 - Proposed progression: start with occasional general aviation visitors, then regional aircraft, commercial jets, cargo, historical/military noncombat visitors and eventually larger aircraft as compatible facilities unlock. Revenue should scale with visiting aircraft and airport development.
 - Suggested mechanics (not approved numerical tuning): runway unlocks compatible types, apron/gates affect simultaneous visiting capacity, terminal/ground operations affect visitor demand and frequency; production should not impose a cap on owned aircraft, block owned-flight income, or require manual collection. Unlimited offline income at normal rates, no operating expenses and cosmetic-only weather remain intended. Use the same deterministic timestamp catch-up approach so income is not tied to rendering or open-screen time.
 - Distinguish visitors visually from the player's aircraft and exclude them from the Flights-ready badge. Consider a separate visiting traffic count/income breakdown, without crowding the airport UI.
-- Balance visiting revenue alongside owned flights and possible facility income to preserve the six-month spaceport goal. Specific intervals, fees, concurrent visitor counts and unlocks remain proposals to validate, not final rules. No code changes authorized by this note.
+- Balance visiting revenue alongside owned flights and possible facility income to preserve the six-month spaceport goal. Specific intervals, fees, concurrent visitor counts and unlocks are provisional playtest values. Core 0.2.0 implementation was authorized when the user responded “Let’s do it” to the proposed next release.
 
-**Current instruction:** The user authorized implementing PT-01 through PT-03 in 0.1 on 2026-12-19. For new playtesting notes, record feedback without modifying or deploying game code until the user explicitly authorizes implementation. Updating this memory document is allowed when a decision or note is shared.
+**Current instruction:** The user authorized implementing PT-01 through PT-03 in 0.1 and the 0.2.0 visiting-aircraft release (PT-05) on 2026-12-19. The next proposed release is 0.2.1 facility passive income (PT-04), followed by 0.2.2 income management and tuning. For new playtesting notes, record feedback without modifying or deploying game code until the user explicitly authorizes implementation. Updating this memory document is allowed when a decision or note is shared.
 
 ## 11. Development and release workflow
 
 - GitHub `main` is the primary source. GitHub Pages hosts the playable build from the repository root. The earlier ChatGPT-hosted prototype is separate; do not assume its version is synchronized.
-- Core files: `index.html` (UI), `style.css` (responsive styles), `data.js` (catalog), `engine.js` (simulation), `app.js` (interface), `airport-art.js` (isometric renderer), `manifest.webmanifest` (web app), `test-engine.cjs` (regression tests), `README.md` (technical overview).
+- Core files: `index.html` (UI), `style.css` (responsive styles), `data.js` (catalog), `engine.js` (simulation), `traffic.js` (visitor simulation), `app.js` (interface), `airport-art.js` (isometric renderer), `manifest.webmanifest` (web app), `test-engine.cjs` (regression tests), `README.md` (technical overview).
 - Keep game saves compatible when updating where feasible. If a migration is necessary, plan it and communicate it. Do not reset player progress unintentionally.
 - Saves are browser/origin-specific; use export/import for backup or transferring between hosts or installed web app modes.
 - Before deployment: review the current code, run `node test-engine.cjs`, check JS syntax and inspect the relevant interface if possible.
@@ -187,11 +188,13 @@ The current source is authoritative for exact values and mechanics. The playable
 
 ## 12. Development roadmap — proposed release plan
 
-**Priority update (user, 2026-12-19):** Put passive income modules first in the next development cycle; continue building incrementally beyond the enjoyable 0.1.1 prototype after the user's first 3–4 hours of play. The user asked for a development roadmap; exact release numbering, scope, income formulas and milestone timelines below are recommendations, not a schedule or implementation authorization.
+**Priority update (user, 2026-12-19):** Put passive income modules first in the next development cycle; continue building incrementally beyond the enjoyable 0.1.1 prototype after the user's first 3–4 hours of play. The user asked for a development roadmap and authorized the proposed 0.2.0 visitor update. Later release scope, income formulas and milestone timelines remain recommendations, not a schedule or authorization to implement.
 
 | Release | Priority and scope |
 |---|---|
-| 0.2 — Living airport | First priority: PT-04 and PT-05. Introduce automatic visiting aircraft (arrivals, turnaround, departures, fees, traffic growth with airport development) and initial facility income modules (e.g. parking, café, hangar rental, museum admission where unlocked). Preserve existing saves and use automatic offline catch-up. Add a compact income breakdown for owned flights, visitors and facilities. Implement in small testable increments and playtest both together. |
+| 0.2.0 — Living airport | Implemented: autonomous visiting aircraft, arrival/turnaround/departure animation, fees, capacity, traffic growth and offline catch-up. Initial visitor income panel and backward-compatible saves. |
+| 0.2.1 — Facility income | Next planned: fuel station, café, parking, rental hangar and museum admissions; passive rates and unlocks to be tuned. |
+| 0.2.2 — Income management | Planned: expanded multi-stream income breakdown, daily statistics and estimated upgrade payback periods. |
 | 0.2.x — Pacing and polish | Incorporate playtest feedback; tune visitor frequency/capacity, passive revenue, investment paybacks, badge and scene visibility, and performance. Test new and existing saves plus multi-day offline catch-up. |
 | 0.3 — Regional airport | Add regional turboprops and light/regional jets, more runway/apron development, relevant visitor types, facility upgrades and new construction plots. Make airport stages visibly distinct. |
 | 0.4 — World exploration | Expand real-world airport coverage, interactive world/passport map, country/region achievements, distance and route filters, and richer Flight Board opportunities/events. |

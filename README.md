@@ -1,10 +1,11 @@
-# Pixelport 0.1.1
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.1 prototype with the 0.1.1 playtest patch. No build dependencies.
+# Pixelport 0.2.0
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.2.0 living-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling
 * `data.js`: 156 rounded geographic airport records, twelve real aircraft models, upgrade definitions and simulated events
 * `engine.js`: deterministic timestamp-based flight and construction simulation
+* `traffic.js`: autonomous visitor arrivals, turnaround, departure fees, offline catch-up and traffic statistics
 * `app.js`: UI, Open-Meteo weather, local timezone lighting and local saves
 * `airport-art.js`: original procedural isometric artwork, building upgrades, taxiing aircraft, seasonal scenery and night lighting
 * `node test-engine.cjs`: simulation regression test
@@ -16,6 +17,14 @@ Starter offer: one 200 AC purchase; then duplicate prices increase by 8% per cop
 ## 0.1.1 playtest changes
 
 The Flights navigation button now shows the number of ready aircraft, replacing the floating Flight Board panel. The airport has a new original isometric view. Early aircraft and facility prices and construction timers are lower; base flight payouts start at 100 AC rather than 60, and minimum trip duration is 2 minutes. Existing saves, active flights and construction jobs keep their existing balances, payouts and completion times. The long-term six-month spaceport progression target is not yet validated, because commercial jet and spaceport content is not yet implemented.
+
+## 0.2.0 — Autonomous visitors
+
+Independent visiting aircraft arrive, taxi, park and depart, depositing airport-service Aero Credits automatically. Tap the Visitors badge at the top of the airport to view active visitors, their departure countdowns, completed visits, estimated hourly visitor income, and lifetime visitor revenue. The HUD hourly figure includes both owned flights and visitors. Visitor aircraft do not enter the player's fleet, create passport stamps, change the ready-to-fly count or prevent owned departures.
+
+Visitor stands start at one and increase with runway and apron development (up to eight in this release). Runway, terminal and tower improvements shorten average arrival intervals; terminal improvements also increase fees. Ground operations improve visitor turnaround. Museums, military facilities and cargo facilities permit compatible visiting aircraft. Initial arrival occurs 20 seconds after a new airport starts or a legacy save first loads 0.2.0; subsequent arrival windows are randomized around an initial seven-minute mean, falling with upgrades. Initial visitors generally pay about 50 AC per completed visit; all numbers are provisional game balancing. The first release uses existing aircraft models with distinct guest liveries, including occasional eligible heritage and noncombat military visitors. Larger commercial aircraft are future content.
+
+Visitors earn normally while offline. Existing 0.1 saves retain the same save key and original balances, flight schedules, construction jobs and airport progress. New visitor income begins when 0.2.0 is first opened, not retroactively for earlier game time. Facility-based passive income (café, parking, rentals, etc.) is planned for 0.2.1; additional economy statistics and balancing follow.
 
 ## Run locally
 

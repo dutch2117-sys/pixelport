@@ -102,6 +102,10 @@ const PLOTS={
  museum:{u:1.6,v:.45,w:3.1,d:1.75},cargo:{u:19.2,v:5.25,w:2.15,d:2.55},
  research:{u:16.5,v:.35,w:2.5,d:1.65}
 };
+function apronWidth(b){return 9.2+Math.min(5,Math.max(0,b.apron-1))*.65}
+function ownedStandCount(b){return Math.min(8,4+b.apron)}
+function ownedStand(b,i){let n=ownedStandCount(b);return {u:5.8+(i%n)*(apronWidth(b)-1.5)/Math.max(1,n-1),v:7.22}}
+function guestStand(b,i){const n=visitorCapacity(b),step=(apronWidth(b)-1.5)/Math.max(1,n-1);return {u:5.05+apronWidth(b)-.75-i*step,v:5.79}}
 function runwayGeometry(b){return {u:2.0-(Math.min(b.run-1,5)*.16),v:9.1,w:18.2+Math.min(b.run-1,5)*.48,d:2.25+(b.run>=4?.28:0)}}
 function climate(home,time,code,temp){const a=airportBy[home]||airportBy.PEA;let mo=Number(new Intl.DateTimeFormat("en-US",{timeZone:a.tz,month:"numeric"}).format(time));if(a.lat<0)mo=((mo+5)%12)+1;
  const desert=["PHX","TUS","LAS","DXB","DOH","CAI","AUH","ABQ","RAK"].includes(a.code),coast=["HNL","OGG","LIH","KOA","MIA","SYD","SFO","SAN","NCE","DPS","SIN","BNE","CPT","AKL","YVR","LIS"].includes(a.code);
@@ -135,9 +139,13 @@ function sceneBase(c,b,home,cl,night){
  tile(c,taxiU1,taxiV,taxiU2-taxiU1+.55,.65,asphalt);tile(c,taxiU1,taxiV,.64,g.v-taxiV,asphalt);tile(c,taxiU2,taxiV,.64,g.v-taxiV,asphalt);
  line(c,taxiU1+.32,taxiV+.32,taxiU2+.32,taxiV+.32,1,"#dec879");
  line(c,taxiU1+.32,taxiV+.32,taxiU1+.32,g.v,1,"#dec879");line(c,taxiU2+.32,taxiV+.32,taxiU2+.32,g.v,1,"#dec879");
- const apronW=9.2+Math.min(5,b.apron-1)*.65;
+ const apronW=apronWidth(b);
  tile(c,5.05,5.14,apronW,3.01,concrete);tile(c,5.05,5.14,apronW,.08,"#c8d1c7");tile(c,5.05,8.03,apronW,.06,"#9daaa5");line(c,5.15,7.75,5.05+apronW-.12,7.75,1,"#deca86");
- for(let i=0;i<Math.min(9,5+b.apron);i++){let u=5.79+i*Math.min(1.42,(apronW-1.2)/Math.max(1,4+b.apron));apronMark(c,u,6.87,.9);line(c,u,7.28,u,7.75,1,"#d6bf70")}
+ for(let i=0;i<ownedStandCount(b);i++){let p=ownedStand(b,i);apronMark(c,p.u,p.v,.9)}
+ // Cyan markings identify visitor stands in a distinct row. This is visual
+ // capacity only; owned aircraft are never limited by these parking stands.
+ for(let i=0;i<visitorCapacity(b);i++){const p=guestStand(b,i);line(c,p.u-.43,p.v-.50,p.u+.43,p.v-.50,1,"#5997aa");line(c,p.u,p.v-.50,p.u,p.v+.42,1,"#5997aa");line(c,p.u-.43,p.v+.46,p.u+.43,p.v+.46,1,"#dbe8e5")}
+
  // Terminal parking on the landside.
  tile(c,8.15,.65,4.8,1.36,"#a3b1ac");for(let i=0;i<10;i++){let u=8.23+i*.45;line(c,u,.72,u,1.91,1,"#e2e1cc");if(i%3!==1)car(c,u+.02,.94,["#e3cab0","#759eaa","#c88964","#cadbd8"][i%4])}
  // Apron service equipment, fenced green spaces, and footpaths.
@@ -159,11 +167,19 @@ function startAirportArt(){
  const canvas=document.getElementById("world"),ctx=canvas.getContext("2d");canvas.width=ART_W;canvas.height=ART_H;ctx.imageSmoothingEnabled=false;const base=document.createElement("canvas");base.width=ART_W;base.height=ART_H;const bg=base.getContext("2d");let baseKey="",lastFrame=0,lastClimateKey="",light={darkness:0,night:false},currentClimate=null;
  const valueAt=(a,b,t)=>a+(b-a)*t;
  const pointAlong=(nodes,progress)=>{let u=Math.max(0,Math.min(.999999,progress))*(nodes.length-1),i=Math.floor(u),t=u-i;const a=nodes[i],b=nodes[i+1];return {u:valueAt(a[0],b[0],t),v:valueAt(a[1],b[1],t),z:valueAt(a[2]||0,b[2]||0,t),angle:Math.atan2(b[1]-a[1],b[0]-a[0])}};
- function renderFlight(p,t,geo,index){const elapsed=t-p.started,left=p.due-t,windowMs=15000,gate=6.2+(index%6)*1.28;let q;
- if(elapsed<windowMs){let nodes=[[gate,6.95,0],[gate,8.43,0],[geo.u+1.05,8.43,0],[geo.u+1.05,geo.v+geo.d/2,0],[geo.u+geo.w*.52,geo.v+geo.d/2,0],[geo.u+geo.w+.72,geo.v+geo.d/2,25]];q=pointAlong(nodes,elapsed/windowMs)}
- else if(left<windowMs){let nodes=[[geo.u+geo.w+.78,geo.v+geo.d/2,30],[geo.u+geo.w*.8,geo.v+geo.d/2,8],[geo.u+geo.w*.48,geo.v+geo.d/2,0],[geo.u+1.03,geo.v+geo.d/2,0],[geo.u+1.03,8.43,0],[gate,8.43,0],[gate,6.95,0]];q=pointAlong(nodes,1-left/windowMs)}
+ function renderFlight(p,t,geo,index,b){const elapsed=t-p.started,left=p.due-t,windowMs=15000,{u:gate,v:gateV}=ownedStand(b,index);let q;
+ if(elapsed<windowMs){let nodes=[[gate,gateV,0],[gate,8.43,0],[geo.u+1.05,8.43,0],[geo.u+1.05,geo.v+geo.d/2,0],[geo.u+geo.w*.52,geo.v+geo.d/2,0],[geo.u+geo.w+.72,geo.v+geo.d/2,25]];q=pointAlong(nodes,elapsed/windowMs)}
+ else if(left<windowMs){let nodes=[[geo.u+geo.w+.78,geo.v+geo.d/2,30],[geo.u+geo.w*.8,geo.v+geo.d/2,8],[geo.u+geo.w*.48,geo.v+geo.d/2,0],[geo.u+1.03,geo.v+geo.d/2,0],[geo.u+1.03,8.43,0],[gate,8.43,0],[gate,gateV,0]];q=pointAlong(nodes,1-left/windowMs)}
  else{return null}
  return {...q,p};
+ }
+ function renderGuest(v,t,geo,b){
+ const elapsed=t-v.arrival,left=v.due-t,{u:gate,v:gateV}=guestStand(b,v.stand);let q;
+ if(elapsed<0||left<0)return null;
+ if(elapsed<VISIT_TAXI_MS){const nodes=[[geo.u+geo.w+.7,geo.v+geo.d/2,28],[geo.u+geo.w*.83,geo.v+geo.d/2,8],[geo.u+geo.w*.5,geo.v+geo.d/2,0],[geo.u+1.05,geo.v+geo.d/2,0],[geo.u+1.05,8.43,0],[gate,8.43,0],[gate,gateV,0]];q=pointAlong(nodes,elapsed/VISIT_TAXI_MS)}
+ else if(left<VISIT_TAXI_MS){const nodes=[[gate,gateV,0],[gate,8.43,0],[geo.u+1.05,8.43,0],[geo.u+1.05,geo.v+geo.d/2,0],[geo.u+geo.w*.55,geo.v+geo.d/2,0],[geo.u+geo.w+.72,geo.v+geo.d/2,28]];q=pointAlong(nodes,1-left/VISIT_TAXI_MS)}
+ else q={u:gate,v:gateV,z:0,angle:-Math.PI/2};
+ return {...q,p:v,guest:true};
  }
  function frame(ts){requestAnimationFrame(frame);if(ts-lastFrame<55)return;lastFrame=ts;const t=Date.now(),b=s?s.build:Object.fromEntries(BUILDINGS.map(x=>[x.id,x.start])),home=s?s.home:"PEA",wt=weatherName(weather.code).type;
  const climateKey=[home,Math.floor(t/15000),weather.code,weather.temp,weather.sunrise,weather.sunset].join("|");
@@ -171,10 +187,11 @@ function startAirportArt(){
  const key=home+JSON.stringify(b)+JSON.stringify(currentClimate)+light.night;
  if(key!==baseKey){sceneBase(bg,b,home,currentClimate,light.night);baseKey=key}
  ctx.clearRect(0,0,ART_W,ART_H);ctx.drawImage(base,0,0);
- const g=runwayGeometry(b),fleet=s?s.planes:[],parked=[],moving=[],ready=fleet.filter(p=>p.phase==="ready");for(let i=0;i<Math.min(ready.length,9);i++){const p=ready[i];let u=5.8+i*Math.min(1.42,(9.2+Math.min(5,b.apron-1)*.65-1.2)/Math.max(1,4+b.apron));if(i>=5+b.apron)u=5.8+(i%(5+b.apron))*1.36;parked.push({u,v:i<5+b.apron?6.9:7.65,z:0,angle:-Math.PI/2,p})}
- for(let i=0;i<fleet.length;i++){const p=fleet[i];if(p.phase==="flying"){let q=renderFlight(p,t,g,i);if(q)moving.push(q)}}
+ const g=runwayGeometry(b),fleet=s?s.planes:[],parked=[],moving=[],ready=fleet.filter(p=>p.phase==="ready");for(let i=0;i<Math.min(ready.length,ownedStandCount(b));i++){const p=ready[i];parked.push({...ownedStand(b,i),z:0,angle:-Math.PI/2,p})}
+ for(let i=0;i<fleet.length;i++){const p=fleet[i];if(p.phase==="flying"){let q=renderFlight(p,t,g,i,b);if(q)moving.push(q)}}
+ if(s?.traffic)for(const v of s.traffic.active){const q=renderGuest(v,t,g,b);if(q)moving.push(q)}
  if(!s)parked.push({u:8.5,v:6.9,z:0,angle:-Math.PI/2,p:{model:"c172",edition:false}});
- const all=parked.concat(moving).sort((a,b)=>(a.u+a.v)-(b.u+b.v));for(const item of all){const [x,y]=isoP(item.u,item.v,item.z);if(item.z>1){const a=isoP(item.u,item.v);polygon(ctx,[[a[0]-9,a[1]-2],[a[0]+8,a[1]-1],[a[0]+6,a[1]+3],[a[0]-7,a[1]+2]],"#334b3c40")}drawPlane(ctx,x,y,modelFor(item.p),item.angle,1.02,item.p.edition)}
+ const all=parked.concat(moving).sort((a,b)=>(a.u+a.v)-(b.u+b.v));for(const item of all){const [x,y]=isoP(item.u,item.v,item.z);if(item.z>1){const a=isoP(item.u,item.v);polygon(ctx,[[a[0]-9,a[1]-2],[a[0]+8,a[1]-1],[a[0]+6,a[1]+3],[a[0]-7,a[1]+2]],"#334b3c40")}drawPlane(ctx,x,y,item.guest?visitorModel(item.p):modelFor(item.p),item.angle,1.02,item.p.edition);if(item.guest){pix(ctx,x-2,y-16,4,3,"#235566");pix(ctx,x-1,y-16,2,2,"#b3e6ed")}}
  // A tiny ground tug moves between the apron and taxiway independently of aircraft.
  const tugProgress=((ts/18000)%1),tugU=5.35+tugProgress*9;car(ctx,tugU,7.85,"#e5bc61");
  // Job markers distinguish construction from reserved empty plots.
