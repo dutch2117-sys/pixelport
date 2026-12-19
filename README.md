@@ -15,3 +15,7 @@ Starter offer: one 200 AC purchase; then duplicate prices increase by 8% per cop
 ## Run locally
 
 Open `index.html` in a browser, or run `python3 -m http.server 8000` from the repository root and visit http://localhost:8000. Rotate your iPhone to landscape for the intended layout. To host on GitHub Pages, choose the main branch and /(root) in Settings → Pages. Save data is local to the browser and origin; export it from Settings before moving between hosts.
+
+## Full-screen play
+
+Use Settings → Full Screen on browsers that support it. On iPhone, open the game in Safari, tap Share → Add to Home Screen, enable Open as Web App, and open the new icon in landscape. Export your save before switching to installed mode in case the web app has separate storage.

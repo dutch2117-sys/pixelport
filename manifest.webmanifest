@@ -1,0 +1,15 @@
+{
+  "name": "Pixelport",
+  "short_name": "Pixelport",
+  "description": "Pixel-art idle airport tycoon",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "landscape",
+  "background_color": "#14272f",
+  "theme_color": "#14272f"
+}
