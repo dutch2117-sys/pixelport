@@ -21,7 +21,7 @@ This is Pixelport's durable design record. Consult this document and the current
 
 ## 2. Platform and presentation
 
-- Target mobile browser, particularly iPhone in landscape.
+- Target mobile browser, particularly iPhone in landscape. The user also requested a portrait view option (PT-06); landscape remains available and the portrait layout is not yet implemented.
 - The animated airport is the main screen and remains visible behind management panels.
 - Small bottom navigation buttons open panels for Airport, Flights, Fleet, Build, Passport and Collection. Settings is also accessible.
 - The preferred art direction is detailed, colorful isometric pixel art with angled 2.5D depth, original building and aircraft artwork, and visible environmental details. This direction is implemented as an original procedural isometric renderer in 0.1.1; further art refinement remains open.
@@ -153,6 +153,7 @@ The current source is authoritative for exact values and mechanics. The playable
 | PT-03 | Rebalance progression to make the early game faster and target working toward spaceport development at approximately six months of normal play. Tune prices, earnings and unlock/upgrade pacing together. | Early economy rebalance implemented in 0.1.1; six-month spaceport progression target remains open pending late-game content and validation |
 | PT-04 | Explore additional passive income beyond owned-aircraft flight payouts, including airport facilities and services that generate Aero Credits automatically. | Priority for 0.2; implementation details pending |
 | PT-05 | Reintroduce visiting airlines as a passive-income possibility: independent aircraft arrive and depart automatically, earn AC per visit, and become more frequent and numerous as the airport develops, giving the airport a livelier appearance. | Implemented in 0.2.0; playtesting and future content expansion pending |
+| PT-06 | Add a purpose-designed portrait view option on mobile while retaining landscape. | Recorded; not implemented |
 
 ### PT-04 — Passive income exploration (proposed, not approved)
 
@@ -171,6 +172,13 @@ The current source is authoritative for exact values and mechanics. The playable
 - Suggested mechanics (not approved numerical tuning): runway unlocks compatible types, apron/gates affect simultaneous visiting capacity, terminal/ground operations affect visitor demand and frequency; production should not impose a cap on owned aircraft, block owned-flight income, or require manual collection. Unlimited offline income at normal rates, no operating expenses and cosmetic-only weather remain intended. Use the same deterministic timestamp catch-up approach so income is not tied to rendering or open-screen time.
 - Distinguish visitors visually from the player's aircraft and exclude them from the Flights-ready badge. Consider a separate visiting traffic count/income breakdown, without crowding the airport UI.
 - Balance visiting revenue alongside owned flights and possible facility income to preserve the six-month spaceport goal. Specific intervals, fees, concurrent visitor counts and unlocks are provisional playtest values. Core 0.2.0 implementation was authorized when the user responded “Let’s do it” to the proposed next release.
+
+### PT-06 — Portrait view option
+
+- User requested an optional portrait view (2026-12-19). Preserve landscape as an alternative, with the same airport and save across orientations.
+- Proposed: responsive portrait composition with a wider-fitting airport camera in the upper portion, readable touch controls, compact HUD, lower management panels and bottom navigation; keep the animated airport visible even while menus are open. Avoid merely cropping the landscape scene or stretching the UI.
+- Consider automatic adaptation to phone orientation and a saved display preference where feasible. Ordinary iPhone web pages cannot reliably force orientation; the layout and full-screen / installed web-app behavior must be tested separately. Use the existing one-save model.
+- Schedule with upcoming interface refinement; no implementation authorization yet.
 
 **Current instruction:** The user authorized implementing PT-01 through PT-03 in 0.1 and the 0.2.0 visiting-aircraft release (PT-05) on 2026-12-19. The next proposed release is 0.2.1 facility passive income (PT-04), followed by 0.2.2 income management and tuning. For new playtesting notes, record feedback without modifying or deploying game code until the user explicitly authorizes implementation. Updating this memory document is allowed when a decision or note is shared.
 
