@@ -1,7 +1,7 @@
 # Pixelport — Living Game Memory
 
 **Last updated:** 2026-12-19  
-**Current release:** 0.1, with fullscreen update  
+**Current release:** 0.1.1 (playtest patch to 0.1)  
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
 
@@ -24,8 +24,8 @@ This is Pixelport's durable design record. Consult this document and the current
 - Target mobile browser, particularly iPhone in landscape.
 - The animated airport is the main screen and remains visible behind management panels.
 - Small bottom navigation buttons open panels for Airport, Flights, Fleet, Build, Passport and Collection. Settings is also accessible.
-- The preferred art direction is detailed, colorful isometric pixel art with angled 2.5D depth, original building and aircraft artwork, and visible environmental details. **This is the requested direction for 0.2, not the currently shipped art style.**
-- Current airport art is procedural, pixelated overhead artwork. Preserve gameplay logic when redesigning the rendering.
+- The preferred art direction is detailed, colorful isometric pixel art with angled 2.5D depth, original building and aircraft artwork, and visible environmental details. This direction is implemented as an original procedural isometric renderer in 0.1.1; further art refinement remains open.
+- Current airport art is original 2.5D isometric canvas artwork, with building depth and shadows, roads, trees, parked aircraft, taxi and runway animation, seasonal colors, and cosmetic local weather and lighting. Preserve the independent simulation when refining art.
 - Upgrade locations are predetermined; empty future construction plots are visible.
 - Weather is based on the selected airport's actual local conditions and is **visual only**. It must not reduce earnings, suspend dispatch, or penalize airport choice.
 - Day/night lighting uses the selected airport's local time and sunrise/sunset where available. Aircraft continue flying overnight.
@@ -120,17 +120,18 @@ The exact number of levels, construction times, and individual costs remain bala
 - Examples of future models favored during planning: commercial Boeing and Airbus families, Concorde, historic DC-3, Spitfire, Mustang, F-14, MiG, Saab, Rafale and other international designs. These are examples, not a guaranteed implemented roster.
 - Long-term content ideas: 300+ models, special liveries, hundreds of airports and multiple branches, with scope increased incrementally.
 
-## 9. What is actually implemented in 0.1
+## 9. What is actually implemented in 0.1.1
 
-The current source is authoritative for exact values and mechanics. The initial playable prototype has:
+The current source is authoritative for exact values and mechanics. The playable prototype, updated in the 0.1.1 patch, has:
 
-- Static HTML/CSS/JavaScript, original canvas-rendered pixel art, no build dependencies.
+- Static HTML/CSS/JavaScript, original isometric canvas-rendered pixel art, no build dependencies. The floating Ready to Fly panel has been removed; the Flights button displays a live ready-aircraft count.
 - 156 real-world airport records with approximate coordinates and time zones.
 - 12 aircraft: Cessna 172, Piper PA-28, Cessna 182, Beechcraft Bonanza, Piper J-3 Cub, North American T-6, Beechcraft Baron, Cessna 208 Caravan, DHC-6 Twin Otter, Supermarine Spitfire, Douglas DC-3, Pilatus PC-12.
 - Starting Cessna 172, 50 AC, one construction slot and one-time 200 AC starter aircraft offer.
+- Early progression rebalance in 0.1.1: regular Cessna 172 base price 10,000 AC (previously 24,000); one-time 200 AC offer unchanged. Base flight income starts at 100 AC (previously 60), distance-based income coefficient is also 100 (previously 60), and minimum flight duration is 2 minutes (previously 3). Early building base prices and timers are reduced; later growth multipliers are unchanged. Exact prices and requirements are in data.js. The six-month target is a design goal, not validated; spaceport and commercial jet progression still require development.
 - Prototype duplicate pricing: +8% per additional copy, capped at 2.5× base. These values are provisional.
 - Board refresh every 30 minutes; special edition rotation every 72 hours.
-- Manual dispatch bonus: +5%. Heritage edition bonus: +8%. These are provisional values used by 0.1.
+- Manual dispatch bonus: +5%. Heritage edition bonus: +8%. These are provisional values used by 0.1.1.
 - Automatic departure waits by ground level: 15, 12, 10, 7, 5, 3, 1 minutes.
 - Flight Board opportunities, event modifiers, range eligibility, automatic dispatch strategies and completion-based income.
 - Building upgrades, timers, empty plots, independent categories and additional construction slots when the tower reaches levels 2 and 4.
@@ -140,22 +141,22 @@ The current source is authoritative for exact values and mechanics. The initial 
 - Browser-local save, export/import and unlimited timestamp-based offline catch-up.
 - Native fullscreen toggle where supported; web app manifest and iPhone Add to Home Screen fallback.
 - Research is a reserved plot; commercial jet, advanced research, spaceflight and the extended catalog are future expansions.
-- Tested simulation for manual dispatch, range, duplicate cap, construction, and seven offline days with 61 aircraft. Browser preview tested; physical iPhone testing depends on the user's playtesting.
+- Regression tests pass for manual dispatch, all 156 airports' route eligibility, duplicate cap, construction, new early-game payouts and timers, existing in-flight payout and job completion preservation, and seven offline days with 61 aircraft. The isometric renderer was rendered and inspected using a local canvas harness (starting, upgraded, snowy night). A full browser smoke test was blocked by missing Chromium; real iPhone testing remains pending.
 
 ## 10. Playtest backlog — record only until implementation is authorized
 
 | ID | Requested change | Status |
 |---|---|---|
-| PT-01 | Remove the floating Ready to Fly / Flight Board panel. Put a small numerical badge on the existing Flights navigation button showing how many aircraft are ready to depart, reclaiming screen space for the airstrip. | Recorded, not implemented |
-| PT-02 | Redesign airport art from straight top-down to the user's reference's angled, detailed, colorful isometric pixel-art look. Give buildings depth and shadows, recognizable aircraft sprites, richer scenery, and visually evolving weather/seasonal details. Keep the airport visible behind panels. Use original artwork and a distinct layout, rather than copying another game's assets. | Recorded, not implemented |
-| PT-03 | Rebalance progression to make the early game faster and target working toward spaceport development at approximately six months of normal play. Tune prices, earnings and unlock/upgrade pacing together; do not change the game yet. | Recorded, not implemented |
+| PT-01 | Remove the floating Ready to Fly / Flight Board panel. Put a small numerical badge on the existing Flights navigation button showing how many aircraft are ready to depart, reclaiming screen space for the airstrip. | Implemented in 0.1.1 |
+| PT-02 | Redesign airport art from straight top-down to the user's reference's angled, detailed, colorful isometric pixel-art look. Give buildings depth and shadows, recognizable aircraft sprites, richer scenery, and visually evolving weather/seasonal details. Keep the airport visible behind panels. Use original artwork and a distinct layout, rather than copying another game's assets. | Implemented in 0.1.1 |
+| PT-03 | Rebalance progression to make the early game faster and target working toward spaceport development at approximately six months of normal play. Tune prices, earnings and unlock/upgrade pacing together. | Early economy rebalance implemented in 0.1.1; six-month spaceport progression target remains open pending late-game content and validation |
 
-**Current instruction:** The user is providing notes while playing. Log feedback; do not modify or deploy game code until the user explicitly asks to implement changes. Updating this memory document is allowed when a decision or note is shared.
+**Current instruction:** The user authorized implementing PT-01 through PT-03 in 0.1 on 2026-12-19. For new playtesting notes, record feedback without modifying or deploying game code until the user explicitly authorizes implementation. Updating this memory document is allowed when a decision or note is shared.
 
 ## 11. Development and release workflow
 
 - GitHub `main` is the primary source. GitHub Pages hosts the playable build from the repository root. The earlier ChatGPT-hosted prototype is separate; do not assume its version is synchronized.
-- Core files: `index.html` (UI), `style.css` (responsive styles), `data.js` (catalog), `engine.js` (simulation), `app.js` (interface and artwork), `manifest.webmanifest` (web app), `test-engine.cjs` (regression tests), `README.md` (technical overview).
+- Core files: `index.html` (UI), `style.css` (responsive styles), `data.js` (catalog), `engine.js` (simulation), `app.js` (interface), `airport-art.js` (isometric renderer), `manifest.webmanifest` (web app), `test-engine.cjs` (regression tests), `README.md` (technical overview).
 - Keep game saves compatible when updating where feasible. If a migration is necessary, plan it and communicate it. Do not reset player progress unintentionally.
 - Saves are browser/origin-specific; use export/import for backup or transferring between hosts or installed web app modes.
 - Before deployment: review the current code, run `node test-engine.cjs`, check JS syntax and inspect the relevant interface if possible.

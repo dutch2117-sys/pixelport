@@ -28,7 +28,7 @@ function buildCost(s,b){const l=s.build[b.id],n=Math.max(0,l-b.start);return Mat
 function buildTime(s,b){return Math.round(b.secs*2.32**Math.max(0,s.build[b.id]-b.start))*1000}
 function startBuild(s,id,t){const b=buildingBy[id];if(!b||s.build[id]>=b.max||s.jobs.some(j=>j.id===id)||s.jobs.length>=slots(s)||s.credits<buildCost(s,b))return false;s.credits-=buildCost(s,b);s.jobs.push({id,end:t+buildTime(s,b),start:t,level:s.build[id]+1});return true}
 function options(s,p,t){const m=modelFor(p), board=boardFor(s.home,t);let eligible=board.filter(a=>a.miles<=m.range);if(!eligible.length){const alt=nearby(s.home).find(a=>a.miles<=m.range);eligible=alt?[{...alt,boost:1,event:""}]:[{...airportBy[s.home],miles:25,boost:1,event:"Local circuit",circuit:true}]};return eligible}
-function quote(s,p,a,manual=false){const m=modelFor(p);let duration=Math.max(180,Math.round(2*a.miles/m.speed*3600/12));let base=Math.max(60,Math.round(60*(Math.max(30,a.miles)/35)**1.08));let bonus=1+Math.max(0,s.build.hangar-1)*.04+Math.max(0,s.build.apron-1)*.03;
+function quote(s,p,a,manual=false){const m=modelFor(p);let duration=Math.max(120,Math.round(2*a.miles/m.speed*3600/12));let base=Math.max(100,Math.round(100*(Math.max(30,a.miles)/35)**1.08));let bonus=1+Math.max(0,s.build.hangar-1)*.04+Math.max(0,s.build.apron-1)*.03;
  if(m.cat==="General")bonus+=Math.max(0,s.build.terminal-1)*.1;
  if(m.cat==="Historical")bonus+=s.build.museum*.08;
  if(m.cat==="Military")bonus+=s.build.military*.08;
