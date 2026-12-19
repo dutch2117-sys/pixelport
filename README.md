@@ -1,4 +1,4 @@
-# Pixelport 0.2.0 — Panorama
+# Pixelport 0.2.0 — Overhead
 Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.2.0 living-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
@@ -7,8 +7,8 @@ Original browser-based idle airport tycoon. This GitHub repository contains the 
 * `engine.js`: deterministic timestamp-based flight and construction simulation
 * `traffic.js`: autonomous visitor arrivals, turnaround, departure fees, offline catch-up and traffic statistics
 * `app.js`: UI, Open-Meteo weather, local timezone lighting and local saves
-* `airport-art.js`: side-on illustrated panorama, building upgrades, taxiing aircraft, seasonal scenery and night lighting
-* `art-assets.js` and `assets/*.webp`: original landscape, facility and aircraft atlas art with crop metadata
+* `airport-art.js`: overhead illustrated airport, building upgrades, taxiing aircraft, seasonal scenery and night lighting
+* `art-assets.js` and `assets/overhead-*.webp`: original landscape, facility and aircraft atlas art with crop metadata
 * `node test-engine.cjs`: simulation regression test
 
 Game balances are illustrative, not actual airline economics or certified performance specs. The prototype uses a single rotating board with mission labels by aircraft category rather than dedicated specialized boards. World exploration is regional progress, visit history and achievements rather than a full illustrated world map. No active military combat. Research and spaceflight are future expansions. Data persistence is browser-local; export/import in Settings enables manual backup. Live weather is retrieved for the player's chosen airport, not their device's location; the interface falls back to time-based clear conditions if unavailable. Weather remains cosmetic. Weather data powered by Open-Meteo (https://open-meteo.com/). Airport coordinates are approximated for gameplay.
@@ -27,9 +27,9 @@ Visitor stands start at one and increase with runway and apron development (up t
 
 Visitors earn normally while offline. Existing 0.1 saves retain the same save key and original balances, flight schedules, construction jobs and airport progress. New visitor income begins when 0.2.0 is first opened, not retroactively for earlier game time. Facility-based passive income (café, parking, rentals, etc.) is planned for 0.2.1; additional economy statistics and balancing follow.
 
-## 0.2.0 Panorama — Side-on graphics
+## 0.2.0 Overhead — Graphics correction
 
-The user chose the side-on panorama (concept B). This patch replaces the old isometric renderer with a wider illustrated airport frontage. Landscape, buildings and all 12 aircraft side profiles are independent artwork, so the airport upgrades and aircraft animate normally. Swipe left or right on the airport or use the arrow controls to explore the full frontage. Tap buildings and construction plots to open their upgrades. All flight, visitor and construction simulation logic, prices, income, existing saves and statistics remain unchanged. Weather and day/night are still cosmetic. The dedicated portrait layout remains planned.
+The user clarified that concept A, the elevated overhead pixel-art view, is preferred over the side-on panorama. This visual patch restores the full runway and apron in one view with marked parking stands and connected taxiways, original top-down aircraft sprites, roof-and-front building artwork, grassy scenery and visible construction plots. Aircraft turn as they taxi, and the same top-down sprites are used in the market and fleet. Tap a building or plot to open its upgrade. Existing saves, flight and visitor timers, construction, prices, fees and progression remain unchanged. Weather and day/night are cosmetic. The dedicated portrait layout remains planned.
 
 ## Run locally
 

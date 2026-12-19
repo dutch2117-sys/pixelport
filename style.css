@@ -17,12 +17,10 @@
 #sceneBadges #visitorBadge[hidden]{display:none}
 .visitor-tag{background:#264852!important;color:#b8e7ef!important;border-color:#5f8994!important}
 
-/* Illustrated panorama and matching high-resolution aircraft thumbnails. */
-#world,.planeIcon{image-rendering:auto}
-.planeIcon{background:#172f35}
+/* Keep the whole airport in view between the HUD and navigation. */
+#world{top:calc(var(--hud-h) + var(--safe-top));bottom:calc(var(--nav-h) + var(--safe-bottom));height:calc(100% - var(--hud-h) - var(--safe-top) - var(--nav-h) - var(--safe-bottom));object-fit:contain;object-position:center;image-rendering:auto;touch-action:manipulation;background:#142b34}
+.planeIcon{image-rendering:auto;background:#172f35}
+@media(orientation:landscape){#nav button{flex-direction:row;gap:6px}#nav button span{font-size:18px;line-height:21px}#nav button .nav-count{font-size:10px;line-height:15px}}
 
-#world{touch-action:none}
-#panControls{position:absolute;top:calc(var(--hud-h) + var(--safe-top) + 9px);right:max(10px,env(safe-area-inset-right));display:flex;gap:4px;z-index:2}
-#panControls[hidden],#game.panelopen #panControls{display:none}
-#panControls button{min-width:34px;min-height:32px;padding:0 7px;font-size:25px;line-height:1;color:#f5f0de;background:#17333cde;border-color:#668b90}
-#panControls button:disabled{opacity:.32}
+/* On a compact landscape phone, use the complete width rather than side bars. */
+@media(orientation:landscape) and (max-height:500px){#world{object-fit:fill}}
