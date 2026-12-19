@@ -24,7 +24,7 @@ This is Pixelport's durable design record. Consult this document and the current
 - Target mobile browser, particularly iPhone in landscape. The user also requested a portrait view option (PT-06); landscape remains available and the portrait layout is not yet implemented.
 - The animated airport is the main screen and remains visible behind management panels.
 - Small bottom navigation buttons open panels for Airport, Flights, Fleet, Build, Passport and Collection. Settings is also accessible.
-- User selected mockup B, side-on illustrated airport panorama, and authorized replacing the graphics. The current art direction is original, detailed 2D front/side elevation illustration rather than isometric, with recognizable aircraft profiles, layered scenery and warm airport architecture.
+- The shipped 0.2.0 Panorama uses side-on mockup B. The user clarified that their preferred direction is actually mockup A (attached overhead pixel-art airport), with clearer aircraft wing/airframe visibility and a complete visible runway/apron arrangement. Prioritize this new preference in future graphics work (PT-08).
 - Current airport art is a modular illustrated panorama: generated original landscape, facility and 12-aircraft sprite atlases (WebP), separate animated runway/taxi/apron and aircraft, construction plots, upgrade-dependent facade sizes, weather and night lighting. Swipe or use arrows to pan the wider frontage; center view shows the main buildings. Original mockup is an art reference, not a baked scene. Preserve the independent simulation and the same save.
 - Upgrade locations are predetermined; empty future construction plots are visible.
 - Weather is based on the selected airport's actual local conditions and is **visual only**. It must not reduce earnings, suspend dispatch, or penalize airport choice.
@@ -155,6 +155,7 @@ The current source is authoritative for exact values and mechanics. The playable
 | PT-05 | Reintroduce visiting airlines as a passive-income possibility: independent aircraft arrive and depart automatically, earn AC per visit, and become more frequent and numerous as the airport develops, giving the airport a livelier appearance. | Implemented in 0.2.0; playtesting and future content expansion pending |
 | PT-06 | Add a purpose-designed portrait view option on mobile while retaining landscape. | Recorded; not implemented |
 | PT-07 | Explore three non-isometric graphics directions via visual mockups before deciding on a new art style. | Option B selected; implemented in 0.2.0 Panorama |
+| PT-08 | Correct art selection: prefer the attached classic overhead pixel-art mockup over the shipped side-on panorama. A slightly elevated, straight-on camera should reveal the full aircraft planform, runway, apron and taxiways. | Preferred design recorded; implementation pending explicit authorization |
 
 ### PT-04 — Passive income exploration (proposed, not approved)
 
@@ -188,6 +189,13 @@ The current source is authoritative for exact values and mechanics. The playable
 - B: Side-on illustrated airport panorama; orthographic elevation, profile aircraft silhouettes, sky and scenery, horizontal runway, layered scenery.
 - C: Modern illustrated airfield map; clean overhead composition, smoother vector-inspired art, clear markings, colorful aircraft and soft shadows.
 - The user selected B and requested the graphics change immediately. Implemented original modular side-on art using independent landscape, facilities and aircraft atlases; upgraded facility size, marked plots, animated visitors/owned aircraft, side-profile fleet/market/collection thumbnails, and cosmetic weather/day-night lighting. Expanded horizontal camera with swipes and arrows to make facilities and aircraft larger without crowding the scene. The graphics patch uses a generic illustrated landscape with seasonal/local-weather color and effects. It does not change the simulation, payouts, visitor timing, aircraft catalog or save schema. Full portrait layout (PT-06) and facility income (PT-04) remain pending. Local canvas and UI harness tests passed; physical iPhone feedback remains pending.
+
+### PT-08 — Preferred overhead graphics clarification
+
+- User liked the current illustrated side-on art but clarified that the attached earlier overhead pixel-art mockup (option A) is their preferred design. Prioritize the actual image and description rather than option letters in future revisions.
+- Preserve its colorful, detailed pixel-art feel, straight horizontal continuous runway with both ends and clear markings, separate apron with marked parking stands and connected curved taxiways, readable aircraft from above (wings, fuselages, tails and liveries), front-facing/roof-visible buildings, green landscaping and reserved build plots. Avoid diagonal isometric tiles or a purely flat side-elevation view.
+- Make owned and visiting aircraft visible on the apron and animated landing/taxi/departure paths; retain existing weather/day-night visuals, construction, incomes, navigation, and saves. Explore fitting the full airport onscreen with panning/zoom only where growth requires it. All visual assets must remain original.
+- Side-on art is already shipped and is acceptable to keep as an optional alternative only if the user wants it. This preference update does not itself deploy new art or change mechanics; confirm whether to replace the default now or bundle with the next update.
 
 **Current instruction:** The user authorized implementing PT-01 through PT-03 in 0.1, the 0.2.0 visiting-aircraft release (PT-05), and the side-on Option B panorama (PT-07) on 2026-12-19. The next proposed release is 0.2.1 facility passive income (PT-04), followed by 0.2.2 income management and tuning. For new playtesting notes, record feedback without modifying or deploying game code until the user explicitly authorizes implementation. Updating this memory document is allowed when a decision or note is shared.
 
