@@ -171,6 +171,13 @@ The current source is authoritative for exact values and mechanics. The playable
 | PT-09 | Sort the Flight Passport by destination earnings and other useful statistics so the player can compare airports. | Implemented in 0.2.2; mobile playtest pending |
 | PT-10 | Make the Flight Board's most profitable flights and new destinations easier to identify; show a comparable earnings rate such as AC/minute. | Implemented in 0.2.2; mobile playtest pending |
 | PT-11 | When opening Flights, show ready-to-depart aircraft before in-flight aircraft, so large fleets do not require scrolling to find departures. Automatically select a ready aircraft, while allowing explicit selection of flying aircraft. | Implemented in 0.3.1; mobile playtest pending |
+| PT-12 | Improve the workflow for handling many manual aircraft departures as the owned fleet grows, reducing repetitive taps and time spent selecting individual flights. | Recorded 2026-12-20; design and implementation not yet authorized |
+
+### PT-12 — Large-fleet manual departure management (future)
+
+- User playtest note (2026-12-20): an improved way to handle lots of manual departures is needed, even after the ready-first aircraft picker update.
+- Explore a departure queue, multi-select or one-tap dispatch of ready aircraft, per-aircraft route suggestions, and batch strategy presets (e.g. best AC/min, highest payout, new destinations). Preserve the option to hand-pick individual routes; present the estimated total payout/time before committing a batch if appropriate.
+- These are design options, not approved mechanics: discuss how manual bonuses, route eligibility and automatic dispatch interact before implementation. Preserve the existing manual and automatic flight behavior until explicitly authorized.
 
 ### PT-04 — Passive income facilities (implemented in 0.2.2)
 
