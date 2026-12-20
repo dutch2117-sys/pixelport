@@ -157,6 +157,9 @@ The current source is authoritative for exact values and mechanics. The playable
 | PT-07 | Explore three non-isometric graphics directions via visual mockups before deciding on a new art style. | Option B previously implemented in Panorama; superseded by PT-08 |
 | PT-08 | Correct art selection: prefer the attached classic overhead pixel-art mockup over the shipped side-on panorama. A slightly elevated, straight-on camera should reveal the full aircraft planform, runway, apron and taxiways. | Implemented in 0.2.0 Overhead; physical iPhone playtest pending |
 
+| PT-09 | Sort the Flight Passport by destination earnings and other useful statistics so the player can compare airports. | Recorded; proposed for 0.2.2 |
+| PT-10 | Make the Flight Board's most profitable flights and new destinations easier to identify; show a comparable earnings rate such as AC/minute. | Recorded; proposed for 0.2.2 |
+
 ### PT-04 — Passive income exploration (proposed, not approved)
 
 - The user wants to explore more passive income opportunities (2026-12-19). Visiting-aircraft income is now implemented in 0.2.0; facility income remains planned for 0.2.1.
@@ -197,6 +200,18 @@ The current source is authoritative for exact values and mechanics. The playable
 - Make owned and visiting aircraft visible on the apron and animated landing/taxi/departure paths; retain existing weather/day-night visuals, construction, incomes, navigation, and saves. Explore fitting the full airport onscreen with panning/zoom only where growth requires it. All visual assets must remain original.
 - User explicitly authorized the new graphics now on 2026-12-19. Implemented as 0.2.0 Overhead, using a full-airport view, original overhead sprites, daytime/night/weather visuals, marked taxi routes and parking stands. Previous side-on assets remain in the repository but are not used in the default renderer. No simulation changes. Dedicated portrait view remains pending. Physical iPhone testing remains pending.
 
+### PT-09 — Flight Passport sorting
+
+- User wants to identify which visited airports have earned them the most Aero Credits and sort the passport by other useful measures.
+- Proposed sorts: lifetime AC, completed visits, average AC per flight, average AC per flight minute/hour, distance, last visited, alphabetical name, and country/region. Preserve prior passport records; if historic earnings or flight times were not tracked, label the new statistics as tracked from the update onwards rather than inventing past data. First visit and aircraft used are optional future enhancements.
+- Proposed for 0.2.2 income management; no implementation authorization yet.
+
+### PT-10 — Flight Board decision support
+
+- User wants visual distinctions for profitable routes and destinations they have not yet visited, and/or a comparable earnings metric such as Aero Credits per minute, to enable more knowledgeable dispatch choices.
+- Proposed: show expected total AC and estimated AC/min for each eligible route based on the selected aircraft's full in-game flight duration and applicable dispatch/route/event bonuses. Label the highest AC/min route and the highest total payout separately if different; mark unvisited destinations as NEW and distinguish event bonuses. Use subtle shades in addition to text or icons, not color alone. Keep the current compact board and airport background. Consider optional sorting by AC/min, total payout, duration, or new destinations.
+- Preserve route eligibility, random Flight Board rotation, existing payouts, and automatic dispatch mechanics; UI decision support rather than an economy rebalance. Proposed for 0.2.2; no implementation authorization yet.
+
 **Current instruction:** The user authorized implementing PT-01 through PT-03 in 0.1, the 0.2.0 visiting-aircraft release (PT-05), the side-on Option B panorama (PT-07), and its overhead correction (PT-08) on 2026-12-19. The next proposed release is 0.2.1 facility passive income (PT-04), followed by 0.2.2 income management and tuning. For new playtesting notes, record feedback without modifying or deploying game code until the user explicitly authorizes implementation. Updating this memory document is allowed when a decision or note is shared.
 
 ## 11. Development and release workflow
@@ -220,7 +235,7 @@ The current source is authoritative for exact values and mechanics. The playable
 | 0.2.0 — Living airport | Implemented: autonomous visiting aircraft, arrival/turnaround/departure animation, fees, capacity, traffic growth and offline catch-up. Initial visitor income panel and backward-compatible saves. |
 | 0.2.0 Overhead — Graphics correction | Implemented: overhead concept A, full visible runway, marked apron and taxiways, original aircraft planforms and building art. Simulation unchanged; supersedes the side-on Panorama patch. |
 | 0.2.1 — Facility income | Next planned: fuel station, café, parking, rental hangar and museum admissions; passive rates and unlocks to be tuned. |
-| 0.2.2 — Income management | Planned: expanded multi-stream income breakdown, daily statistics and estimated upgrade payback periods. |
+| 0.2.2 — Income management | Planned: expanded multi-stream income breakdown, daily statistics, estimated upgrade payback periods, destination earnings and Passport sorting (PT-09), and Flight Board profitability/first-visit indicators (PT-10). |
 | 0.2.x — Pacing and polish | Incorporate playtest feedback; tune visitor frequency/capacity, passive revenue, investment paybacks, badge and scene visibility, and performance. Test new and existing saves plus multi-day offline catch-up. |
 | 0.3 — Regional airport | Add regional turboprops and light/regional jets, more runway/apron development, relevant visitor types, facility upgrades and new construction plots. Make airport stages visibly distinct. |
 | 0.4 — World exploration | Expand real-world airport coverage, interactive world/passport map, country/region achievements, distance and route filters, and richer Flight Board opportunities/events. |
