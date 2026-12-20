@@ -18,7 +18,83 @@ function boardFor(home,t){const key=home+":"+Math.floor(t/BOARD_MS);if(boardCach
 }
 function specialFor(t){const i=Math.floor(t/SPECIAL_MS), candidates=["c172","pa28","cub","t6","c182","spitfire","dc3","c208"];return candidates[Math.floor(rand("edition"+i)*candidates.length)]}
 function modelFor(p){return modelBy[p.model]}
-function initial(home,now=Date.now()){return {version:1,home,credits:50,earned:0,flights:0,nextId:2,planes:[{id:1,model:"c172",edition:false,phase:"ready",due:now+WAIT[0]*60000}],build:Object.fromEntries(BUILDINGS.map(b=>[b.id,b.start])),jobs:[],starterDeal:true,strategy:"random",visits:{},owned:{c172:true},achievements:{},last:now,created:now,seed:Math.floor(Math.random()*1e9),traffic:newTraffic(now)}}
+// Facilities and income analytics share the same absolute simulation clock.
+// Integer AC and a saved numerator remainder make accrual independent of tick sizes.
+const HOUR_MS=3600000, DAY_MS=86400000, HISTORY_DAYS=7;
+const PASSIVE_BUILDINGS=BUILDINGS.filter(b=>b.passive);
+function facilityRate(b,level){return level>0?Math.round(b.passive*b.passiveGrowth**(level-1)):0}
+function facilityHourly(s){return PASSIVE_BUILDINGS.reduce((n,b)=>n+facilityRate(b,s.build[b.id]||0),0)}
+function facilityEarned(s){return Object.values(s.facilities?.earned||{}).reduce((n,v)=>n+v,0)}
+function newFacilities(t){return {version:1,since:t,earned:Object.fromEntries(PASSIVE_BUILDINGS.map(b=>[b.id,0])),carry:Object.fromEntries(PASSIVE_BUILDINGS.map(b=>[b.id,0]))}}
+function newLedger(t){return {version:1,since:t,days:{}}}
+function ensureEconomy(s,t){
+ for(const b of BUILDINGS)if(!Number.isFinite(s.build[b.id]))s.build[b.id]=b.start;
+ // No phantom passive revenue for the period before a legacy save is opened.
+ if(s.facilities?.version!==1||!s.facilities.earned||!s.facilities.carry||!Number.isFinite(s.facilities.since))s.facilities=newFacilities(Math.max(t,s.last));
+ if(s.ledger?.version!==1||!s.ledger.days||!Number.isFinite(s.ledger.since))s.ledger=newLedger(s.last);
+}
+function pruneLedger(s,t){
+ const first=Math.floor(t/DAY_MS)-HISTORY_DAYS+1;
+ for(const k of Object.keys(s.ledger.days))if(+k<first||+k>Math.floor(t/DAY_MS))delete s.ledger.days[k];
+ return first;
+}
+function recordRevenue(s,kind,pay,t,firstDay){
+ if(!pay||!s.ledger||t<s.ledger.since)return;
+ const day=Math.floor(t/DAY_MS);
+ if(day<firstDay)return;
+ const r=s.ledger.days[day]||(s.ledger.days[day]={flights:0,visitors:0,facilities:0});
+ r[kind]+=pay;
+}
+function accrueFacilities(s,from,to,firstDay){
+ from=Math.max(from,s.facilities.since);
+ if(to<=from)return;
+ const f=s.facilities,firstMs=firstDay*DAY_MS;
+ for(const b of PASSIVE_BUILDINGS){
+  const rate=facilityRate(b,s.build[b.id]||0);if(!rate)continue;
+  const accrue=(a,z,track)=>{
+   if(z<=a)return;
+   // Whole hours plus the saved fractional numerator avoid oversized products.
+   const elapsed=z-a,hours=Math.floor(elapsed/HOUR_MS);
+   const numerator=(f.carry[b.id]||0)+(elapsed%HOUR_MS)*rate;
+   const pay=hours*rate+Math.floor(numerator/HOUR_MS);
+   f.carry[b.id]=numerator%HOUR_MS;
+   if(pay){f.earned[b.id]=(f.earned[b.id]||0)+pay;s.credits+=pay;s.earned+=pay;if(track)recordRevenue(s,"facilities",pay,z-1,firstDay)}
+  };
+  let cursor=from;
+  if(cursor<firstMs){const end=Math.min(to,firstMs);accrue(cursor,end,false);cursor=end}
+  while(cursor<to){const end=Math.min(to,(Math.floor(cursor/DAY_MS)+1)*DAY_MS);accrue(cursor,end,true);cursor=end}
+ }
+}
+function revenueSummary(s,t){
+ const visitors=s.traffic?.earned||0,facilities=facilityEarned(s);
+ return [{id:"flights",name:"Owned flights",rate:hourly(s,t),earned:Math.max(0,s.earned-visitors-facilities)},{id:"visitors",name:"Visiting aircraft",rate:visitorHourly(s),earned:visitors},{id:"facilities",name:"Airport businesses",rate:facilityHourly(s),earned:facilities}];
+}
+function buildRequirement(s,b){
+ for(const [id,level] of Object.entries(b.requires||{}))if((s.build[id]||0)<level)return buildingBy[id].name+" "+level;
+ return "";
+}
+function destinationEfficiency(v){return v.timedCount>0&&v.durationMs>0?v.timedEarned*60000/v.durationMs:null}
+function routeRows(s,p,t){
+ const eligible=options(s,p,t),all=[...boardFor(s.home,t)];
+ for(const a of eligible)if(!all.some(x=>x.code===a.code))all.unshift(a);
+ const rows=all.map(a=>{const q=quote(s,p,a,true);return {a,q,reach:eligible.some(x=>x.code===a.code),fresh:!!(!a.circuit&&a.code!==s.home&&!s.visits[a.code]),rate:q.pay*60000/q.ms}});
+ const reachable=rows.filter(r=>r.reach);
+ const maxRate=Math.max(0,...reachable.map(r=>r.rate)),maxPay=Math.max(0,...reachable.map(r=>r.q.pay));
+ for(const r of rows){r.bestRate=r.reach&&r.rate===maxRate;r.bestPay=r.reach&&r.q.pay===maxPay}
+ return rows;
+}
+function sortedRoutes(rows,sort){
+ const cmp={rate:(a,b)=>b.rate-a.rate,pay:(a,b)=>b.q.pay-a.q.pay,short:(a,b)=>a.q.ms-b.q.ms,fresh:(a,b)=>Number(b.fresh)-Number(a.fresh)||b.rate-a.rate,event:(a,b)=>(b.a.boost||1)-(a.a.boost||1)||b.rate-a.rate,distance:(a,b)=>a.a.miles-b.a.miles}[sort]||((a,b)=>b.rate-a.rate);
+ return [...rows].sort((a,b)=>Number(b.reach)-Number(a.reach)||cmp(a,b)||a.a.code.localeCompare(b.a.code));
+}
+function sortedDestinations(s,sort,region="all",query=""){
+ const needle=query.trim().toLowerCase();
+ const rows=Object.keys(s.visits).filter(c=>airportBy[c]).map(c=>({a:airportBy[c],v:s.visits[c],distance:dist(airportBy[s.home],airportBy[c])})).filter(r=>(region==="all"||r.a.region===region)&&(!needle||(r.a.code+" "+r.a.city+" "+r.a.country).toLowerCase().includes(needle)));
+ const cmp={earned:(a,b)=>b.v.earned-a.v.earned,count:(a,b)=>b.v.count-a.v.count,average:(a,b)=>b.v.earned/b.v.count-a.v.earned/a.v.count,efficiency:(a,b)=>(destinationEfficiency(b.v)??-1)-(destinationEfficiency(a.v)??-1),recent:(a,b)=>(b.v.last??-1)-(a.v.last??-1),first:(a,b)=>a.v.first-b.v.first,near:(a,b)=>a.distance-b.distance,far:(a,b)=>b.distance-a.distance,name:(a,b)=>a.a.city.localeCompare(b.a.city),country:(a,b)=>a.a.country.localeCompare(b.a.country)||a.a.city.localeCompare(b.a.city)}[sort]||((a,b)=>b.v.earned-a.v.earned);
+ return rows.sort((a,b)=>cmp(a,b)||a.a.code.localeCompare(b.a.code));
+}
+
+function initial(home,now=Date.now()){return {version:1,home,credits:50,earned:0,flights:0,nextId:2,planes:[{id:1,model:"c172",edition:false,phase:"ready",due:now+WAIT[0]*60000}],build:Object.fromEntries(BUILDINGS.map(b=>[b.id,b.start])),jobs:[],starterDeal:true,strategy:"random",visits:{},owned:{c172:true},achievements:{},last:now,created:now,seed:Math.floor(Math.random()*1e9),traffic:newTraffic(now),facilities:newFacilities(now),ledger:newLedger(now)}}
 function waiting(s){return WAIT[Math.max(0,Math.min(6,(s.build.ground||1)-1))]*60000}
 function price(s,m,edition=false){if(!edition&&s.starterDeal&&["c172","pa28"].includes(m.id))return 200;const n=s.planes.filter(p=>p.model===m.id&&p.edition===edition).length;return Math.round(m.price*(edition?1.6:1)*Math.min(2.5,1.08**n)/10)*10}
 function requirement(s,m){if(s.build.run<m.run)return "Runway "+m.run;if(m.museum&&s.build.museum<m.museum)return "Museum "+m.museum;if(m.military&&s.build.military<m.military)return "Military center "+m.military;if(m.cargo&&s.build.cargo<m.cargo)return "Cargo terminal "+m.cargo;return ""}
@@ -26,7 +102,7 @@ function buy(s,id,edition,t){let m=modelBy[id];if(!m||requirement(s,m)||edition&
 function slots(s){return 1+(s.build.tower>=2?1:0)+(s.build.tower>=4?1:0)}
 function buildCost(s,b){const l=s.build[b.id],n=Math.max(0,l-b.start);return Math.round(b.price*b.growth**n/10)*10}
 function buildTime(s,b){return Math.round(b.secs*2.32**Math.max(0,s.build[b.id]-b.start))*1000}
-function startBuild(s,id,t){const b=buildingBy[id];if(!b||s.build[id]>=b.max||s.jobs.some(j=>j.id===id)||s.jobs.length>=slots(s)||s.credits<buildCost(s,b))return false;s.credits-=buildCost(s,b);s.jobs.push({id,end:t+buildTime(s,b),start:t,level:s.build[id]+1});return true}
+function startBuild(s,id,t){const b=buildingBy[id];if(!b||buildRequirement(s,b)||s.build[id]>=b.max||s.jobs.some(j=>j.id===id)||s.jobs.length>=slots(s)||s.credits<buildCost(s,b))return false;s.credits-=buildCost(s,b);s.jobs.push({id,end:t+buildTime(s,b),start:t,level:s.build[id]+1});return true}
 function options(s,p,t){const m=modelFor(p), board=boardFor(s.home,t);let eligible=board.filter(a=>a.miles<=m.range);if(!eligible.length){const alt=nearby(s.home).find(a=>a.miles<=m.range);eligible=alt?[{...alt,boost:1,event:""}]:[{...airportBy[s.home],miles:25,boost:1,event:"Local circuit",circuit:true}]};return eligible}
 function quote(s,p,a,manual=false){const m=modelFor(p);let duration=Math.max(120,Math.round(2*a.miles/m.speed*3600/12));let base=Math.max(100,Math.round(100*(Math.max(30,a.miles)/35)**1.08));let bonus=1+Math.max(0,s.build.hangar-1)*.04+Math.max(0,s.build.apron-1)*.03;
  if(m.cat==="General")bonus+=Math.max(0,s.build.terminal-1)*.1;
@@ -45,7 +121,11 @@ function autoChoose(s,p,t){const a=options(s,p,t),strat=s.build.ops?s.strategy:"
  return a[Math.floor(rand(s.seed+":"+p.id+":"+t)*a.length)]
 }
 function depart(s,p,a,t,manual){if(p.phase!=="ready"||a.miles>modelFor(p).range)return false;const q=quote(s,p,a,manual);p.phase="flying";p.due=t+q.ms;p.started=t;p.dest=a.code;p.pay=q.pay;p.manual=manual;p.circuit=!!a.circuit;p.event=a.event||"";return true}
-function land(s,p,t){s.credits+=p.pay;s.earned+=p.pay;s.flights++;if(!p.circuit&&p.dest!==s.home){const a=airportBy[p.dest];if(a){const v=s.visits[p.dest]||(s.visits[p.dest]={count:0,earned:0,first:t});v.count++;v.earned+=p.pay}}
+function land(s,p,t,firstDay=-Infinity){s.credits+=p.pay;s.earned+=p.pay;s.flights++;recordRevenue(s,"flights",p.pay,t,firstDay);
+ if(!p.circuit&&p.dest!==s.home&&airportBy[p.dest]){const v=s.visits[p.dest]||(s.visits[p.dest]={count:0,earned:0,first:t});v.count++;v.earned+=p.pay;v.last=t;
+  const duration=t-p.started;if(Number.isFinite(duration)&&duration>0){v.timedCount=(v.timedCount||0)+1;v.timedEarned=(v.timedEarned||0)+p.pay;v.durationMs=(v.durationMs||0)+duration}
+  (v.models||(v.models={}))[p.model]=true;
+ }
  p.phase="ready";p.due=t+waiting(s);delete p.started;delete p.dest;delete p.pay;delete p.manual;delete p.circuit;delete p.event}
 const ACH=[
 {id:"first",name:"First departure",desc:"Complete 1 flight",test:s=>s.flights>=1},
@@ -58,14 +138,15 @@ const ACH=[
 ...["North America","Europe","Asia","South America","Africa","Oceania"].map(r=>({id:"region:"+r,name:r+" explorer",desc:"Visit every included airport in "+r,test:s=>AIRPORTS.filter(a=>a.region===r&&a.code!==s.home).every(a=>s.visits[a.code])}))
 ];
 function achieve(s,t){for(const a of ACH)if(!s.achievements[a.id]&&a.test(s))s.achievements[a.id]=t}
-function advance(s,now){if(now<s.last){if(!hasTraffic(s))s.traffic=newTraffic(s.last);return 0;}const old=s.last,legacy=!hasTraffic(s);if(legacy)delete s.traffic;let jobs=s.jobs.filter(j=>j.end<=now).sort((a,b)=>a.end-b.end);const boundaries=[...jobs.map(j=>j.end),now];
+function advance(s,now){ensureEconomy(s,now);if(now<s.last){if(!hasTraffic(s))s.traffic=newTraffic(s.last);return 0;}const old=s.last,legacy=!hasTraffic(s),firstDay=pruneLedger(s,now);let cursor=old;if(legacy)delete s.traffic;let jobs=s.jobs.filter(j=>j.end<=now).sort((a,b)=>a.end-b.end);const boundaries=[...jobs.map(j=>j.end),now];
  // Process events chronologically in each construction interval with a min heap.
  // The active fleet never has a hard cap. Rebuild heap only once per boundary.
  for(const lim of boundaries){const heap=[];const push=p=>{let i=heap.length;heap.push(p);while(i){let par=(i-1)>>1;if(heap[par].due<=p.due)break;heap[i]=heap[par];i=par;heap[i]=p}};
  const pop=()=>{let top=heap[0],last=heap.pop();if(heap.length){let i=0;heap[0]=last;while(true){let l=i*2+1,r=l+1;if(l>=heap.length)break;let k=r<heap.length&&heap[r].due<heap[l].due?r:l;if(heap[k].due>=heap[i].due)break;[heap[i],heap[k]]=[heap[k],heap[i]];i=k}}return top};
  for(const p of s.planes)if(p.due<=lim)push(p);
- while(heap.length){let p=pop(),t=p.due;if(p.phase==="flying")land(s,p,t);else depart(s,p,autoChoose(s,p,t),t,false);if(p.due<=lim)push(p)}
- advanceTraffic(s,lim);
+ while(heap.length){let p=pop(),t=p.due;if(p.phase==="flying")land(s,p,t,firstDay);else depart(s,p,autoChoose(s,p,t),t,false);if(p.due<=lim)push(p)}
+ advanceTraffic(s,lim,firstDay);
+ accrueFacilities(s,cursor,lim,firstDay);cursor=lim;
  const finishing=jobs.filter(j=>j.end===lim&&s.jobs.includes(j)),previousInterval=visitorInterval(s.build);
  for(const j of finishing){s.build[j.id]=j.level;s.jobs=s.jobs.filter(x=>x!==j)}
  if(s.traffic&&finishing.length&&visitorInterval(s.build)<previousInterval)s.traffic.nextArrival=Math.min(s.traffic.nextArrival,lim+visitorDelay(s,visitorInterval(s.build),s.traffic.serial));

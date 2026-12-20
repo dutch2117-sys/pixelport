@@ -53,12 +53,56 @@ let policy1=visitorPolicy(big);assert(policy1.capacity>policy0.capacity);assert(
 big.planes[0].due=t+200*86400000;
 let possible=0;for(let i=0;i<120;i++){advance(big,t+i*60000);possible=Math.max(possible,big.traffic.active.length);assert(big.traffic.active.length<=visitorCapacity(big.build));assert.equal(new Set(big.traffic.active.map(v=>v.stand)).size,big.traffic.active.length);assert(hasTraffic(big));}
 assert(possible>1);assert(big.traffic.completed>20);
-advance(big,t+180*86400000);assert(big.traffic.completed>100000);assert(big.credits===50+big.traffic.earned);assert(hasTraffic(big));
+advance(big,t+180*86400000);assert(big.traffic.completed>100000);assert(big.credits===50+big.traffic.earned+facilityEarned(big));assert(hasTraffic(big));
 // Deterministic catch-up: a single offline interval equals an active sequence
 // through construction completion and arrival/departure boundaries.
 let offline=initial("PEA",t);offline.seed=321;offline.credits=100000;assert(startBuild(offline,"run",t));let online=JSON.parse(JSON.stringify(offline));for(let i=1;i<=288;i++)advance(online,t+i*5*60000);advance(offline,t+86400000);
 for(const key of ["credits","earned","flights","planes","build","jobs","visits","traffic"])assert.equal(JSON.stringify(offline[key]),JSON.stringify(online[key]),key);
 assert(offline.traffic.completed>0);assert(large.traffic.completed>0);
+
+// 0.2.1/0.2.2: new facilities, accurately timed accrual, ledger, sorting, migration.
+function quiet(s){s.planes[0].due=t+800*DAY_MS;s.traffic.nextArrival=t+800*DAY_MS;s.credits=100000;return s}
+let legacyBusiness=quiet(initial("PEA",t));legacyBusiness.build.museum=2;
+delete legacyBusiness.facilities;delete legacyBusiness.ledger;
+for(const b of PASSIVE_BUILDINGS)if(b.id!=="museum")delete legacyBusiness.build[b.id];
+legacyBusiness.visits.DSM={count:7,earned:840,first:t-5*DAY_MS};legacyBusiness.earned=840;
+advance(legacyBusiness,t+3*DAY_MS);assert.equal(legacyBusiness.credits,100000);assert.equal(legacyBusiness.build.fuel,0);assert.equal(legacyBusiness.visits.DSM.earned,840);assert.equal(destinationEfficiency(legacyBusiness.visits.DSM),null);
+advance(legacyBusiness,t+3*DAY_MS+HOUR_MS);assert.equal(facilityEarned(legacyBusiness),facilityRate(buildingBy.museum,2));assert.equal(legacyBusiness.credits,100000+facilityEarned(legacyBusiness));assert.equal(legacyBusiness.earned,840+facilityEarned(legacyBusiness));assert.equal(revenueSummary(legacyBusiness,t)[0].earned,840);
+// Construction accrues at the previous level until the exact completion time.
+let business=quiet(initial("PEA",t));
+assert.equal(facilityHourly(business),0);assert(!startBuild(business,"cafe",t));assert(!startBuild(business,"rental",t));
+assert(startBuild(business,"parking",t));let done=business.jobs[0].end,cash=business.credits;
+advance(business,done-1);assert.equal(business.credits,cash);
+advance(business,done);assert.equal(business.credits,cash);assert.equal(facilityHourly(business),65);
+advance(business,done+HOUR_MS);assert.equal(business.credits,cash+65);assert.equal(facilityEarned(business),65);
+let u=done+HOUR_MS;assert(startBuild(business,"parking",u));let up=business.jobs[0].end;cash=business.credits;
+advance(business,up);let expectedOld=Math.floor((up-u)*65/HOUR_MS);assert.equal(business.credits,cash+expectedOld);
+advance(business,up+HOUR_MS);assert.equal(business.credits,cash+expectedOld+facilityRate(buildingBy.parking,2));
+// Offline equivalence including per-service carry, ledger and completed construction.
+let bizOffline=quiet(initial("PEA",t));Object.assign(bizOffline.build,{museum:2,terminal:2,hangar:2,fuel:1,cafe:1,rental:1,tower:2});
+assert(startBuild(bizOffline,"fuel",t));assert(startBuild(bizOffline,"parking",t));
+let bizOnline=JSON.parse(JSON.stringify(bizOffline));
+const finish=t+3*DAY_MS+12345;
+for(let step=t+31711;step<finish;step+=31711)advance(bizOnline,step);
+advance(bizOnline,finish);advance(bizOffline,finish);
+for(const k of ["credits","earned","jobs","build","facilities","ledger"])assert.equal(JSON.stringify(bizOnline[k]),JSON.stringify(bizOffline[k]),k);
+assert.equal(Object.values(bizOffline.ledger.days).reduce((n,d)=>n+d.facilities,0),facilityEarned(bizOffline));
+const diskBiz=JSON.parse(JSON.stringify(bizOffline));advance(diskBiz,finish);assert.equal(JSON.stringify(diskBiz),JSON.stringify(bizOffline));
+advance(diskBiz,finish+180*DAY_MS);assert.equal(Object.keys(diskBiz.ledger.days).length,7);assert.equal(facilityEarned(diskBiz)>facilityEarned(bizOffline),true);
+assert.equal(diskBiz.credits-bizOffline.credits,facilityEarned(diskBiz)-facilityEarned(bizOffline));
+// Flight Board estimates use manual quotes and never rank unreachable routes as best.
+const routeSave=initial("PEA",t);routeSave.visits.DSM={count:4,earned:700,first:t-20000};const routeP=routeSave.planes[0],rows=routeRows(routeSave,routeP,t);
+assert(rows.some(r=>r.bestRate));assert(rows.some(r=>r.bestPay));assert(rows.every(r=>r.reach||(!r.bestRate&&!r.bestPay)));
+assert(rows.every(r=>r.rate===r.q.pay*60000/r.q.ms));assert(rows.filter(r=>r.a.code==="DSM").every(r=>!r.fresh));
+const ranked=sortedRoutes(rows,"rate").filter(r=>r.reach);assert(ranked.every((r,i)=>!i||ranked[i-1].rate>=r.rate));
+const circuitSave=initial("HNL",t);circuitSave.planes[0].model="cub";const circuitRows=routeRows(circuitSave,circuitSave.planes[0],t);assert(circuitRows.some(r=>r.reach));
+routeSave.traffic.nextArrival=t+DAY_MS;const dest=options(routeSave,routeP,t).find(a=>!a.circuit);assert(manualDispatch(routeSave,1,dest.code,t));const duration=routeP.due-t,pay=routeP.pay;advance(routeSave,routeP.due);
+const visit=routeSave.visits[dest.code];assert.equal(visit.timedCount,1);assert.equal(visit.timedEarned,pay);assert.equal(visit.durationMs,duration);assert.equal(visit.last,t+duration);assert.equal(destinationEfficiency(visit),pay*60000/duration);assert(visit.models.c172);
+routeSave.visits.ORD={count:17,earned:9000,first:t-100000};assert.equal(sortedDestinations(routeSave,"earned")[0].a.code,"ORD");assert.equal(sortedDestinations(routeSave,"count")[0].a.code,"ORD");assert.equal(sortedDestinations(routeSave,"efficiency")[0].a.code,dest.code);assert.equal(sortedDestinations(routeSave,"recent")[0].a.code,dest.code);
+assert.equal(sortedDestinations(routeSave,"name","Europe").length,0);assert.equal(sortedDestinations(routeSave,"name","all","ORD")[0].a.code,"ORD");
+// Ledger accounting of completed flights, visitors and facilities, including midnight splitting.
+let ledgerTest=initial("PEA",t);ledgerTest.build.parking=1;ledgerTest.seed=42;advance(ledgerTest,t+2*DAY_MS);let totals={flights:0,visitors:0,facilities:0};for(const d of Object.values(ledgerTest.ledger.days))for(const k of Object.keys(totals))totals[k]+=d[k];assert.equal(totals.visitors,ledgerTest.traffic.earned);assert.equal(totals.facilities,facilityEarned(ledgerTest));assert.equal(totals.flights,ledgerTest.earned-totals.visitors-totals.facilities);
+console.log("PASS 0.2.2: exact facility accrual, upgrade boundaries, prerequisites, legacy save, offline equivalence, seven-day ledger, route rankings, Passport metrics.");
 console.log("PASS visiting traffic: legacy migration, exact-once fees, persistent visits, visitor capacity, construction, deterministic offline catch-up and 180 idle days. Large airport six-month visitor count="+big.traffic.completed);
 console.log("PASS "+AIRPORTS.length+" airports; manual bonus, range, offline simulation, duplicate cap, construction, large fleet. Weekly large fleet flights="+large.flights);
 `;vm.runInNewContext(code,{A:assert,console,Math,Date,Map,Set});

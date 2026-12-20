@@ -1,5 +1,5 @@
-# Pixelport 0.2.0 — Overhead
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.2.0 living-airport prototype. No build dependencies.
+# Pixelport 0.2.2 — Airport Businesses & Flight Insights
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.2.2 living-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling
@@ -25,11 +25,17 @@ Independent visiting aircraft arrive, taxi, park and depart, depositing airport-
 
 Visitor stands start at one and increase with runway and apron development (up to eight in this release). Runway, terminal and tower improvements shorten average arrival intervals; terminal improvements also increase fees. Ground operations improve visitor turnaround. Museums, military facilities and cargo facilities permit compatible visiting aircraft. Initial arrival occurs 20 seconds after a new airport starts or a legacy save first loads 0.2.0; subsequent arrival windows are randomized around an initial seven-minute mean, falling with upgrades. Initial visitors generally pay about 50 AC per completed visit; all numbers are provisional game balancing. The first release uses existing aircraft models with distinct guest liveries, including occasional eligible heritage and noncombat military visitors. Larger commercial aircraft are future content.
 
-Visitors earn normally while offline. Existing 0.1 saves retain the same save key and original balances, flight schedules, construction jobs and airport progress. New visitor income begins when 0.2.0 is first opened, not retroactively for earlier game time. Facility-based passive income (café, parking, rentals, etc.) is planned for 0.2.1; additional economy statistics and balancing follow.
+Visitors earn normally while offline. Existing 0.1 saves retain the same save key and original balances, flight schedules, construction jobs and airport progress. New visitor income begins when 0.2.0 is first opened, not retroactively for earlier game time. Facility-based passive income and additional economy statistics are now implemented in 0.2.2.
 
 ## 0.2.0 Overhead — Graphics correction
 
 The user clarified that concept A, the elevated overhead pixel-art view, is preferred over the side-on panorama. This visual patch restores the full runway and apron in one view with marked parking stands and connected taxiways, original top-down aircraft sprites, roof-and-front building artwork, grassy scenery and visible construction plots. Aircraft turn as they taxi, and the same top-down sprites are used in the market and fleet. Tap a building or plot to open its upgrade. Existing saves, flight and visitor timers, construction, prices, fees and progression remain unchanged. Weather and day/night are cosmetic. The dedicated portrait layout remains planned.
+
+## 0.2.1 + 0.2.2 — Airport Businesses & Flight Insights
+
+Five businesses generate continuous AC once completed: passenger parking (65 AC/hr at level 1, costs 500 AC), fuel station (110/hr, 850), café (160/hr, 1,500, requires terminal 2), rental hangars (220/hr, 2,500, requires hangar 2) and aviation museum admissions (80/hr, existing 2,000 cost). Upgrades scale rates by 1.75 (museum 1.7) per level. Fixed locations appear as buildable plots; existing museum behavior is preserved. Passive payouts accrue at each current level, one AC at a time with a saved fractional remainder, including offline and through construction boundaries. Existing airports start new facility revenue when they first open the release; no retroactive windfall. Prices and rates are provisional.
+
+Tap the HUD's AC/hr rate, Settings → Income report, or Build → Income report for owned/visitor/business income estimates, lifetime totals, facility-level income, and seven days of daily UTC revenue. Upgrade payback estimates use current projected hourly earnings (not guaranteed), excluding construction time. Flight Board estimates use manual round-trip AC/min and highlights for best reachable rate, highest reachable payout, unvisited destinations and events. Board sorting never promotes unreachable routes above reachable routes. Passport sorting uses real saved destination earnings and counts, average payout, measured AC/min, first/last visits, distances, names and countries; region filter and search are included. Previously untracked flight-time/last-visit/aircraft-type metrics begin with this release, while existing passport records remain intact. The usual save key and version are preserved. No changes to the 12 aircraft, existing flight payouts, visitor fee rules, or visual-only weather.
 
 ## Run locally
 

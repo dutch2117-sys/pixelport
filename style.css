@@ -24,3 +24,20 @@
 
 /* On a compact landscape phone, use the complete width rather than side bars. */
 @media(orientation:landscape) and (max-height:500px){#world{object-fit:fill}}
+
+/* Income and flight decision support. Color is reinforced with explicit text. */
+#rate{display:block;min-height:0;margin-left:auto;background:transparent;border:0;border-radius:3px;padding:1px 0;font-size:11px;font-weight:700;color:#c3e8bf;line-height:1.25;text-decoration:underline;text-underline-offset:2px}
+.control-label{display:block;color:var(--muted);font-size:11px;margin:0 0 4px;font-weight:700}
+.route-card{border-left:4px solid #4a686c}
+.route-card.best-route{background:#23493d;border-left-color:#a4dc9b}
+.route-card.top-pay{background:#403c31;border-left-color:#ebc56a}
+.route-card.new-route{border-left-color:#76c3d5;background:#203d47}
+.route-money{text-align:right;flex:none}.route-money strong{font-size:11px;color:#bcd1cc}.route-money strong.rate-text{color:#c0efb4}
+.route-bottom{margin-top:5px}.route-tags{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}.route-tags .tag{margin:0}
+.tag.rate-best{background:#395e3e;color:#d4f4c5}.tag.pay-best{background:#64512b;color:#ffe6a6}.tag.route-new{background:#285b6e;color:#bceaf5}
+.incomebar{display:flex;height:13px;background:#142a32;overflow:hidden;border-radius:4px;margin:8px 0;border:1px solid #35545b}.incomebar i{display:block;height:100%;min-width:0}
+.income-flights{background:#a8d994}.income-visitors{background:#76c3d5}.income-facilities{background:#efc66b}
+.income-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #3c565b;padding:8px 0;font-size:12px}.income-row>div{text-align:right;white-space:nowrap}.income-row b{color:#efdfab}.income-dot{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:2px}
+.daily-label{margin-top:10px}.daily-bar{margin:4px 0;height:9px}.estimate{display:block;color:#c5dfa8!important;margin:5px 0}
+#passportSearch{width:calc(100% - 74px);margin-right:5px}#passportSearch+button{min-height:34px;font-size:11px;padding:4px 7px}
+@media(max-height:430px){#rate{font-size:10px}.route-money strong{font-size:10px}.route-card{padding:8px}.route-tags .tag{font-size:9px}}

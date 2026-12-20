@@ -24,9 +24,13 @@ const BUILDINGS=[
 {id:"tower",name:"Control tower",info:"More frequent visitors; levels 2 and 4 unlock construction slots.",start:0,max:5,price:850,secs:40,growth:2.7,pos:[332,70]},
 {id:"hangar",name:"Hangar",info:"+4% aircraft earnings per level after 1.",start:1,max:8,price:1000,secs:40,growth:2.45,pos:[105,83]},
 {id:"ops",name:"Operations center",info:"Unlock dispatch strategies at level 1.",start:0,max:4,price:3000,secs:75,growth:3,pos:[377,79]},
-{id:"museum",name:"Aviation museum",info:"Unlock historical aircraft and rare heritage visitors; +8% historical flight income per level.",start:0,max:6,price:2000,secs:60,growth:3,pos:[63,32]},
+{id:"museum",passive:80,passiveGrowth:1.7,name:"Aviation museum",info:"Unlock historical aircraft and rare heritage visitors; +8% historical flight income per level; earn museum admissions.",start:0,max:6,price:2000,secs:60,growth:3,pos:[63,32]},
 {id:"military",name:"Military aviation center",info:"Unlock military aircraft and noncombat visitors; +8% military flight income per level.",start:0,max:6,price:3000,secs:75,growth:3,pos:[400,42]},
 {id:"cargo",name:"Cargo terminal",info:"Unlock cargo aircraft and visiting cargo operators; +10% cargo flight income per level.",start:0,max:6,price:5000,secs:100,growth:3,pos:[414,128]},
+{id:"parking",name:"Passenger parking",info:"Collect parking fees automatically.",start:0,max:8,price:500,secs:35,growth:2.45,passive:65,passiveGrowth:1.75},
+{id:"fuel",name:"Fuel station",info:"Sell fuel to visiting aircraft; no fuel expenses for your fleet.",start:0,max:8,price:850,secs:45,growth:2.55,passive:110,passiveGrowth:1.75},
+{id:"cafe",name:"Airport café",info:"Earn from passenger food and beverage sales.",start:0,max:8,price:1500,secs:55,growth:2.55,passive:160,passiveGrowth:1.75,requires:{terminal:2}},
+{id:"rental",name:"Rental hangars",info:"Lease space to other aircraft owners.",start:0,max:8,price:2500,secs:75,growth:2.65,passive:220,passiveGrowth:1.75,requires:{hangar:2}},
 {id:"research",name:"Research plot",info:"Reserved for a future development branch.",start:0,max:0,price:0,secs:0,growth:0,pos:[325,24]}
 ];
 const EVENTS=[["High demand",1.2],["Sporting event",1.35],["Music festival",1.4],["Convention",1.3],["Holiday travel",1.5],["Airshow",1.75],["Priority cargo",1.6],["Heritage celebration",2]];

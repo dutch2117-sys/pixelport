@@ -15,7 +15,11 @@ const FRONT_PLOTS={
  ops:{x:1280,y:130,w:199,h:157,name:"OPS CENTER"},
  military:{x:174,y:608,w:258,h:90,name:"AVIATION"},
  cargo:{x:639,y:608,w:258,h:90,name:"CARGO"},
- research:{x:1103,y:608,w:246,h:90,name:"RESEARCH"}
+ research:{x:1103,y:608,w:246,h:90,name:"RESEARCH"},
+ parking:{x:329,y:88,w:96,h:105,name:"PARKING"},
+ cafe:{x:303,y:204,w:131,h:82,name:"CAFÉ"},
+ fuel:{x:1313,y:315,w:169,h:114,name:"FUEL"},
+ rental:{x:442,y:615,w:187,h:83,name:"RENTALS"}
 };
 const PLANE_SIZES={c172:98,pa28:98,c182:103,bonanza:106,cub:90,t6:104,baron:112,c208:120,twinotter:128,spitfire:108,dc3:148,pc12:123};
 const spriteVariants=new Map();
@@ -143,12 +147,38 @@ function buildingBox(id,p,lv){
  let w=Math.min(p.w*wScale,(p.h-9)*ratio),h=w/ratio;
  return {x:p.x+(p.w-w)/2,y:p.y+p.h-h-6,w,h}
 }
+function drawBusiness(c,id,p,lv){
+ const x=p.x+5,y=p.y+7,w=p.w-10,h=p.h-17,scale=Math.min(1,.70+lv*.055),cx=x+w/2,bottom=y+h;
+ if(id==="parking"){
+  rectangle(c,x,y,w,h,3,"#777981","#c0bcb0",2);const n=Math.min(6,2+lv),cw=w/3;
+  for(let i=0;i<6;i++){let xx=x+(i%3)*cw,yy=y+Math.floor(i/3)*h/2;line(c,xx+2,yy+5,xx+2,yy+h/2-5,"#f2eaca",1.5);if(i<n)drawCar(c,xx+cw/2+1,yy+h/4,["#d96c57","#62a0d2","#edc45d","#edeae3"][i%4],Math.min(24,cw*.85),Math.PI/2)}
+  fill(c,x+4,y+3,16,14,"#34729c");c.save();c.fillStyle="#fff";c.font="bold 11px monospace";c.fillText("P",x+8,y+14);c.restore()
+ }else if(id==="fuel"){
+  rectangle(c,x,y,w,h,4,"#b2ada1","#747f80",2);
+  let tankW=Math.min(32,w*.20),tankH=h*.55;
+  for(let i=0;i<Math.min(4,2+Math.floor(lv/3));i++){let xx=x+10+i*(tankW+5);rectangle(c,xx,y+5,tankW,tankH,5,"#d4dadb","#52636e",2);fill(c,xx+5,y+9,4,tankH-8,"#f4f5ee");line(c,xx,y+20,xx+tankW,y+20,"#939ca2",2)}
+  rectangle(c,cx-w*.37,bottom-33,w*.74,28,2,"#ca7644","#874e36",2);fill(c,cx-w*.37,bottom-32,w*.74,6,"#efc76a");for(let i=0;i<3;i++)fill(c,cx-w*.25+i*w*.25,bottom-24,8,18,"#386a75");line(c,cx-w*.34,bottom-2,cx+w*.34,bottom-2,"#f0d455",2);
+ }else if(id==="rental"){
+  rectangle(c,x,y+h*.75,w,h*.25,2,"#b6bab3","#929b96",1);
+  const r=FACILITY_SPRITES.hangar,hw=w*scale,hh=Math.min(h*.88,hw*r[3]/r[2]);
+  if(ART.facilities&&r)c.drawImage(ART.facilities,...r,cx-hw/2,bottom-hh,hw,hh);else drawBuildingFallback(c,"hangar",cx-hw/2,bottom-hh,hw,hh);
+  if(lv>=3){fill(c,x+3,bottom-12,22,10,"#688fa7");fill(c,x+w-25,bottom-12,22,10,"#688fa7")}
+ }else if(id==="cafe"){
+  const bw=w*scale,bx=cx-bw/2,by=y+9;
+  fill(c,bx+3,by+12,bw-6,h-18,"#ead0ab");rectangle(c,bx,by,bw,25,2,"#a96646","#85503e",2);
+  for(let i=0;i<8;i++)line(c,bx+i*bw/8,by+2,bx+i*bw/8,by+22,"#db9667",1.5);
+  for(let i=0;i<4;i++)rectangle(c,bx+5+i*(bw-10)/4,by+28,(bw-17)/4,15,1,"#3484a4","#e5e6d5",1.5);
+  fill(c,bx+2,bottom-10,bw-4,10,"#d5c5a4");
+  for(let i=0;i<8;i++)fill(c,bx+4+i*(bw-8)/8,by+24,(bw-8)/8,7,i%2?"#f7e7be":"#6cae82");
+ }
+}
 function drawStructure(c,id,p,lv,job,cl){
  if(!lv){
   c.save();fill(c,p.x,p.y,p.w,p.h,cl.season==="snow"?"#e5eee054":"#9fcd5538");c.lineWidth=3;c.strokeStyle=job?"#ffdc7a":"#fff7dd";c.setLineDash([11,7]);c.strokeRect(p.x+2,p.y+2,p.w-4,p.h-4);c.restore();
   c.save();c.font="bold 33px ui-monospace,monospace";c.fillStyle="#fffce7";c.textAlign="center";c.fillText(job?"⚒":"+",p.x+p.w/2,p.y+p.h/2+4);c.restore();
   label(c,job?"BUILDING":p.name,p.x+p.w/2,p.y+p.h-13,job?"build":"empty");return
  }
+ if(["parking","fuel","cafe","rental"].includes(id)){drawBusiness(c,id,p,lv);label(c,job?"BUILDING · "+job.level:p.name+" · "+lv,p.x+p.w/2,p.y+p.h-7,job?"build":"dark");return}
  const q=buildingBox(id,p,lv),base=p.y+p.h;
  ellipse(c,p.x+p.w*.53,base-3,q.w*.52,9,"#203a3255");
  rectangle(c,p.x+4,base-13,p.w-8,17,3,"#c1bdb3","#8e9891",1.2);
@@ -286,6 +316,6 @@ function startAirportArt(){
   const g=runwayGeometry(s.build),a=apronGeometry(s.build);
   if(!id&&x>=g.left-10&&x<=g.right+10&&y>=g.top-10&&y<=g.bottom+10)id="run";
   if(!id&&x>=a.left&&x<=a.right&&y>=a.top&&y<=a.bottom+20)id="apron";
-  if(id){setTab("build");requestAnimationFrame(()=>document.getElementById("build-"+id)?.scrollIntoView({block:"center"}))}
+  if(id){if(typeof buildView!=="undefined")buildView="all";setTab("build");requestAnimationFrame(()=>document.getElementById("build-"+id)?.scrollIntoView({block:"center"}))}
  });
 }

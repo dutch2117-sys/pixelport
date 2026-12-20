@@ -24,14 +24,14 @@ function visitorPhase(v,t){if(t<v.arrival+VISIT_TAXI_MS)return "Arriving";if(t>=
 // A missing traffic record represents a legacy save. Old elapsed time is still
 // processed by the original fleet engine; traffic begins at migration, not before.
 function hasTraffic(s){const a=s.traffic;return a?.version===1&&Number.isSafeInteger(a.serial)&&a.serial>=0&&Number.isFinite(a.earned)&&a.earned>=0&&Number.isSafeInteger(a.completed)&&a.completed>=0&&Number.isFinite(a.nextArrival)&&a.nextArrival>s.last&&Array.isArray(a.active)&&a.active.length<=8&&a.active.every(v=>modelBy[v.model]&&Number.isFinite(v.arrival)&&v.arrival<=s.last&&Number.isFinite(v.due)&&v.due>s.last&&v.due>v.arrival&&Number.isFinite(v.pay)&&v.pay>=0&&Number.isInteger(v.color)&&v.color>=0&&v.color<VISITOR_COLORS.length&&Number.isInteger(v.stand)&&v.stand>=0&&v.stand<8&&airportBy[v.from])&&new Set(a.active.map(v=>v.stand)).size===a.active.length}
-function advanceTraffic(s,lim){
+function advanceTraffic(s,lim,firstDay=-Infinity){
  const a=s.traffic;if(!a)return;const p=visitorPolicy(s);
  // Process arrivals and completed visits chronologically, at the same construction
  // boundaries as owned flights. Departures at the same time free a stand first.
  while(true){
   let ix=-1,due=Infinity;for(let i=0;i<a.active.length;i++)if(a.active[i].due<due){ix=i;due=a.active[i].due}
   let event=Math.min(due,a.nextArrival);if(event>lim)break;
-  if(due<=a.nextArrival){const v=a.active.splice(ix,1)[0];a.earned+=v.pay;a.completed++;s.credits+=v.pay;s.earned+=v.pay;continue}
+  if(due<=a.nextArrival){const v=a.active.splice(ix,1)[0];a.earned+=v.pay;a.completed++;s.credits+=v.pay;s.earned+=v.pay;recordRevenue(s,"visitors",v.pay,event,firstDay);continue}
   const n=++a.serial;a.nextArrival=event+visitorDelay(s,p.interval,n);
   // Only visitor capacity is finite. Owned aircraft never lose a departure or payout.
   if(a.active.length>=p.capacity)continue;
