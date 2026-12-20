@@ -1,9 +1,9 @@
-# Pixelport 0.2.2 — Airport Businesses & Flight Insights
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.2.2 living-airport prototype. No build dependencies.
+# Pixelport 0.3.0 — Regional Expansion
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.3.0 living-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling
-* `data.js`: 156 rounded geographic airport records, twelve real aircraft models, upgrade definitions and simulated events
+* `data.js`: 156 rounded geographic airport records, twenty-four real aircraft models, upgrade definitions and simulated events
 * `engine.js`: deterministic timestamp-based flight and construction simulation
 * `traffic.js`: autonomous visitor arrivals, turnaround, departure fees, offline catch-up and traffic statistics
 * `app.js`: UI, Open-Meteo weather, local timezone lighting and local saves
@@ -29,7 +29,7 @@ Visitors earn normally while offline. Existing 0.1 saves retain the same save ke
 
 ## 0.2.0 Overhead — Graphics correction
 
-The user clarified that concept A, the elevated overhead pixel-art view, is preferred over the side-on panorama. This visual patch restores the full runway and apron in one view with marked parking stands and connected taxiways, original top-down aircraft sprites, roof-and-front building artwork, grassy scenery and visible construction plots. Aircraft turn as they taxi, and the same top-down sprites are used in the market and fleet. Tap a building or plot to open its upgrade. Existing saves, flight and visitor timers, construction, prices, fees and progression remain unchanged. Weather and day/night are cosmetic. The dedicated portrait layout remains planned.
+The user clarified that concept A, the elevated overhead pixel-art view, is preferred over the side-on panorama. This visual patch restores the full runway and apron in one view with marked parking stands and connected taxiways, original top-down aircraft sprites, roof-and-front building artwork, grassy scenery and visible construction plots. Aircraft turn as they taxi, and the same top-down sprites are used in the market and fleet. Tap a building or plot to open its upgrade. Existing saves, flight and visitor timers, construction, prices, fees and progression remain unchanged. Weather and day/night are cosmetic. The dedicated portrait layout was subsequently implemented in 0.3.0.
 
 ## 0.2.1 + 0.2.2 — Airport Businesses & Flight Insights
 
@@ -37,9 +37,15 @@ Five businesses generate continuous AC once completed: passenger parking (65 AC/
 
 Tap the HUD's AC/hr rate, Settings → Income report, or Build → Income report for owned/visitor/business income estimates, lifetime totals, facility-level income, and seven days of daily UTC revenue. Upgrade payback estimates use current projected hourly earnings (not guaranteed), excluding construction time. Flight Board estimates use manual round-trip AC/min and highlights for best reachable rate, highest reachable payout, unvisited destinations and events. Board sorting never promotes unreachable routes above reachable routes. Passport sorting uses real saved destination earnings and counts, average payout, measured AC/min, first/last visits, distances, names and countries; region filter and search are included. Previously untracked flight-time/last-visit/aircraft-type metrics begin with this release, while existing passport records remain intact. The usual save key and version are preserved. No changes to the 12 aircraft, existing flight payouts, visitor fee rules, or visual-only weather.
 
+## 0.2.3 + 0.3.0 — Regional Expansion
+
+The combined release adds twelve real regional aircraft (six turboprops, six jets), stylized original overhead atlas, rotating regional limited livery alongside the original offer, and five regional achievements. The King Air 350 starts at 350,000 AC on runway level 4. Later jet models have increasingly substantial prices through the A220-100 at 80M base AC. All prices, range and speed are illustrative balancing values, not real specs. Runway max 8, apron max 10, up to 12 visiting stands and 10 displayed owned stands. Owned inventory remains uncapped. New regional terminal & concourse (160k base; runway 5/terminal 3; four levels) expands the board and unlocks aircraft; jet maintenance center (780k base; runway 6/regional terminal 2/hangar 3; five levels) adds passive income and supports jet upgrades. Original aircraft prices/payouts are unchanged; visiting traffic grows with compatible types and upgrades. The old save key, schema version, history, balances and existing timers remain compatible.
+
+Rotate the phone to portrait for a dedicated airport dashboard and lower management panels; landscape keeps the full-width airport and side panels. The manifest accepts any orientation; the OS/browser controls actual rotation. The Fleet and Collection filters and regional build filter make the bigger catalog accessible; the art uses smoothed turns, new gates and larger regional aircraft. Engine regression, simulated UI and canvas tests passed. Actual physical iPhone and full mobile browser viewport testing remain pending (local Chromium was unavailable).
+
 ## Run locally
 
-Open `index.html` in a browser, or run `python3 -m http.server 8000` from the repository root and visit http://localhost:8000. Rotate your iPhone to landscape for the intended layout. To host on GitHub Pages, choose the main branch and /(root) in Settings → Pages. Save data is local to the browser and origin; export it from Settings before moving between hosts.
+Open `index.html` in a browser, or run `python3 -m http.server 8000` from the repository root and visit http://localhost:8000. Rotate your phone to choose landscape or the dedicated portrait layout. To host on GitHub Pages, choose the main branch and /(root) in Settings → Pages. Save data is local to the browser and origin; export it from Settings before moving between hosts.
 
 ## Full-screen play
 

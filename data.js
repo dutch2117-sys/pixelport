@@ -14,12 +14,25 @@ const MODELS = [
 {id:"twinotter",name:"DHC-6 Twin Otter",cat:"Cargo",range:800,speed:180,mult:2.8,price:115000,run:3,cargo:1,shape:"twin",color:"#f0d59b"},
 {id:"spitfire",name:"Supermarine Spitfire",cat:"Military",range:550,speed:315,mult:3.5,price:135000,run:3,military:2,shape:"fighter",color:"#8ca38c"},
 {id:"dc3",name:"Douglas DC-3",cat:"Historical",range:1500,speed:200,mult:4.4,price:220000,run:4,museum:2,shape:"twin",color:"#bec9c9"},
-{id:"pc12",name:"Pilatus PC-12",cat:"General",range:1700,speed:300,mult:4.1,price:250000,run:4,shape:"twin",color:"#d2d9ea"}
+{id:"pc12",name:"Pilatus PC-12",cat:"General",range:1700,speed:300,mult:4.1,price:250000,run:4,shape:"twin",color:"#d2d9ea"},
+// Regional expansion: real aircraft silhouettes; all statistics/prices are game-balancing values.
+{id:"kingair",name:"Beechcraft King Air 350",cat:"Regional",range:1850,speed:310,mult:4.8,price:350000,run:4,shape:"twin",color:"#a3cce6",tier:"turboprop"},
+{id:"b1900",name:"Beechcraft 1900D",cat:"Regional",range:1500,speed:290,mult:5.5,price:480000,run:4,shape:"twin",color:"#d89b8d",tier:"turboprop",requires:{terminal:2}},
+{id:"saab340",name:"Saab 340",cat:"Regional",range:1650,speed:295,mult:6.5,price:900000,run:5,shape:"twin",color:"#a5cda7",tier:"turboprop",requires:{terminal:3}},
+{id:"atr42",name:"ATR 42-600",cat:"Regional",range:1500,speed:300,mult:7.8,price:1500000,run:5,shape:"twin",color:"#e5be79",tier:"turboprop",requires:{regional:1}},
+{id:"q400",name:"Dash 8 Q400",cat:"Regional",range:1650,speed:360,mult:9.2,price:2500000,run:5,shape:"twin",color:"#93d3d2",tier:"turboprop",requires:{regional:1,apron:4}},
+{id:"atr72",name:"ATR 72-600",cat:"Regional",range:1750,speed:315,mult:10.5,price:4000000,run:6,shape:"twin",color:"#c1a5d9",tier:"turboprop",requires:{regional:1,apron:4}},
+{id:"erj145",name:"Embraer ERJ-145",cat:"Regional",range:2200,speed:475,mult:11.5,price:7000000,run:6,shape:"jet",color:"#d99c98",tier:"jet",requires:{regional:2}},
+{id:"crj200",name:"Bombardier CRJ-200",cat:"Regional",range:2350,speed:475,mult:12.8,price:11000000,run:6,shape:"jet",color:"#efcc86",tier:"jet",requires:{regional:2,jetmaint:1}},
+{id:"crj700",name:"Bombardier CRJ-700",cat:"Regional",range:2650,speed:490,mult:14.5,price:18000000,run:7,shape:"jet",color:"#a5c8ee",tier:"jet",requires:{regional:2,jetmaint:1}},
+{id:"e170",name:"Embraer E170",cat:"Regional",range:2700,speed:495,mult:16,price:29000000,run:7,shape:"jet",color:"#aad5aa",tier:"jet",requires:{regional:3,apron:6}},
+{id:"e190",name:"Embraer E190",cat:"Regional",range:3100,speed:510,mult:18,price:48000000,run:8,shape:"jet",color:"#b7d8ee",tier:"jet",requires:{regional:3,jetmaint:2}},
+{id:"a220",name:"Airbus A220-100",cat:"Regional",range:3600,speed:525,mult:21,price:80000000,run:8,shape:"jet",color:"#e1a9a4",tier:"jet",requires:{regional:4,jetmaint:2,apron:8}}
 ];
 const BUILDINGS=[
-{id:"run",name:"Runway",info:"Unlock larger owned and visiting aircraft; increase visitor capacity.",start:1,max:6,price:4500,secs:70,growth:3.3,pos:[20,165]},
+{id:"run",name:"Runway",info:"Unlock larger owned and visiting aircraft through regional jets; increase visitor capacity.",start:1,max:8,price:4500,secs:70,growth:3.3,pos:[20,165]},
 {id:"terminal",name:"Passenger terminal",info:"+10% passenger revenue per level after 1; more visitor revenue and arrivals.",start:1,max:10,price:800,secs:30,growth:2.35,pos:[219,77]},
-{id:"apron",name:"Apron & gates",info:"+3% flight income per level after 1; additional visitor stands.",start:1,max:8,price:650,secs:25,growth:2.4,pos:[210,118]},
+{id:"apron",name:"Apron & gates",info:"+3% flight income per level after 1; additional visitor stands.",start:1,max:10,price:650,secs:25,growth:2.4,pos:[210,118]},
 {id:"ground",name:"Ground operations",info:"Reduce automatic departure wait and visitor turnaround.",start:1,max:7,price:1200,secs:40,growth:2.55,pos:[67,77]},
 {id:"tower",name:"Control tower",info:"More frequent visitors; levels 2 and 4 unlock construction slots.",start:0,max:5,price:850,secs:40,growth:2.7,pos:[332,70]},
 {id:"hangar",name:"Hangar",info:"+4% aircraft earnings per level after 1.",start:1,max:8,price:1000,secs:40,growth:2.45,pos:[105,83]},
@@ -31,6 +44,8 @@ const BUILDINGS=[
 {id:"fuel",name:"Fuel station",info:"Sell fuel to visiting aircraft; no fuel expenses for your fleet.",start:0,max:8,price:850,secs:45,growth:2.55,passive:110,passiveGrowth:1.75},
 {id:"cafe",name:"Airport café",info:"Earn from passenger food and beverage sales.",start:0,max:8,price:1500,secs:55,growth:2.55,passive:160,passiveGrowth:1.75,requires:{terminal:2}},
 {id:"rental",name:"Rental hangars",info:"Lease space to other aircraft owners.",start:0,max:8,price:2500,secs:75,growth:2.65,passive:220,passiveGrowth:1.75,requires:{hangar:2}},
+{id:"regional",name:"Regional terminal & concourse",info:"Unlock regional aircraft and additional medium-range board opportunities. +8% regional flight earnings each level; extra visitor stands.",start:0,max:4,price:160000,secs:600,growth:3,requires:{run:5,terminal:3}},
+{id:"jetmaint",name:"Jet maintenance center",info:"Unlock advanced regional jets, earn maintenance lease income and gain +6% jet flight earnings per level.",start:0,max:5,price:780000,secs:1200,growth:2.6,passive:2000,passiveGrowth:1.75,requires:{run:6,regional:2,hangar:3}},
 {id:"research",name:"Research plot",info:"Reserved for a future development branch.",start:0,max:0,price:0,secs:0,growth:0,pos:[325,24]}
 ];
 const EVENTS=[["High demand",1.2],["Sporting event",1.35],["Music festival",1.4],["Convention",1.3],["Holiday travel",1.5],["Airshow",1.75],["Priority cargo",1.6],["Heritage celebration",2]];

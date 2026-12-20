@@ -1,7 +1,7 @@
 # Pixelport — Living Game Memory
 
-**Last updated:** 2026-12-19  
-**Current release:** 0.2.2 Airport Businesses & Flight Insights (combined 0.2.1 + 0.2.2 release)  
+**Last updated:** 2026-12-20  
+**Current release:** 0.3.0 Regional Expansion (combined 0.2.3 + 0.3 release)  
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
 
@@ -21,11 +21,11 @@ This is Pixelport's durable design record. Consult this document and the current
 
 ## 2. Platform and presentation
 
-- Target mobile browser, particularly iPhone in landscape. The user also requested a portrait view option (PT-06); landscape remains available and the portrait layout is not yet implemented.
+- Target mobile browser, particularly iPhone in landscape. The user requested a portrait view option (PT-06); 0.3.0 implements automatic orientation-adaptive portrait and landscape layouts using the same save. Portrait uses a dedicated upper airport view and lower dashboard/management panels. The manifest permits either orientation; actual installed app rotation depends on iOS/browser/device settings.
 - The animated airport is the main screen and remains visible behind management panels.
 - Small bottom navigation buttons open panels for Airport, Flights, Fleet, Build, Passport and Collection. Settings is also accessible.
 - The user clarified that overhead mockup A is preferred over side-on concept B. 0.2.0 Overhead implements this corrected direction: elevated straight-on building fronts/roofs, full aircraft planforms, runway, apron and taxiway markings in one view (PT-08).
-- Current airport art is a modular overhead view: original landscape, facility and 12-aircraft sprite atlases (WebP), animated runway/taxi/apron and aircraft, construction plots, upgrade-dependent facade sizes, weather and night lighting. The full field fits in one view; new businesses have their own fixed visual plots. Original mockup is an art reference, not a baked scene. Preserve the independent simulation and the same save.
+- Current airport art is a modular overhead view: original landscape, facility and two 12-aircraft sprite atlases (WebP), animated runway/taxi/apron and aircraft, construction plots, upgrade-dependent facade sizes, weather and night lighting. The full field fits in one view; new businesses have their own fixed visual plots. Original mockup is an art reference, not a baked scene. Preserve the independent simulation and the same save.
 - Upgrade locations are predetermined; empty future construction plots are visible.
 - Weather is based on the selected airport's actual local conditions and is **visual only**. It must not reduce earnings, suspend dispatch, or penalize airport choice.
 - Day/night lighting uses the selected airport's local time and sunrise/sunset where available. Aircraft continue flying overnight.
@@ -120,13 +120,19 @@ The exact number of levels, construction times, and individual costs remain bala
 - Examples of future models favored during planning: commercial Boeing and Airbus families, Concorde, historic DC-3, Spitfire, Mustang, F-14, MiG, Saab, Rafale and other international designs. These are examples, not a guaranteed implemented roster.
 - Long-term content ideas: 300+ models, special liveries, hundreds of airports and multiple branches, with scope increased incrementally.
 
-## 9. What is actually implemented in 0.2.2
+## 9. What is actually implemented in 0.3.0
 
-The current source is authoritative for exact values and mechanics. The playable prototype, updated in 0.2.2, has:
+The current source is authoritative for exact values and mechanics. The playable prototype, updated in 0.3.0, has:
 
 - Static HTML/CSS/JavaScript, original overhead illustrated canvas airport with modular facility and top-down aircraft sprite atlases, full runway and marked apron in one view, no build dependencies. The floating Ready to Fly panel has been removed; the Flights button displays a live ready-aircraft count.
 - 156 real-world airport records with approximate coordinates and time zones.
-- 12 aircraft: Cessna 172, Piper PA-28, Cessna 182, Beechcraft Bonanza, Piper J-3 Cub, North American T-6, Beechcraft Baron, Cessna 208 Caravan, DHC-6 Twin Otter, Supermarine Spitfire, Douglas DC-3, Pilatus PC-12.
+- 24 standard aircraft total. Original 12: Cessna 172, Piper PA-28, Cessna 182, Beechcraft Bonanza, Piper J-3 Cub, North American T-6, Beechcraft Baron, Cessna 208 Caravan, DHC-6 Twin Otter, Supermarine Spitfire, Douglas DC-3, Pilatus PC-12.
+- Regional expansion adds 12 real aircraft models: Beechcraft King Air 350 (350k AC), Beechcraft 1900D (480k), Saab 340 (900k), ATR 42-600 (1.5M), Dash 8 Q400 (2.5M), ATR 72-600 (4M), Embraer ERJ-145 (7M), Bombardier CRJ-200 (11M), CRJ-700 (18M), Embraer E170 (29M), Embraer E190 (48M), and Airbus A220-100 (80M). Prices are base costs, not real prices or permanently fixed balance. Fictional liveries and stylized original overhead sprites; actual flight speed/range values are gameplay abstractions. Regional rates and costs deliberately increase more steeply than the original early progression. Existing standard models and base prices are unchanged. King Air unlocks at runway level 4 so an established game has a near-term new purchase.
+- Runway max level increased 6→8 and apron max 8→10. Regional terminal & concourse (4 levels; 160k AC initial, runway 5/terminal 3 required) unlocks medium-range board expansion and later aircraft, plus 8% regional-flight bonus per level and visitor stand capacity. Jet maintenance center (5 levels; 780k initial, runway 6/regional terminal 2/hangar 3 required) unlocks advanced jets, provides 2,000 AC/hr level 1 with normal business upgrade growth, and +6% jet-flight bonus per level. Existing construction slots and timers apply; costs/bonuses provisional.
+- Up to 12 visitor stands and up to 10 visually displayed owned stands without any ownership or departure cap. Regional guest types, the expanded runway, new plots, concourse and service center, additional apron markings and service vehicles distinguish regional development; smoother rounded taxi paths and larger in-motion aircraft visuals. Existing owned/visitor timers and queued payouts preserved.
+- Two 72-hour special-edition offers: original rotation preserved exactly, independent regional rotation added with the existing +8% special-income bonus and price premium. New milestone achievements for first regional aircraft, first jet, all regional turboprops, all regional aircraft and regional hub.
+- Flight Board gains up to seven additional mid/long-range opportunities when the regional terminal is built; earlier board opportunities remain and are not replaced. Same eligibility, payout timing, manual bonus, strategy and offline system.
+- Mobile portrait uses the full (noncropped) airport above a management/dashboard area, income and ready/construction/collection shortcuts, safe-area layout, bottom navigation, automatic rotation and the same local save. No forced orientation. Landscape retains side panels/full airport. Fleet Market filters for regional aircraft, props, jets, unlocked/uncollected and original models, owned fleet ready/flying filter, Collection filters, regional construction filter, compact very-large HUD balances with exact accessible labels. Hourly estimates group equivalent aircraft for better performance. UI harness, artwork, and engine tests passed; local Chromium executable unavailable, so physical iPhone and true mobile viewport testing remain pending.
 - Starting Cessna 172, 50 AC, one construction slot and one-time 200 AC starter aircraft offer.
 - Early progression rebalance in 0.1.1: regular Cessna 172 base price 10,000 AC (previously 24,000); one-time 200 AC offer unchanged. Base flight income starts at 100 AC (previously 60), distance-based income coefficient is also 100 (previously 60), and minimum flight duration is 2 minutes (previously 3). Early building base prices and timers are reduced; later growth multipliers are unchanged. Exact prices and requirements are in data.js. The six-month target is a design goal, not validated; spaceport and commercial jet progression still require development.
 - Prototype duplicate pricing: +8% per additional copy, capped at 2.5× base. These values are provisional.
@@ -135,7 +141,7 @@ The current source is authoritative for exact values and mechanics. The playable
 - Automatic departure waits by ground level: 15, 12, 10, 7, 5, 3, 1 minutes.
 - Flight Board opportunities, event modifiers, range eligibility, automatic dispatch strategies and completion-based income.
 - Building upgrades, timers, empty plots, independent categories and additional construction slots when the tower reaches levels 2 and 4.
-- Passport regional progress, visited destinations and achievements. A fully illustrated interactive world map is not yet implemented.
+- Passport regional progress, visited destinations and achievements. A fully illustrated interactive world map is not yet implemented (planned 0.4).
 - Aircraft market, owned fleet, rotating special edition market and collection.
 - Cosmetic live weather (Open-Meteo), cached weather and local time fallback; daylight/night and weather rendering.
 - Browser-local save, export/import and unlimited timestamp-based offline catch-up.
@@ -146,7 +152,7 @@ The current source is authoritative for exact values and mechanics. The playable
 - Flight Board displays estimated manual round-trip AC/min (flight duration only, excludes auto wait), highest reachable rate and highest reachable payout, new-airport and event labels; sort options for distance, AC/min, payout, duration, new airports and events. Reachable rows always precede out-of-range rows. Manual/auto payout and timing logic is unchanged.
 - Passport's Visited tab sorts by lifetime earned, count, average AC/trip, measured AC/min, last/first visit, distance, airport name or country; region filter and airport search. Existing counts, earnings and first visit dates survive. Timing efficiency, actual last visit and aircraft types are tracked from 0.2.2 (including known completed in-flight/elapsed events); unavailable history is clearly labeled.
 - Native fullscreen toggle where supported; web app manifest and iPhone Add to Home Screen fallback.
-- Research is a reserved plot; commercial jet, advanced research, spaceflight and the extended catalog are future expansions.
+- Research is a reserved plot; larger mainline and widebody commercial jets, advanced research, spaceflight and additional historical/military catalogs are future expansions.
 - Regression tests pass for manual dispatch, all 156 airports’ route eligibility, duplicate cap, construction, early-game payouts/timers, legacy save migration, existing in-flight payout and job completion preservation, visitor fee exact-once accounting, compatible types, traffic capacity, deterministic offline catch-up, seven offline days with 61 owned aircraft, and 180 offline days of visiting traffic. Local application and canvas harnesses exercised the visitor badge/panel, fee notifications, owned dispatch, saves and arrival/parking/departure art. New 0.2.2 regression tests also cover passive accrual, exact construction boundaries, prerequisites, legacy migration, fractional carry, deterministic offline equivalence, 180-day offline facility accrual, daily ledger and route/Passport sorting; UI and canvas harnesses passed for new controls and plots. Physical iPhone testing remains pending.
 
 ## 10. Playtest backlog — record only until implementation is authorized
@@ -158,7 +164,7 @@ The current source is authoritative for exact values and mechanics. The playable
 | PT-03 | Rebalance progression to make the early game faster and target working toward spaceport development at approximately six months of normal play. Tune prices, earnings and unlock/upgrade pacing together. | Early economy rebalance implemented in 0.1.1; six-month spaceport progression target remains open pending late-game content and validation |
 | PT-04 | Explore additional passive income beyond owned-aircraft flight payouts, including airport facilities and services that generate Aero Credits automatically. | Implemented in combined 0.2.2 release; provisional balancing |
 | PT-05 | Reintroduce visiting airlines as a passive-income possibility: independent aircraft arrive and depart automatically, earn AC per visit, and become more frequent and numerous as the airport develops, giving the airport a livelier appearance. | Implemented in 0.2.0; playtesting and future content expansion pending |
-| PT-06 | Add a purpose-designed portrait view option on mobile while retaining landscape. | Recorded; not implemented |
+| PT-06 | Add a purpose-designed portrait view option on mobile while retaining landscape. | Implemented in 0.3.0; actual mobile/installed iPhone playtest pending |
 | PT-07 | Explore three non-isometric graphics directions via visual mockups before deciding on a new art style. | Option B previously implemented in Panorama; superseded by PT-08 |
 | PT-08 | Correct art selection: prefer the attached classic overhead pixel-art mockup over the shipped side-on panorama. A slightly elevated, straight-on camera should reveal the full aircraft planform, runway, apron and taxiways. | Implemented in 0.2.0 Overhead; physical iPhone playtest pending |
 
@@ -188,7 +194,7 @@ The current source is authoritative for exact values and mechanics. The playable
 - User requested an optional portrait view (2026-12-19). Preserve landscape as an alternative, with the same airport and save across orientations.
 - Proposed: responsive portrait composition with a wider-fitting airport camera in the upper portion, readable touch controls, compact HUD, lower management panels and bottom navigation; keep the animated airport visible even while menus are open. Avoid merely cropping the landscape scene or stretching the UI.
 - Consider automatic adaptation to phone orientation and a saved display preference where feasible. Ordinary iPhone web pages cannot reliably force orientation; the layout and full-screen / installed web-app behavior must be tested separately. Use the existing one-save model.
-- Schedule with upcoming interface refinement; no implementation authorization yet.
+- User authorized 0.2.3 with 0.3 on 2026-12-20 after collecting the original full aircraft fleet. Implemented dedicated automatic portrait dashboard and lower management panels, with the manifest accepting both device orientations. Physical iPhone rotation test pending.
 
 ### PT-07 — Alternative graphics mockups (Option B selected and implemented)
 
@@ -217,7 +223,7 @@ The current source is authoritative for exact values and mechanics. The playable
 - Proposed: show expected total AC and estimated AC/min for each eligible route based on the selected aircraft's full in-game flight duration and applicable dispatch/route/event bonuses. Label the highest AC/min route and the highest total payout separately if different; mark unvisited destinations as NEW and distinguish event bonuses. Use subtle shades in addition to text or icons, not color alone. Keep the current compact board and airport background. Consider optional sorting by AC/min, total payout, duration, or new destinations.
 - Preserve route eligibility, random Flight Board rotation, existing payouts, and automatic dispatch mechanics; UI decision support rather than an economy rebalance. Implemented in 0.2.2 after user authorization.
 
-**Current instruction:** The user authorized implementing PT-01 through PT-03 in 0.1, the 0.2.0 visiting-aircraft release (PT-05), the side-on Option B panorama (PT-07), and its overhead correction (PT-08) on 2026-12-19. The user then authorized the combined 0.2.1 facility income and 0.2.2 income management/flight insights release (PT-04, PT-09, PT-10). Shipped as 0.2.2. The next proposed release is 0.2.3 mobile experience / portrait and polish (PT-06), followed by regional aircraft development (0.3). For new playtesting notes, record feedback without modifying or deploying game code until the user explicitly authorizes implementation. Updating this memory document is allowed when a decision or note is shared.
+**Current instruction:** The user authorized implementing PT-01 through PT-03 in 0.1, the 0.2.0 visiting-aircraft release (PT-05), the side-on Option B panorama (PT-07), and its overhead correction (PT-08) on 2026-12-19. The user then authorized the combined 0.2.1 facility income and 0.2.2 income management/flight insights release (PT-04, PT-09, PT-10). Shipped as 0.2.2. On 2026-12-20 user reported owning all original aircraft and only upgrading facilities; authorized 0.2.3 and 0.3 together. Shipped as 0.3.0, preserving the original save; further progression/economy pacing remains a playtest priority. Next proposed release: 0.4 world exploration, followed by expanded historical and military collections. Subsequent scope is not yet authorized. For new playtesting notes, record feedback without modifying or deploying game code until the user explicitly authorizes implementation. Updating this memory document is allowed when a decision or note is shared.
 
 ## 11. Development and release workflow
 
@@ -233,7 +239,7 @@ The current source is authoritative for exact values and mechanics. The playable
 
 ## 12. Development roadmap — proposed release plan
 
-**Priority update (user, 2026-12-19):** Put passive income modules first in the next development cycle; continue building incrementally beyond the enjoyable 0.1.1 prototype after the user's first 3–4 hours of play. The user asked for a development roadmap and authorized the proposed 0.2.0 visitor update. The user authorized 0.2.1 and 0.2.2 together. Subsequent releases and milestone timelines remain recommendations, not authorization to implement.
+**Priority update (user, 2026-12-19):** Put passive income modules first in the next development cycle; continue building incrementally beyond the enjoyable 0.1.1 prototype after the user's first 3–4 hours of play. The user asked for a development roadmap and authorized the proposed 0.2.0 visitor update. The user authorized 0.2.1 and 0.2.2 together, then 0.2.3 and 0.3 after collecting the original aircraft. Subsequent releases and milestone timelines remain recommendations, not authorization to implement.
 
 | Release | Priority and scope |
 |---|---|
@@ -241,9 +247,9 @@ The current source is authoritative for exact values and mechanics. The playable
 | 0.2.0 Overhead — Graphics correction | Implemented: overhead concept A, full visible runway, marked apron and taxiways, original aircraft planforms and building art. Simulation unchanged; supersedes the side-on Panorama patch. |
 | 0.2.1 — Facility income | Implemented in combined 0.2.2: fuel station, café, parking, rental hangars and museum admissions; unlocks and rates as documented above. |
 | 0.2.2 — Income management | Implemented: multi-stream income breakdown, seven-day daily statistics, estimated upgrade payback periods, destination earnings and Passport sorting, Flight Board profitability and new-airport indicators. |
-| 0.2.3 — Mobile experience | Planned: purpose-designed portrait layout alongside landscape, interface refinements, movement/animation improvements and economy tuning. |
+| 0.2.3 — Mobile experience | Implemented within 0.3.0: automatic portrait overview and panels, landscape preservation, filters, compact HUD, smoother movement and performance improvements. Numerical economy adjustments confined to new regional content and visiting progression. |
 | 0.2.x — Pacing and polish | Incorporate playtest feedback; tune visitor frequency/capacity, passive revenue, investment paybacks, badge and scene visibility, and performance. Test new and existing saves plus multi-day offline catch-up. |
-| 0.3 — Regional airport | Add regional turboprops and light/regional jets, more runway/apron development, relevant visitor types, facility upgrades and new construction plots. Make airport stages visibly distinct. |
+| 0.3 — Regional airport | Implemented in 0.3.0: 12 regional aircraft, runway 7–8, apron 9–10, regional terminal, maintenance center, regional arrivals, expanded board, special rotation, achievements and visual expansion. Prices and pace provisional. |
 | 0.4 — World exploration | Expand real-world airport coverage, interactive world/passport map, country/region achievements, distance and route filters, and richer Flight Board opportunities/events. |
 | 0.5 — Aviation collection | Broaden historical, international military (noncombat), cargo and civilian aircraft catalogs, recognizable original sprites, heritage liveries, specialized missions, museums and facilities. Add collection search/filtering and aircraft/visit milestones. |
 | 0.6 — International airport | Introduce major passenger and cargo jets, long-haul routes measured in hours, larger terminals and gates, hotel/retail/cargo and visitor income, stronger automation and airport expansion. |
