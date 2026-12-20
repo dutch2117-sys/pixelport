@@ -1,7 +1,7 @@
 # Pixelport — Living Game Memory
 
 **Last updated:** 2026-12-20  
-**Current release:** 0.3.0 Regional Expansion (combined 0.2.3 + 0.3 release)  
+**Current release:** 0.3.1 Regional Expansion — ready-first Flights patch (following combined 0.2.3 + 0.3 release)  
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
 
@@ -170,6 +170,7 @@ The current source is authoritative for exact values and mechanics. The playable
 
 | PT-09 | Sort the Flight Passport by destination earnings and other useful statistics so the player can compare airports. | Implemented in 0.2.2; mobile playtest pending |
 | PT-10 | Make the Flight Board's most profitable flights and new destinations easier to identify; show a comparable earnings rate such as AC/minute. | Implemented in 0.2.2; mobile playtest pending |
+| PT-11 | When opening Flights, show ready-to-depart aircraft before in-flight aircraft, so large fleets do not require scrolling to find departures. Automatically select a ready aircraft, while allowing explicit selection of flying aircraft. | Implemented in 0.3.1; mobile playtest pending |
 
 ### PT-04 — Passive income facilities (implemented in 0.2.2)
 
@@ -223,7 +224,7 @@ The current source is authoritative for exact values and mechanics. The playable
 - Proposed: show expected total AC and estimated AC/min for each eligible route based on the selected aircraft's full in-game flight duration and applicable dispatch/route/event bonuses. Label the highest AC/min route and the highest total payout separately if different; mark unvisited destinations as NEW and distinguish event bonuses. Use subtle shades in addition to text or icons, not color alone. Keep the current compact board and airport background. Consider optional sorting by AC/min, total payout, duration, or new destinations.
 - Preserve route eligibility, random Flight Board rotation, existing payouts, and automatic dispatch mechanics; UI decision support rather than an economy rebalance. Implemented in 0.2.2 after user authorization.
 
-**Current instruction:** The user authorized implementing PT-01 through PT-03 in 0.1, the 0.2.0 visiting-aircraft release (PT-05), the side-on Option B panorama (PT-07), and its overhead correction (PT-08) on 2026-12-19. The user then authorized the combined 0.2.1 facility income and 0.2.2 income management/flight insights release (PT-04, PT-09, PT-10). Shipped as 0.2.2. On 2026-12-20 user reported owning all original aircraft and only upgrading facilities; authorized 0.2.3 and 0.3 together. Shipped as 0.3.0, preserving the original save; further progression/economy pacing remains a playtest priority. Next proposed release: 0.4 world exploration, followed by expanded historical and military collections. Subsequent scope is not yet authorized. For new playtesting notes, record feedback without modifying or deploying game code until the user explicitly authorizes implementation. Updating this memory document is allowed when a decision or note is shared.
+**Current instruction:** The user authorized implementing PT-01 through PT-03 in 0.1, the 0.2.0 visiting-aircraft release (PT-05), the side-on Option B panorama (PT-07), and its overhead correction (PT-08) on 2026-12-19. The user then authorized the combined 0.2.1 facility income and 0.2.2 income management/flight insights release (PT-04, PT-09, PT-10). Shipped as 0.2.2. On 2026-12-20 user reported owning all original aircraft and only upgrading facilities; authorized 0.2.3 and 0.3 together. Shipped as 0.3.0, preserving the original save; further progression/economy pacing remains a playtest priority. On 2026-12-20, the user authorized the ready-first Flights UX patch (PT-11), shipped in 0.3.1 without changes to simulation, economy or saves. Next proposed release: 0.4 world exploration, followed by expanded historical and military collections. Subsequent scope is not yet authorized. For new playtesting notes, record feedback without modifying or deploying game code until the user explicitly authorizes implementation. Updating this memory document is allowed when a decision or note is shared.
 
 ## 11. Development and release workflow
 

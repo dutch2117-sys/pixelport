@@ -1,5 +1,5 @@
-# Pixelport 0.3.0 — Regional Expansion
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.3.0 living-airport prototype. No build dependencies.
+# Pixelport 0.3.1 — Regional Expansion
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.3.1 living-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling
@@ -50,3 +50,6 @@ Open `index.html` in a browser, or run `python3 -m http.server 8000` from the re
 ## Full-screen play
 
 Use Settings → Full Screen on browsers that support it. On iPhone, open the game in Safari, tap Share → Add to Home Screen, enable Open as Web App, and open the new icon in landscape. Export your save before switching to installed mode in case the web app has separate storage.
+
+## 0.3.1 — Ready-first Flights
+Opening Flights automatically selects a ready aircraft if one is available. The aircraft picker groups ready aircraft above in-flight aircraft, preserving their fleet order within each group. Selecting an aircraft explicitly (including from My Fleet) continues to show its own flight details. No economy, flight timing or save changes.
