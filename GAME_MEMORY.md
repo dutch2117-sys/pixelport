@@ -1,6 +1,6 @@
 # Pixelport — Living Game Memory
 
-**Last updated:** 2026-12-20  
+**Last updated:** 2026-12-21  
 **Current release:** 0.4.1 Airport Operations  
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
@@ -176,6 +176,16 @@ The current source is authoritative for exact values and mechanics. The playable
 | PT-12 | Improve the workflow for handling many manual aircraft departures as the owned fleet grows, reducing repetitive taps and time spent selecting individual flights. | Implemented in 0.4.0 |
 | PT-13 | Create custom aircraft groups so different groups can pursue different route strategies (e.g. regional explorers and income aircraft). | Implemented in 0.4.0 |
 | PT-14 | Add an auto-dispatch off switch and a holding queue for owned aircraft that cannot land because airport ground space is full. Holding aircraft earn reduced hourly income; dispatching a parked aircraft permits the next queued aircraft to land. Visiting planes and visitor services continue normally. | Implemented in 0.4.1; physical device playtest pending |
+
+| PT-15 | The airport itself should visibly grow as it expands, with distinct-looking facilities as their levels increase; current progression is mostly visible through the Build screen rather than the airport scene. | Recorded 2026-12-21; future graphics/expansion work pending |
+
+### PT-15 — Visible airport growth and facility evolution (future)
+
+- User playtest feedback (2026-12-21): make the airport feel larger as it expands and change the appearance of facilities as they are upgraded. The Build screen currently communicates progression more effectively than the scene.
+- Proposed design (not yet approved): retain the existing original overhead pixel-art direction and visible airport background in both orientations. Expand the airport footprint at major milestones through additional land, larger aprons and taxiways, additional terminal wings/gates, road access and support buildings. Preserve full aircraft planforms and use pan/zoom or fit-to-airport controls if necessary rather than shrinking every facility to illegibility.
+- Proposed facility evolution: create distinctive visual tiers for runway, apron, terminal, tower, hangars, fuel/cargo/visitor-service facilities and later research/spaceport structures. Intermediate levels could add believable details (gates, parking bays, lighting, service vehicles, building extensions); milestone upgrades should change silhouettes, architecture and layout. Link the rendered capacity and activity to actual upgrades where practical. Keep visiting and owned aircraft visibly independent, with representative traffic where the display would otherwise be crowded.
+- Proposed progression: local airstrip → regional airport → national hub → international hub → future spaceport. Use level-driven modular assets, incremental construction visuals, and a clear before/after experience on construction completion. Keep saved facility levels and progression intact; visual expansion should not require a reset.
+- Consider scheduling a dedicated visual-growth release before large commercial/spaceport expansions. Priority, milestone levels, land layout, control scheme and specific art assets still need discussion or approval. Record only; do not implement gameplay or graphics changes until authorized.
 
 ### PT-14 — Optional manual operations and landing queue (implemented in 0.4.1)
 
