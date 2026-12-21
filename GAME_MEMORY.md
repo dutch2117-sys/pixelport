@@ -173,6 +173,13 @@ The current source is authoritative for exact values and mechanics. The playable
 | PT-11 | When opening Flights, show ready-to-depart aircraft before in-flight aircraft, so large fleets do not require scrolling to find departures. Automatically select a ready aircraft, while allowing explicit selection of flying aircraft. | Implemented in 0.3.1; mobile playtest pending |
 | PT-12 | Improve the workflow for handling many manual aircraft departures as the owned fleet grows, reducing repetitive taps and time spent selecting individual flights. | Implemented in 0.4.0 |
 | PT-13 | Create custom aircraft groups so different groups can pursue different route strategies (e.g. regional explorers and income aircraft). | Implemented in 0.4.0 |
+| PT-14 | Add an auto-dispatch off switch and a holding queue for owned aircraft that cannot land because airport ground space is full. Holding aircraft earn reduced hourly income; dispatching a parked aircraft permits the next queued aircraft to land. Visiting planes and visitor services continue normally. | Recorded 2026-12-21; design details and implementation pending |
+
+### PT-14 — Optional manual operations and landing queue (future)
+
+- User request (2026-12-21): allow disabling auto dispatch. When an owned plane returns and there is no space to land, it circles the airport and earns a much reduced hourly rate. When an aircraft is dispatched, the next aircraft in line lands. Visiting aircraft and visitor services continue functioning like normal.
+- Suggested implementation to confirm: use owned-aircraft apron/parking stand capacity rather than runway occupancy as the persistent ground limit; keep visiting stands separate and fleet ownership unlimited. Holding queue is first-in, first-out; a departure frees a ground slot for the next arrival. Show ready, airborne and holding counts, a visual holding animation and estimated reduced income. Existing flight payouts must be credited only once, with timing of the payout (arrival versus actual landing) and the holding-income rate to be agreed before implementation.
+- Decisions still needed: airport-wide and/or per-group auto-dispatch switches; exact capacity by upgrade, initial-save migration when aircraft exceed ground capacity, offline behavior when manual dispatch is disabled, holding income formula/balance, and interaction with timed/ready departures and bulk dispatch. Keep visitor arrivals and passive service/business earnings separate and unchanged. This is a future design note; do not change game code until authorized.
 
 ### PT-12 / PT-13 — Large-fleet manual departures and group strategies (implemented in 0.4.0)
 
