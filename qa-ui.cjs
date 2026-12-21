@@ -3,7 +3,7 @@ const elements={};const mk=id=>({id,hidden:false,textContent:'',innerHTML:'',val
 for(const [,id] of fs.readFileSync('index.html','utf8').matchAll(/id="([^"]+)"/g))elements[id]=mk(id);
 elements.world=createCanvas(768,360);elements.world.addEventListener=()=>{};let clock=Date.UTC(2026,11,19,18);
 const FakeDate=class extends Date{constructor(...args){super(...(args.length?args:[clock]))}static now(){return clock}};
-const local=new Map();let code=['data.js','engine.js','traffic.js','art-assets.js','airport-art.js','app.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+const local=new Map();let code=['data.js','engine.js','traffic.js','art-assets.js','evolution.js','airport-art.js','app.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 const A=assert;
 A.equal($("welcome").hidden,false);
 $("startButton").onclick();A.equal(s.home,"PEA");A.equal(tab,"board");A.equal($("readyCount").textContent,"1");A.equal($("visitorBadge").textContent,"Visitors 0/1");
@@ -101,12 +101,17 @@ $("fleetBadge").onclick();A.equal(tab,"board");A.equal(flightView,"queue");A($("
 move(started+120000+HOUR_MS);tick();A(holdingEarned(s)>0);
 setTab("income");A($("panelBody").innerHTML.includes("Holding aircraft"));A(!$("panelBody").innerHTML.includes("NaN"));
 setTab("fleet");click({fleetTab:"groups"});newGroupDraft="Manual fleet";click({createGroup:""});change("groupAuto","off");A.equal(s.groups[0].autoDispatch,false);
-setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.4.1"));
+setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.4.2"));
 setTab("board",s.planes[0].id);const firstRoute=options(s,s.planes[0],Date.now())[0];click({dispatch:firstRoute.code});A.equal(waitingPlane.phase,"ready");A.equal(s.flights,1);A.equal(groundStatus(s).queued,0);
 setTab("board");click({flightView:"queue"});A($("panelBody").innerHTML.includes("No aircraft waiting"));
 click({upgradeApron:""});A.equal(tab,"build");A($("panelBody").innerHTML.includes("Owned stands: 5"));A($("panelBody").innerHTML.includes("Next: 8 stands"));
 setTab("settings");click({autoToggle:""});A(s.operations.autoDispatch);persist();A(JSON.parse(localStorage.getItem(SAVE_KEY)).operations.autoDispatch);
 console.log("PASS 0.4.1 interface: global and per-group switches, visible queue, circling income report, release on dispatch, capacity upgrade preview and persistence");
+setTab("build");click({preview:"terminal"});A($("panelBody").innerHTML.includes("Next · Level 2"));A($("panelBody").innerHTML.includes("data:image/png"));click({preview:"terminal"});A.equal(previewId,"");
+const priorBuild=JSON.stringify(s.build);
+for(const b of BUILDINGS)if(b.max>0){const pair=previewPair(s.build,b.id);A.equal(pair.length,2);A.notEqual(pair[0],pair[1])}
+A.equal(JSON.stringify(s.build),priorBuild);
+console.log("PASS 0.4.2 upgrade previews for all 16 facilities and unchanged levels");
 console.log("PASS application UI: welcome, visitor badge/panel, automatic fee toast, owned dispatch and save");
 `;
 const context={assert,console,Math,Date:FakeDate,Map,Set,Intl,document:{getElementById:id=>elements[id],createElement:tag=>tag==='canvas'?createCanvas(1,1):mk(tag),querySelectorAll:()=>[],addEventListener(){},activeElement:null,documentElement:mk('html')},window:{addEventListener(){}},requestAnimationFrame(){},setInterval(){},setTimeout(){},clearTimeout(){},localStorage:{setItem:(k,v)=>local.set(k,v),getItem:k=>local.get(k)||null,removeItem:k=>local.delete(k)},move:t=>clock=t,AbortSignal:{},URLSearchParams,fetch:async()=>({ok:false}),navigator:{},matchMedia:q=>({matches:q.includes("orientation: portrait")}),confirm:()=>true};

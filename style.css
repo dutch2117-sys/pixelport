@@ -107,3 +107,9 @@
 .ops-summary small{display:block;margin-top:3px}.ops-summary .row small{margin-top:2px}.ops-summary .hold-warning{margin:5px 0 0;color:#ffcf90}.hold-warning{color:#ffcf90}
 .income-holding{background:#e7aa6d}.flight-tabs button{flex:1;min-width:0;padding:8px 4px;font-size:11px;line-height:1.2}.dispatch-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(orientation:portrait) and (max-width:900px){#sceneBadges #fleetBadge{white-space:nowrap;font-size:clamp(8px,2.25vw,10px);padding:5px 5px;letter-spacing:0;display:flex;align-items:center}}
+#world{touch-action:none}
+#sceneBadges #viewZoom{pointer-events:auto;min-height:0;padding:5px 8px;border-radius:4px;background:#153941ee;color:#fff6d0;border:1px solid #c4d2af;font-size:10px}
+@media(orientation:portrait) and (max-width:430px){#sceneBadges #viewZoom{font-size:9px;padding:4px}#sceneBadges #levelLabel{overflow:hidden;text-overflow:ellipsis;min-width:0}}
+.compare-upgrade{font-size:11px;color:#b9e4de;padding:6px 10px;margin:4px 0}
+.upgrade-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px;text-align:center}
+.upgrade-pair img{display:block;width:100%;border-radius:5px;margin-bottom:4px}

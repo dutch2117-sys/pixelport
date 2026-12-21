@@ -55,9 +55,9 @@ function localClimate(home,time,code){const a=airportBy[home]||airportBy.PEA;let
  return {season,desert,wet:weatherName(code).type==="rain"};
 }
 
-function runwayGeometry(b){const lv=clamp(b.run||1,1,8),margin=77-(lv-1)*7,top=522-(lv-1)*2-Math.max(0,lv-6)*6,bottom=Math.min(606,602+(lv-1));return {left:margin,right:ART_W-margin,top,bottom,foot:(top+bottom)/2,lv}}
+function runwayGeometry(b){const lv=clamp(b.run||1,1,8),margin=[0,199,155,111,76,62,48,33,24][lv],top=522-(lv-1)*2-Math.max(0,lv-6)*6,bottom=Math.min(606,602+(lv-1));return {left:margin,right:ART_W-margin,top,bottom,foot:(top+bottom)/2,lv}}
 function apronGeometry(b){
- const extra=Math.min(9,(b.apron||1)-1)*7;
+ const extra=[0,-124,-84,-44,0,16,29,39,49,56,63][b.apron||1];
  return {left:290-extra,right:1250+extra,top:292,bottom:455,taxi:470};
 }
 function ownedStandCount(b){return Math.min((b.regional||0)>0||b.apron>8?10:8,4+(b.apron||1))}
@@ -136,7 +136,7 @@ function drawAirfield(c,b,cl){
  line(c,g.left+3,g.top+4,g.right-3,g.top+4,"#f3f0e9",3);line(c,g.left+3,g.bottom-4,g.right-3,g.bottom-4,"#f3f0e9",3);
  for(let x=g.left+165;x<g.right-180;x+=112)fill(c,x,g.foot-2,69,4,"#f3f0ea");
  for(let i=0;i<6;i++){let y=g.top+11+i*(g.bottom-g.top-22)/5;fill(c,g.left+16,y,52,5,"#f3f0eb");fill(c,g.right-68,y,52,5,"#f3f0eb")}
- c.save();c.font="bold 31px ui-monospace,monospace";c.fillStyle="#fffdf1";c.textAlign="center";c.textBaseline="middle";c.fillText("09",g.left+102,g.foot);c.fillText("27",g.right-102,g.foot);c.restore();
+ c.save();c.font="bold 31px ui-monospace,monospace";c.fillStyle="#fffdf1";c.textAlign="center";c.textBaseline="middle";c.fillText(campus(b).stage===2?"09L":"09",g.left+102,g.foot);c.fillText(campus(b).stage===2?"27R":"27",g.right-102,g.foot);c.restore();
  if(g.lv>=7){for(const x of [g.left+133,g.right-156]){fill(c,x,g.top+14,23,7,"#e8e7dd");fill(c,x,g.bottom-21,23,7,"#e8e7dd")}}
  lightsAlong(c,g,false);
  for(let i=0;i<12;i++){let x=g.left+45+i*(g.right-g.left-90)/11;fill(c,x,501,5,10,"#5b6261");fill(c,x-2,500,9,6,"#f4da74")}
@@ -148,7 +148,7 @@ function drawBuildingFallback(c,id,x,y,w,h){
 }
 
 function buildingBox(id,p,lv){
- const r=FACILITY_SPRITES[id],ratio=r?r[2]/r[3]:2,wScale=Math.min(.97,.76+.045*Math.max(0,lv-1));
+ const r=FACILITY_SPRITES[id],ratio=r?r[2]/r[3]:2,wScale=Math.min(.97,.53+.105*Math.max(0,lv-1));
  let w=Math.min(p.w*wScale,(p.h-9)*ratio),h=w/ratio;
  return {x:p.x+(p.w-w)/2,y:p.y+p.h-h-6,w,h}
 }
@@ -160,8 +160,8 @@ function drawBusiness(c,id,p,lv){
   fill(c,x+4,y+3,16,14,"#34729c");c.save();c.fillStyle="#fff";c.font="bold 11px monospace";c.fillText("P",x+8,y+14);c.restore()
  }else if(id==="fuel"){
   rectangle(c,x,y,w,h,4,"#b2ada1","#747f80",2);
-  let tankW=Math.min(32,w*.20),tankH=h*.55;
-  for(let i=0;i<Math.min(4,2+Math.floor(lv/3));i++){let xx=x+10+i*(tankW+5);rectangle(c,xx,y+5,tankW,tankH,5,"#d4dadb","#52636e",2);fill(c,xx+5,y+9,4,tankH-8,"#f4f5ee");line(c,xx,y+20,xx+tankW,y+20,"#939ca2",2)}
+  let tankW=Math.min(32,w*.20),tankH=h*(.42+.022*lv);
+  for(let i=0;i<Math.min(4,1+Math.ceil(lv/3));i++){let xx=x+10+i*(tankW+5);rectangle(c,xx,y+5,tankW,tankH,5,"#d4dadb","#52636e",2);fill(c,xx+5,y+9,4,tankH-8,"#f4f5ee");line(c,xx,y+20,xx+tankW,y+20,"#939ca2",2)}
   rectangle(c,cx-w*.37,bottom-33,w*.74,28,2,"#ca7644","#874e36",2);fill(c,cx-w*.37,bottom-32,w*.74,6,"#efc76a");for(let i=0;i<3;i++)fill(c,cx-w*.25+i*w*.25,bottom-24,8,18,"#386a75");line(c,cx-w*.34,bottom-2,cx+w*.34,bottom-2,"#f0d455",2);
  }else if(id==="rental"){
   rectangle(c,x,y+h*.75,w,h*.25,2,"#b6bab3","#929b96",1);
@@ -201,6 +201,7 @@ function drawStructure(c,id,p,lv,job,cl){
   c.save();c.font="bold 33px ui-monospace,monospace";c.fillStyle="#fffce7";c.textAlign="center";c.fillText(job?"⚒":"+",p.x+p.w/2,p.y+p.h/2+4);c.restore();
   label(c,job?"BUILDING":p.name,p.x+p.w/2,p.y+p.h-13,job?"build":"empty");return
  }
+ if(evolvedBuilding(c,id,p,lv))return;
  if(["regional","jetmaint"].includes(id)){drawRegionalFacility(c,id,p,lv);label(c,job?"BUILDING · "+job.level:p.name+" · "+lv,p.x+p.w/2,p.y+p.h-7,job?"build":"dark");return}
  if(["parking","fuel","cafe","rental"].includes(id)){drawBusiness(c,id,p,lv);label(c,job?"BUILDING · "+job.level:p.name+" · "+lv,p.x+p.w/2,p.y+p.h-7,job?"build":"dark");return}
  const q=buildingBox(id,p,lv),base=p.y+p.h;
@@ -221,10 +222,11 @@ function drawCar(c,x,y,col="#e7b74d",w=25,angle=0){
  fill(c,-w*.18,-7,w*.40,14,"#bedce3");fill(c,-w*.04,-7,w*.10,14,col);fill(c,w*.39,-6,3,4,"#fff6c5");fill(c,w*.39,2,3,4,"#fff6c5");c.restore()
 }
 function sceneBase(c,b,cl,night,jobs){
- backScene(c,cl);drawAirfield(c,b,cl);
- for(let i=0;i<7;i++)drawCar(c,468+i*47,104,["#d95946","#4c9ac4","#f2d46c","#e5e9e7"][i%4],28,Math.PI/2);
+ campusGround(c,b,cl,campus(b));drawAirfield(c,b,cl);
+ for(let i=0;i<Math.min(7,b.terminal+1);i++)drawCar(c,468+i*47,104,["#d95946","#4c9ac4","#f2d46c","#e5e9e7"][i%4],28,Math.PI/2);
  for(const [id,p] of Object.entries(FRONT_PLOTS))drawStructure(c,id,p,b[id]||0,jobs.find(j=>j.id===id),cl);
  const g=runwayGeometry(b),a=apronGeometry(b);
+ for(const j of jobs)if(FRONT_PLOTS[j.id])crane(c,FRONT_PLOTS[j.id]);
  const runJob=jobs.find(j=>j.id==="run"),apronJob=jobs.find(j=>j.id==="apron");
  if(runJob)label(c,"RUNWAY CONSTRUCTION · "+runJob.level,768,g.top-15,"build");
  if(apronJob)label(c,"APRON CONSTRUCTION · "+apronJob.level,768,a.top+7,"build");
@@ -277,10 +279,10 @@ function routeNodes(g,stand,departing,b){
  if(departing)return [[stand.x,stand.y],[stand.x,lane],[a.left+18,lane],[a.left+18,a.taxi],[x0,a.taxi+18],[x0,y],[g.right-190,y],[g.right+90,y-105,105]];
  return [[g.left-90,y-105,105],[g.left+150,y],[x1,y],[x1,a.taxi+20],[a.right-22,a.taxi],[a.right-22,lane],[stand.x,lane],[stand.x,stand.y]];
 }
-function renderOwned(p,t,idx,b,g){
- const elapsed=t-p.started,left=p.due-t,window=15000,stand=ownedStand(b,idx);let q;
- if(elapsed>=0&&elapsed<window)q=pointAlong(routeNodes(g,stand,true,b),elapsed/window);
- else if(left>=0&&left<window)q=pointAlong(routeNodes(g,stand,false,b),1-left/window);
+function renderOwned(p,t,idx,b,g,remote=null){
+ const elapsed=t-p.started,left=p.due-t,window=15000,stand=remote||ownedStand(b,idx);let q;
+ if(elapsed>=0&&elapsed<window)q=pointAlong(remote?remotePath(b,stand,true):routeNodes(g,stand,true,b),elapsed/window);
+ else if(left>=0&&left<window)q=pointAlong(remote?remotePath(b,stand,false):routeNodes(g,stand,false,b),1-left/window);
  else return null;
  return {...q,p,m:modelFor(p),guest:false,size:stand.size}
 }
@@ -307,29 +309,31 @@ function dayLighting(t){let h=s?hourLocal(t):14,[rise,set]=s?sunTimes(t):[6.5,18
  return {dark,warm,night:dark>.24}
 }
 function weatherOverlay(c,wt,ts,light,b,g,cl){
- if(wt==="cloud"||wt==="rain"){fill(c,0,0,SCENE_W,ART_H,"#4b6d832d");fill(c,0,0,SCENE_W,260,gradient(c,0,260,[[0,"#7f949e6b"],[1,"#7f949e00"]]));}
- if(light.warm)fill(c,0,0,SCENE_W,ART_H,"rgba(235,143,71,"+light.warm+")");
+ const k=campus(b);
+ if(wt==="cloud"||wt==="rain"){fill(c,-k.edge,0,k.w,k.h,"#4b6d832d");fill(c,-k.edge,0,k.w,260,gradient(c,0,260,[[0,"#7f949e6b"],[1,"#7f949e00"]]));}
+ if(light.warm)fill(c,-k.edge,0,k.w,k.h,"rgba(235,143,71,"+light.warm+")");
  if(light.dark){
-  fill(c,0,0,SCENE_W,ART_H,"rgba(13,29,61,"+light.dark+")");
-  fill(c,0,0,SCENE_W,310,gradient(c,0,310,[[0,"#0c1c4470"],[1,"#0c1c4400"]]));
+  fill(c,-k.edge,0,k.w,k.h,"rgba(13,29,61,"+light.dark+")");
+  fill(c,-k.edge,0,k.w,310,gradient(c,0,310,[[0,"#0c1c4470"],[1,"#0c1c4400"]]));
   if(light.night){
    
-   lightsAlong(c,g,true);
+   lightsAlong(c,g,true);if(k.stage===2)lightsAlong(c,{left:65-k.edge,right:ART_W+k.edge-65,top:874,bottom:984},true);
    for(const [id,p] of Object.entries(FRONT_PLOTS)){const lv=b[id]||0;if(!lv)continue;const q=buildingBox(id,p,lv);
     // Warm exterior lamps at building entries, with an understated glow.
     for(const u of [.24,.77]){let x=q.x+q.w*u,y=p.y+p.h-Math.min(21,q.h*.22);ellipse(c,x,y,12,9,"#ffd67c22");ellipse(c,x,y,5,4,"#ffe4a86a");ellipse(c,x,y,2.5,2.5,"#fff0b7")}
    }
   }
  }
- if(wt==="rain"||wt==="snow"){const count=wt==="rain"?210:150;for(let i=0;i<count;i++){const x=(rng(i*7+4)*SCENE_W+ts*(wt==="rain"?.081:.022))%SCENE_W,y=(rng(i*7+6)*ART_H+ts*(wt==="rain"?.32:.044))%ART_H;
+ if(wt==="rain"||wt==="snow"){const count=wt==="rain"?210:150;for(let i=0;i<count;i++){const x=(rng(i*7+4)*k.w+ts*(wt==="rain"?.081:.022))%k.w-k.edge,y=(rng(i*7+6)*k.h+ts*(wt==="rain"?.32:.044))%k.h;
    if(wt==="snow")ellipse(c,x,y,1+rng(i)*1.5,1+rng(i)*1.5,"#f6faf0e0");else line(c,x,y,x-4,y+11,"#c8e5ef88",1.2)
   }}
- if(wt==="fog")fill(c,0,0,SCENE_W,ART_H,gradient(c,0,720,[[0,"#dde7e955"],[.52,"#e2eceab0"],[1,"#e2ecea38"]]));
+ if(wt==="fog")fill(c,-k.edge,0,k.w,k.h,gradient(c,0,720,[[0,"#dde7e955"],[.52,"#e2eceab0"],[1,"#e2ecea38"]]));
 }
 
 function startAirportArt(){
  const canvas=document.getElementById("world"),ctx=canvas.getContext("2d");canvas.width=ART_W;canvas.height=ART_H;ctx.imageSmoothingEnabled=true;
  const base=document.createElement("canvas");base.width=ART_W;base.height=ART_H;const bg=base.getContext("2d");bg.imageSmoothingEnabled=true;
+ const cam=bindMapCamera(canvas),lastStand=new Map();let oldGame=null;
  let baseKey="",climateKey="",climate=null,light={dark:0,warm:0,night:false},lastFrame=0,aspect=1,lastSizing=-1000;
  function updateAspect(){const r=canvas.getBoundingClientRect(),fit=typeof getComputedStyle==="function"&&getComputedStyle(canvas).objectFit==="fill";aspect=fit&&r.width>0&&r.height>0?(r.height/ART_H)/(r.width/ART_W):1}
  loadOverheadArt();
@@ -338,23 +342,30 @@ function startAirportArt(){
   const nextClimate=[home,Math.floor(t/15000),weather.code,weather.temp,weather.sunrise,weather.sunset].join("|");
   if(nextClimate!==climateKey||!climate){climateKey=nextClimate;climate=localClimate(home,t,weather.code);light=dayLighting(t)}
   const nextKey=[ART.revision,home,JSON.stringify(b),JSON.stringify(climate),JSON.stringify(jobs.map(j=>[j.id,j.level]))].join("|");
-  if(nextKey!==baseKey){sceneBase(bg,b,climate,light.night,jobs);baseKey=nextKey}
-  ctx.clearRect(0,0,ART_W,ART_H);ctx.drawImage(base,0,0);
+  const k=campus(b);
+  if(nextKey!==baseKey){base.width=k.w;base.height=k.h;bg.translate(k.edge,0);sceneBase(bg,b,climate,light.night,jobs);baseKey=nextKey}
+  ctx.clearRect(0,0,ART_W,ART_H);ctx.save();ctx.translate(cam.x*ART_W,cam.y*ART_H);ctx.scale(cam.zoom*ART_W/k.w,cam.zoom*ART_H/k.h);ctx.drawImage(base,0,0);ctx.translate(k.edge,0);
   const g=runwayGeometry(b),actors=[],fleet=s?s.planes:[];
   const standCount=ownedStandCount(b);let slot=0;
-  for(const p of fleet){if(p.phase==="ready"&&slot<standCount)actors.push({...ownedStand(b,slot++),p,m:modelFor(p),angle:0,parked:true,alt:0});if(slot===standCount)break}
-  for(let i=0;i<fleet.length&&actors.length<36;i++){const p=fleet[i];if(p.phase==="flying"){const a=renderOwned(p,t,i,b,g);if(a)actors.push(a)}}
+  if(oldGame!==s){lastStand.clear();oldGame=s}
+  const maxShown=Math.min(ownedCapacity(b),standCount+k.stage*12);
+  for(const p of fleet){if(p.phase==="ready"&&slot<maxShown){const where=slot<standCount?{...ownedStand(b,slot),angle:0}:expansionStand(slot-standCount);lastStand.set(p.id,slot);actors.push({...where,p,m:modelFor(p),parked:true,alt:0});slot++}if(slot===maxShown)break}
+  if(k.stage){const pos=(ts/39000)%1;drawCar(ctx,120-k.edge+pos*(k.w-240),738,"#ecb947",35);drawCar(ctx,1416+k.edge-pos*(k.w-240),762,"#f4f4e8",39,Math.PI)}
+  for(let i=0;i<fleet.length&&actors.length<36;i++){const p=fleet[i];if(p.phase==="flying"){const ix=t-p.started<15000?(lastStand.get(p.id)??i):slot;const remote=ix>=standCount&&ix<maxShown?expansionStand(ix-standCount):null;const a=renderOwned(p,t,ix,b,g,remote);if(a)actors.push(a)}}
   let circles=0;for(const p of fleet){if(p.phase==="holding"&&p.holdReason==="arrival"){actors.push(renderHolding(p,t,circles++,b,g));if(circles>=4)break}}
   if(s?.traffic)for(const v of s.traffic.active){const a=renderVisitor(v,t,b,g);if(a)actors.push(a)}
   if(!s){const p={model:"c172",edition:false};actors.push({...ownedStand(b,2),p,m:modelFor(p),angle:0,parked:true,alt:0})}
   const a=apronGeometry(b),progress=(ts/28000)%1;drawCar(ctx,a.left+progress*(a.right-a.left-40),a.top+8,"#eac44e",27);
   if((b.regional||0)>0){const z=(ts/36000+.47)%1;drawCar(ctx,a.right-30-z*(a.right-a.left-65),a.bottom-7,"#d8e9dd",31,Math.PI)}
   actors.sort((a,b)=>(a.y+(a.alt||0))-(b.y+(b.alt||0)));for(const item of actors)drawActor(ctx,item,g,aspect);
-  weatherOverlay(ctx,wt,ts,light,b,g,climate);
+  weatherOverlay(ctx,wt,ts,light,b,g,climate);ctx.restore();
  }
  requestAnimationFrame(frame);
  canvas.addEventListener("click",e=>{
-  if(!s)return;const r=canvas.getBoundingClientRect(),scale=Math.min(r.width/ART_W,r.height/ART_H),fillView=typeof getComputedStyle==="function"&&getComputedStyle(canvas).objectFit==="fill",sx=fillView?r.width/ART_W:scale,sy=fillView?r.height/ART_H:scale,x=(e.clientX-r.left-(r.width-ART_W*sx)/2)/sx,y=(e.clientY-r.top-(r.height-ART_H*sy)/2)/sy;let id=null;
+  if(!s||cam.block)return;
+  const bounds=campus(s.build),[x,y]=cam.local(e,bounds);let id=null;
+  if(bounds.stage&&y>=69&&y<=643&&(x<0&&x>=50-bounds.edge||x>ART_W&&x<=ART_W+bounds.edge-50))id="apron";
+  if(bounds.stage===2&&y>=874&&y<=984)id="run";
   for(const [k,p] of Object.entries(FRONT_PLOTS))if(x>=p.x&&x<=p.x+p.w&&y>=p.y&&y<=p.y+p.h+7){id=k;break}
   const g=runwayGeometry(s.build),a=apronGeometry(s.build);
   if(!id&&x>=g.left-10&&x<=g.right+10&&y>=g.top-10&&y<=g.bottom+10)id="run";

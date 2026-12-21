@@ -1,7 +1,7 @@
 # Pixelport — Living Game Memory
 
 **Last updated:** 2026-12-21  
-**Current release:** 0.4.1 Airport Operations  
+**Current release:** 0.4.2 Airport Evolution  
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
 
@@ -120,9 +120,9 @@ The exact number of levels, construction times, and individual costs remain bala
 - Examples of future models favored during planning: commercial Boeing and Airbus families, Concorde, historic DC-3, Spitfire, Mustang, F-14, MiG, Saab, Rafale and other international designs. These are examples, not a guaranteed implemented roster.
 - Long-term content ideas: 300+ models, special liveries, hundreds of airports and multiple branches, with scope increased incrementally.
 
-## 9. What is actually implemented in 0.4.1
+## 9. What is actually implemented in 0.4.2
 
-The current source is authoritative for exact values and mechanics. The playable prototype, updated in 0.4.1, has:
+The current source is authoritative for exact values and mechanics. The playable prototype, updated in 0.4.2, has:
 
 - Static HTML/CSS/JavaScript, original overhead illustrated canvas airport with modular facility and top-down aircraft sprite atlases, full runway and marked apron in one view, no build dependencies. The floating Ready to Fly panel has been removed; the Flights button displays a live ready-aircraft count.
 - 466 real-world airports across 104 countries and territories (156 original records retained, 310 added), with rounded coordinates and approximate time zones. New records are curated from OurAirports public-domain data; Natural Earth public-domain land outlines power the offline Passport map.
@@ -177,16 +177,15 @@ The current source is authoritative for exact values and mechanics. The playable
 | PT-13 | Create custom aircraft groups so different groups can pursue different route strategies (e.g. regional explorers and income aircraft). | Implemented in 0.4.0 |
 | PT-14 | Add an auto-dispatch off switch and a holding queue for owned aircraft that cannot land because airport ground space is full. Holding aircraft earn reduced hourly income; dispatching a parked aircraft permits the next queued aircraft to land. Visiting planes and visitor services continue normally. | Implemented in 0.4.1; physical device playtest pending |
 
-| PT-15 | The airport itself should visibly grow as it expands, with distinct-looking facilities as their levels increase; current progression is mostly visible through the Build screen rather than the airport scene. | Recorded 2026-12-21; future graphics/expansion work pending |
+| PT-15 | The airport itself should visibly grow as it expands, with distinct-looking facilities as their levels increase; current progression is mostly visible through the Build screen rather than the airport scene. | First implementation in 0.4.2, iPhone playtest pending |
 
-### PT-15 — Visible airport growth and facility evolution (future)
+### PT-15 — Visible airport growth and facility evolution (0.4.2)
 
-- User playtest feedback (2026-12-21): make the airport feel larger as it expands and change the appearance of facilities as they are upgraded. The Build screen currently communicates progression more effectively than the scene.
-- Proposed design (not yet approved): retain the existing original overhead pixel-art direction and visible airport background in both orientations. Expand the airport footprint at major milestones through additional land, larger aprons and taxiways, additional terminal wings/gates, road access and support buildings. Preserve full aircraft planforms and use pan/zoom or fit-to-airport controls if necessary rather than shrinking every facility to illegibility.
-- Proposed facility evolution: create distinctive visual tiers for runway, apron, terminal, tower, hangars, fuel/cargo/visitor-service facilities and later research/spaceport structures. Intermediate levels could add believable details (gates, parking bays, lighting, service vehicles, building extensions); milestone upgrades should change silhouettes, architecture and layout. Link the rendered capacity and activity to actual upgrades where practical. Keep visiting and owned aircraft visibly independent, with representative traffic where the display would otherwise be crowded.
-- Proposed progression: local airstrip → regional airport → national hub → international hub → future spaceport. Use level-driven modular assets, incremental construction visuals, and a clear before/after experience on construction completion. Keep saved facility levels and progression intact; visual expansion should not require a reset.
-- Consider scheduling a dedicated visual-growth release before large commercial/spaceport expansions. Priority, milestone levels, land layout, control scheme and specific art assets still need discussion or approval. Record only; do not implement gameplay or graphics changes until authorized.
-
+- User feedback on December 21, 2026 called for more visible growth and distinct upgrade artwork. The next development request was applied to this release. The following thresholds are initial design choices.
+- The airport expands at runway 4, apron 4 or regional terminal 1, then again at runway 7, apron 8 or regional terminal 3. The final area covers 2.25 times the initial land area. Side aprons, a service road, new buildings and a parallel runway appear as the footprint grows. Up to 34 parked owned aircraft are represented. The HUD gives the full count. Visual taxi routes and the additional runway do not change simulation throughput.
+- Facilities evolve with saved levels. The main terminal gains glass wings, hangars add bays, the tower gains upper decks and parking becomes a garage. Construction cranes mark active building jobs. Compare current and next levels through Build > Preview upgrade. Zoom or pinch, drag to pan and use Fit to return. Tap targets follow the camera.
+- The engine, visitor simulation, costs and save key remain unchanged. Automated UI and renderer tests cover previews, gestures, runway routing and tap transforms. Physical iPhone testing still pending. Further art refinement and future mainline and spaceport stages remain open.
+ 
 ### PT-14 — Optional manual operations and landing queue (implemented in 0.4.1)
 
 - Authorized December 21, 2026. Flights and Settings expose the persistent airport-wide auto-dispatch switch (default on); Fleet > Groups can opt individual groups out even when the airport is on. Turning the airport off overrides every group. In-progress flights still return; parked timers pause dispatch, and overdue eligible flights depart when automation is enabled again. Manual and batch departures retain +5%.
@@ -257,7 +256,7 @@ The current source is authoritative for exact values and mechanics. The playable
 - Proposed: show expected total AC and estimated AC/min for each eligible route based on the selected aircraft's full in-game flight duration and applicable dispatch/route/event bonuses. Label the highest AC/min route and the highest total payout separately if different; mark unvisited destinations as NEW and distinguish event bonuses. Use subtle shades in addition to text or icons, not color alone. Keep the current compact board and airport background. Consider optional sorting by AC/min, total payout, duration, or new destinations.
 - Preserve route eligibility, random Flight Board rotation, existing payouts, and automatic dispatch mechanics; UI decision support rather than an economy rebalance. Implemented in 0.2.2 after user authorization.
 
-**Current instruction:** The user authorized implementing PT-01 through PT-03 in 0.1, the 0.2.0 visiting-aircraft release (PT-05), the side-on Option B panorama (PT-07), and its overhead correction (PT-08) on 2026-12-19. The user then authorized the combined 0.2.1 facility income and 0.2.2 income management/flight insights release (PT-04, PT-09, PT-10). Shipped as 0.2.2. On 2026-12-20 user reported owning all original aircraft and only upgrading facilities; authorized 0.2.3 and 0.3 together. Shipped as 0.3.0, preserving the original save; further progression/economy pacing remains a playtest priority. On 2026-12-20, the user authorized the ready-first Flights UX patch (PT-11), shipped in 0.3.1 without changes to simulation, economy or saves. The user then authorized the combined 0.3.2 flight management + 0.4 world exploration update and custom fleet groups (PT-12, PT-13); shipped as 0.4.0. On 2026-12-21 the user authorized PT-14 (optional automatic dispatch, FIFO landing queues, reduced holding revenue and independent visitors); shipped as 0.4.1. Next proposed release: 0.5 expanded historical, military, cargo and specialty collections. Subsequent scope is not yet authorized. For new playtesting notes, record feedback without modifying or deploying game code until the user explicitly authorizes implementation. Updating this memory document is allowed when a decision or note is shared.
+**Current instruction:** The user authorized implementing PT-01 through PT-03 in 0.1, the 0.2.0 visiting-aircraft release (PT-05), the side-on Option B panorama (PT-07), and its overhead correction (PT-08) on 2026-12-19. The user then authorized the combined 0.2.1 facility income and 0.2.2 income management/flight insights release (PT-04, PT-09, PT-10). Shipped as 0.2.2. On 2026-12-20 user reported owning all original aircraft and only upgrading facilities; authorized 0.2.3 and 0.3 together. Shipped as 0.3.0, preserving the original save; further progression/economy pacing remains a playtest priority. On 2026-12-20, the user authorized the ready-first Flights UX patch (PT-11), shipped in 0.3.1 without changes to simulation, economy or saves. The user then authorized the combined 0.3.2 flight management + 0.4 world exploration update and custom fleet groups (PT-12, PT-13); shipped as 0.4.0. On 2026-12-21 the user authorized PT-14 (optional automatic dispatch, FIFO landing queues, reduced holding revenue and independent visitors); shipped as 0.4.1. The next development request led to Airport Evolution (PT-15) in 0.4.2. Next proposed release: 0.5 expanded historical, military, cargo and specialty collections. Subsequent scope is not yet authorized. For new playtesting notes, record feedback without modifying or deploying game code until the user explicitly authorizes implementation. Updating this memory document is allowed when a decision or note is shared.
 
 ## 11. Development and release workflow
 
@@ -285,6 +284,7 @@ The current source is authoritative for exact values and mechanics. The playable
 | 0.2.x — Pacing and polish | Incorporate playtest feedback; tune visitor frequency/capacity, passive revenue, investment paybacks, badge and scene visibility, and performance. Test new and existing saves plus multi-day offline catch-up. |
 | 0.3 — Regional airport | Implemented in 0.3.0: 12 regional aircraft, runway 7–8, apron 9–10, regional terminal, maintenance center, regional arrivals, expanded board, special rotation, achievements and visual expansion. Prices and pace provisional. |
 | 0.3.2 — Flight management | Implemented within 0.4.0: group-based and all-fleet bulk dispatch, route previews, independent group strategies and existing manual bonus. |
+| 0.4.2 — Airport Evolution | Implemented. Facility artwork, land expansions, camera controls and upgrade comparisons. |
 | 0.4.1 — Airport operations | Implemented: global/group auto-dispatch controls, owned stands, FIFO holding, reduced income, visitor independence and offline accrual. |
 | 0.4 — World exploration | Implemented in 0.4.0: 466 airports in 104 countries/territories, interactive Passport map, country progress and new goals, route filters and richer events. |
 | 0.5 — Aviation collection | Broaden historical, international military (noncombat), cargo and civilian aircraft catalogs, recognizable original sprites, heritage liveries, specialized missions, museums and facilities. Add collection search/filtering and aircraft/visit milestones. |

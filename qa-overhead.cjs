@@ -1,8 +1,8 @@
 const {createCanvas,loadImage}=require('@napi-rs/canvas'),fs=require("fs"),vm=require("vm"),assert=require("assert");
-(async()=>{let world=createCanvas(1536,720);world.addEventListener=(e,fn)=>{if(e==="click")world.listener=fn};world.getBoundingClientRect=()=>({left:0,top:0,width:1536,height:720});let callbacks=[],clock=Date.UTC(2026,11,19,18);
+(async()=>{let world=createCanvas(1536,720);world.events={};world.addEventListener=(e,fn)=>{world.events[e]=fn;if(e==="click")world.listener=fn};world.getBoundingClientRect=()=>({left:0,top:0,width:1536,height:720});let callbacks=[],clock=Date.UTC(2026,11,19,18);
 const FakeDate=class extends Date{constructor(...args){super(...(args.length?args:[clock]))}static now(){return clock}};
 const assets=Object.fromEntries(await Promise.all(['landscape','facilities','aircraft','regional'].map(async id=>[id,await loadImage(id==='regional'?'assets/regional-aircraft.webp':'assets/overhead-'+id+'.webp')])));
-const code=['data.js','engine.js','traffic.js','art-assets.js','airport-art.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+const code=['data.js','engine.js','traffic.js','art-assets.js','evolution.js','airport-art.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 Object.assign(ART,assets,{revision:1});
 let s=initial("PEA",Date.now()),weather={code:0,temp:5,sunrise:null,sunset:null},dark=false;s.seed=42;
 function weatherName(code){return {type:code===73?"snow":code===61?"rain":code===3?"cloud":"clear"}}
@@ -18,11 +18,28 @@ Object.assign(s.build,{run:8,apron:10,tower:4,terminal:7,ground:4,museum:3,milit
 for(let i=0;i<9;i++)s.planes.push({...s.planes[0],id:i+2,model:MODELS[i+12].id,phase:"ready",due:due+86400000});
 frameAt(due+3600000,500);shot("upgraded.png");
 weather.code=73;dark=true;frameAt(due+3600100,600);shot("night.png");
-const p=FRONT_PLOTS.terminal;world.listener({clientX:p.x+p.w/2,clientY:p.y+p.h-20});assert.equal(selectedTab,"build");
+dark=false;weather.code=0;
+Object.assign(s.build,{run:4,apron:5,regional:1,terminal:4,hangar:3,parking:4});
+frameAt(due+3600200,700);shot("regional.png");assert.equal(campus(s.build).stage,1);
+for(const b of BUILDINGS)s.build[b.id]=b.max;
+s.planes=Array.from({length:48},(_,i)=>({model:MODELS[i%24].id,id:i+1,phase:"ready",due:due+DAY_MS}));
+frameAt(due+3600300,800);shot("hub.png");assert.equal(campus(s.build).stage,2);
+const k=campus(s.build),p=FRONT_PLOTS.terminal;
+const probe={clientX:(p.x+p.w/2+k.edge)*ART_W/k.w,clientY:(p.y+p.h-20)*ART_H/k.h};
+world.events.wheel({...probe,deltaY:-350,preventDefault(){}});
+frameAt(due+3600400,900);shot("zoom.png");
+world.listener(probe);assert.equal(selectedTab,"build");
 const thumb=document.createElement("canvas");thumb.width=100;thumb.height=60;drawPlane(thumb.getContext("2d"),50,30,modelBy.a220,0,1.8,true);saveThumb(thumb);
 const held={model:"c172",id:100,edition:false,phase:"holding",holdReason:"arrival",holdSince:Date.now()};
 const c1=renderHolding(held,Date.now(),0,s.build,runwayGeometry(s.build)),c2=renderHolding(held,Date.now()+5000,0,s.build,runwayGeometry(s.build));
 assert(c1.x!==c2.x&&c1.y!==c2.y&&c1.alt>0&&c1.holding);drawActor(world.getContext("2d"),c2,runwayGeometry(s.build));
+const gestureCanvas={events:{},getBoundingClientRect:world.getBoundingClientRect,addEventListener(type,f){this.events[type]=f}};
+const camera=bindMapCamera(gestureCanvas),ev=gestureCanvas.events;
+ev.pointerdown({pointerId:1,clientX:500,clientY:300});ev.pointerdown({pointerId:2,clientX:700,clientY:300});
+ev.pointermove({pointerId:2,clientX:900,clientY:300});assert(camera.zoom>1.9&&camera.block);
+ev.pointerup({pointerId:2});ev.pointermove({pointerId:1,clientX:3000,clientY:2400});assert.equal(camera.x,0);assert.equal(camera.y,0);
+for(const i of [0,1,12,23]){const a=expansionStand(i);for(const out of [true,false]){const path=remotePath(s.build,a,out);assert(path.some(x=>x[1]===929));assert(Number.isFinite(pointAlong(path,.5).x))}}
+console.log("PASS 0.4.2 campus expansion, gesture limits, transformed plot tap and parallel runway routing");
 console.log("PASS overhead renderer: starting, visitor approach/stand/departure, upgraded airport, snowy night, plot click, aircraft thumbnail");
 `;
 vm.runInNewContext(code,{assert,assets,world,console,Math,Date:FakeDate,Map,Set,Intl,document:{getElementById:id=>id==="world"?world:null,createElement:()=>createCanvas(1,1)},requestAnimationFrame:f=>callbacks.push(f),cb:callbacks,setTime:t=>clock=t,shot:f=>fs.writeFileSync(f,world.toBuffer('image/png')),saveThumb:c=>fs.writeFileSync('thumb.png',c.toBuffer('image/png'))});

@@ -1,5 +1,5 @@
-# Pixelport 0.4.1 — Airport Operations
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.4.1 living-airport prototype. No build dependencies.
+# Pixelport 0.4.2 — Airport Evolution
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.4.2 living-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling
@@ -72,3 +72,9 @@ Turn automatic departures on/off in Flights or Settings, and opt out selected gr
 Five owned stands initially, plus three per additional apron level and four per regional terminal level (maximum 48). Ownership remains unlimited. Returning aircraft that cannot park circle in a FIFO queue; they receive approximately 10% of the booked automatic cycle income per hour, online and offline, while their original payout and Passport stamp wait for actual landing. New purchases await delivery at a full airport without holding income. Each departure or completed capacity expansion releases the next aircraft if a stand is available. Previously parked aircraft in existing saves are grandfathered; existing balances, flights, construction, and offline catch-up are retained.
 
 Tap the parked aircraft badge or Flights > Landing queue to see queue order, expected payout and holding rate. The scene shows representative parked/circling aircraft rather than every stand. Income report tracks holding separately. Capacity and rate are initial balance choices subject to playtesting. Run `node test-engine.cjs`, `node qa-ui.cjs`, and `node qa-overhead.cjs` for simulation and local harness tests.
+
+## 0.4.2 — Airport Evolution
+
+[Compare the local, regional and hub views](evolution.webp). The three screenshots use simulated test saves. Use Zoom or pinch to inspect your airport, drag the enlarged view and tap Fit to return. Tap a plot to open its Build card and select Preview upgrade to compare the current and next level.
+
+The first expansion opens at runway 4, apron 4 or regional terminal 1. The second opens at runway 7, apron 8 or regional terminal 3. The new grounds, additional runway, service traffic and facility artwork reflect existing levels and do not modify the economy or save format. Up to 34 parked owned aircraft are pictured. The parked counter reports actual occupancy. The second runway is a visual upgrade and does not change dispatch limits.
