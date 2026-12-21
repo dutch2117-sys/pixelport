@@ -100,3 +100,10 @@
 .map-legend{display:flex;justify-content:space-around;flex-wrap:wrap;gap:5px;padding:7px 5px;background:#102733;color:#cee2dc;font-size:10px}
 .map-legend span{display:flex;align-items:center;gap:4px}.map-legend i{display:inline-block;width:8px;height:8px;border-radius:50%}
 @media(orientation:portrait) and (max-width:900px){.world-map svg{height:clamp(150px,52vw,250px)}.flight-tabs button{min-height:42px}.group-actions button{min-height:42px}.dispatch-all{min-height:46px!important}}
+
+/* v0.4.1 owned aircraft operations */
+#sceneBadges #fleetBadge{pointer-events:auto;min-height:0;padding:6px 8px;border-radius:4px;border:1px solid #82b997;background:#173a33e8;color:#ddf1ce;font-size:10px;line-height:1.2;letter-spacing:.2px}
+#sceneBadges #fleetBadge:hover,#sceneBadges #fleetBadge:focus-visible{background:#315761}
+.ops-summary small{display:block;margin-top:3px}.ops-summary .row small{margin-top:2px}.ops-summary .hold-warning{margin:5px 0 0;color:#ffcf90}.hold-warning{color:#ffcf90}
+.income-holding{background:#e7aa6d}.flight-tabs button{flex:1;min-width:0;padding:8px 4px;font-size:11px;line-height:1.2}.dispatch-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(orientation:portrait) and (max-width:900px){#sceneBadges #fleetBadge{white-space:nowrap;font-size:clamp(8px,2.25vw,10px);padding:5px 5px;letter-spacing:0;display:flex;align-items:center}}

@@ -34,7 +34,7 @@ for(let i=0;i<100;i++)s.planes.push({...s.planes[0],id:100+i});assert.equal(pric
 assert(startBuild(s,"run",t+86400000));assert(!startBuild(s,"terminal",t+86400000));
 const end=s.jobs[0].end;advance(s,end);assert.equal(s.build.run,2);assert.equal(s.jobs.length,0);
 for(const a of AIRPORTS){let q=initial(a.code,t);const opts=options(q,q.planes[0],t);assert(opts.length);assert(opts.every(a=>a.miles<=650));}
-let large=initial("PEA",t);large.credits=1e8;for(let i=0;i<60;i++)buy(large,"c172",false,t);advance(large,t+7*86400000);assert(large.flights>10000);assert(large.earned>1000000);
+let large=initial("PEA",t);Object.assign(large.build,{apron:10,regional:4,ground:7});large.credits=1e8;for(let i=0;i<60;i++)buy(large,"c172",false,t);advance(large,t+7*86400000);assert(large.flights>10000);assert(large.earned>1000000);
 
 // Visitor fees accrue only at completed departures, not at arrival or while parked.
 let guests=initial("PEA",t);guests.seed=42;guests.planes[0].due=t+99*86400000;
@@ -162,6 +162,61 @@ const stepA=JSON.parse(JSON.stringify(reserve)),stepB=JSON.parse(JSON.stringify(
 assert.equal(stepA.earned,stepB.earned);assert.equal(stepA.flights,stepB.flights);assert.equal(JSON.stringify(stepA.planes),JSON.stringify(stepB.planes));assert.equal(JSON.stringify(stepA.visits),JSON.stringify(stepB.visits));
 const usa=countryProgress(reserve).find(c=>c.code==="US");assert.equal(usa.total,AIRPORTS.filter(a=>a.country==="US"&&a.code!=="PEA").length);
 reserve.visits.YYZ={count:1,earned:1000,first:t};achieve(reserve,t);assert(reserve.achievements.international_first);
+// v0.4.1: a full apron, two returning aircraft, and a purchased delivery.
+{
+ const h=quiet(initial("PEA",t));h.credits=1e9;setAirportAuto(h,false,t);
+ for(let i=0;i<6;i++)assert(buy(h,"c172",false,t));
+ assert.equal(h.planes.length,7);assert.equal(groundStatus(h).ready,5);
+ assert.equal(groundStatus(h).deliveries,2);
+ // Represent two aircraft already airborne at installation/when the airport fills.
+ const [r1,r2]=h.planes.slice(5);for(const [i,p] of [r1,r2].entries()){clearHolding(p);Object.assign(p,{phase:"flying",started:t,due:t+120000+i*60000,dest:"DSM",pay:105,manual:true})}
+ const c=h.credits;advance(h,t+180000);
+ assert.deepEqual(holdingQueue(h).map(p=>p.id),[r1.id,r2.id]);
+ assert.equal(h.flights,0);assert.equal(h.credits,c);assert.equal(h.visits.DSM,undefined);
+ assert.equal(r1.holdRate,Math.round(.1*100*HOUR_MS/(120000+waiting(h))));
+ assert.equal(r2.holdRate,Math.round(.1*100*HOUR_MS/(180000+waiting(h))));
+ assert.equal(groundStatus(h).holding,2);assert.equal(hourly(h,t),0);
+ const at=t+180000+2*DAY_MS,stepped=JSON.parse(JSON.stringify(h)),once=JSON.parse(JSON.stringify(h));
+ for(let x=t+180000+HOUR_MS;x<=at;x+=HOUR_MS)advance(stepped,x);
+ advance(once,at);assert.equal(stepped.credits,once.credits);assert.equal(holdingEarned(stepped),holdingEarned(once));assert.deepEqual(stepped.ledger,once.ledger);assert.deepEqual(stepped.planes,once.planes);assert(holdingEarned(once)>0);
+ assert.equal(once.credits,c+holdingEarned(once));assert.equal(once.flights,0);
+ const rates=holdingHourly(once);assert.equal(rates,r1.holdRate+r2.holdRate);
+ assert(buy(once,"c172",false,at));const delivery=once.planes.at(-1);assert.equal(delivery.holdReason,"delivery");assert.equal(delivery.holdRate,0);
+ const before=once.credits,first=once.planes[0];assert(manualDispatch(once,first.id,options(once,first,at)[0].code,at));
+ assert.equal(once.planes.find(p=>p.id===r1.id).phase,"ready");assert.equal(once.credits,before+105);assert.equal(once.flights,1);assert.equal(once.visits.DSM.count,1);assert.equal(once.visits.DSM.durationMs,120000);
+ assert.equal(holdingQueue(once)[0].id,r2.id);assert.equal(groundStatus(once).ready,5);
+ const initiallyReady=once.planes.filter(p=>p.phase==="ready").map(p=>p.id);
+ const batch=dispatchBatch(once,at,"all","rate");assert.equal(batch.count,initiallyReady.length);assert.equal(once.flights,2);
+ assert.equal(once.planes.find(p=>p.id===r2.id).phase,"ready");assert.equal(delivery.phase,"ready");assert.equal(holdingQueue(once).length,0);
+ assert.equal(once.visits.DSM.count,2);assert.equal(once.visits.DSM.durationMs,300000);
+ assert.equal(revenueSummary(once,at).find(x=>x.id==="holding").earned,holdingEarned(once));
+ assert.equal(revenueSummary(once,at).find(x=>x.id==="flights").earned,210);
+}
+// Master and group controls; manual dispatch works regardless of toggles.
+{
+ const x=quiet(initial("PEA",t));x.credits=1e9;assert(buy(x,"c172",false,t));
+ const g=createGroup(x,"Manual wing");assignGroup(x,[x.planes[0].id],g.id);
+ x.planes.forEach(p=>p.due=t+1000);setGroupAuto(x,g.id,false,t);
+ advance(x,t+1000);assert.equal(x.planes[0].phase,"ready");assert.equal(x.planes[1].phase,"flying");
+ setAirportAuto(x,false,t+1000);setGroupAuto(x,g.id,true,t+1000);assert.equal(x.planes[0].phase,"ready");
+ setAirportAuto(x,true,t+1000);assert.equal(x.planes[0].phase,"flying");
+ setAirportAuto(x,false,t+1000);advance(x,Math.max(...x.planes.map(p=>p.due))+waiting(x)+1000);assert(x.planes.every(p=>p.phase==="ready"));
+ const now=x.last;assert(manualDispatch(x,x.planes[0].id,options(x,x.planes[0],now)[0].code,now));
+}
+// Upgrade releases a waiting delivery; legacy over-capacity parked aircraft survive migration.
+{
+ const x=quiet(initial("PEA",t));x.credits=1e9;setAirportAuto(x,false,t);for(let i=0;i<5;i++)assert(buy(x,"c172",false,t));
+ assert.equal(groundStatus(x).deliveries,1);assert(startBuild(x,"apron",t));const end=x.jobs[0].end;advance(x,end);
+ assert.equal(ownedCapacity(x.build),8);assert.equal(groundStatus(x).ready,6);assert.equal(groundStatus(x).queued,0);assert.equal(holdingEarned(x),0);
+ delete x.operations;x.build.apron=1;advance(x,end);assert(x.operations.autoDispatch);assert.equal(groundStatus(x).ready,6);assert.equal(x.planes.length,6);
+}
+// Visitor traffic & passive facilities remain independent of auto-dispatch and owned congestion.
+{
+ const x=initial("PEA",t);x.credits=1e9;x.seed=71;x.build.parking=1;for(let i=0;i<8;i++)assert(buy(x,"c172",false,t));
+ const y=JSON.parse(JSON.stringify(x));setAirportAuto(y,false,t);advance(x,t+2*DAY_MS);advance(y,t+2*DAY_MS);
+ assert.deepEqual(x.traffic,y.traffic);assert.deepEqual(x.facilities,y.facilities);assert.equal(y.flights,0);assert.equal(groundStatus(y).deliveries,4);
+}
+console.log("PASS 0.4.1: FIFO landing & delivery queue, reduced exact offline holding income, arrival payout and Passport exactly once, batch snapshot, master/group switches, construction capacity, over-cap legacy migration, independent visitor/business revenue.");
 console.log("PASS 0.4.0: 466 unique real airport records, valid time zones, country progress, group CRUD/assignments, per-group strategy and Operations gate, range-safe batch preview/dispatch, manual bonus/exact-once, legacy migration, in-flight deletion safety, offline equivalence and unique exploration.");
 }
 console.log("PASS 0.3.0: 24 aircraft, legacy save, tier unlocks, regional construction, expanded board, rotating editions, high-level visitor capacity, and new jet income.");

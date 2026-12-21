@@ -284,6 +284,10 @@ function renderOwned(p,t,idx,b,g){
  else return null;
  return {...q,p,m:modelFor(p),guest:false,size:stand.size}
 }
+function renderHolding(p,t,idx,b,g){
+ const angle=(t-p.holdSince)/44000*Math.PI*2+idx*1.47,rx=ART_W*.38,ry=ART_H*.33;
+ return {x:ART_W*.5+Math.cos(angle)*rx,y:ART_H*.49+Math.sin(angle)*ry,angle:Math.atan2(-Math.sin(angle)*rx,-Math.cos(angle)*ry),alt:65,parked:false,p,m:modelFor(p),guest:false,holding:true,size:47};
+}
 function renderVisitor(v,t,b,g){
  const elapsed=t-v.arrival,left=v.due-t,stand=guestStand(b,v.stand);if(elapsed<0||left<0)return null;let q;
  if(elapsed<VISIT_TAXI_MS)q=pointAlong(routeNodes(g,stand,false,b),elapsed/VISIT_TAXI_MS);
@@ -295,7 +299,7 @@ function drawActor(c,item,g,aspect=1){
  const w=Math.min(PLANE_SIZES[item.p.model]||100,(item.size||115)*(item.parked?1:(item.alt>0?1.75:1.30)));
  const alt=item.alt||0;ellipse(c,item.x+6,item.y+7+alt,w*.39,w*.23,alt>2?"#26313a3c":"#25323b70");
  const h=paintPlane(c,item.x,item.y,item.m,w,item.angle||0,item.p.edition,aspect);
- if(item.guest||item.p.edition){ellipse(c,item.x,item.y-h/2-7,5,5,"#233742");ellipse(c,item.x,item.y-h/2-7,3,3,item.guest?"#8be5f3":"#f9d874")}
+ if(item.holding||item.guest||item.p.edition){ellipse(c,item.x,item.y-h/2-7,5,5,"#233742");ellipse(c,item.x,item.y-h/2-7,3,3,item.holding?"#ffad65":item.guest?"#8be5f3":"#f9d874")}
 }
 function dayLighting(t){let h=s?hourLocal(t):14,[rise,set]=s?sunTimes(t):[6.5,18.5],dark=0,warm=0;
  if(h<rise-.55||h>=set+.55)dark=.59;else if(h<rise+.6){dark=clamp((rise+.55-h)*.40,0,.55);warm=.23*(1-Math.min(1,Math.abs(h-rise)))}
@@ -337,9 +341,10 @@ function startAirportArt(){
   if(nextKey!==baseKey){sceneBase(bg,b,climate,light.night,jobs);baseKey=nextKey}
   ctx.clearRect(0,0,ART_W,ART_H);ctx.drawImage(base,0,0);
   const g=runwayGeometry(b),actors=[],fleet=s?s.planes:[];
-  const usedStands=new Set(),standCount=ownedStandCount(b);
-  for(let i=0;i<fleet.length;i++){const p=fleet[i],slot=i%standCount;if(p.phase==="ready"&&!usedStands.has(slot)){usedStands.add(slot);actors.push({...ownedStand(b,i),p,m:modelFor(p),angle:0,parked:true,alt:0})}if(usedStands.size===standCount)break}
+  const standCount=ownedStandCount(b);let slot=0;
+  for(const p of fleet){if(p.phase==="ready"&&slot<standCount)actors.push({...ownedStand(b,slot++),p,m:modelFor(p),angle:0,parked:true,alt:0});if(slot===standCount)break}
   for(let i=0;i<fleet.length&&actors.length<36;i++){const p=fleet[i];if(p.phase==="flying"){const a=renderOwned(p,t,i,b,g);if(a)actors.push(a)}}
+  let circles=0;for(const p of fleet){if(p.phase==="holding"&&p.holdReason==="arrival"){actors.push(renderHolding(p,t,circles++,b,g));if(circles>=4)break}}
   if(s?.traffic)for(const v of s.traffic.active){const a=renderVisitor(v,t,b,g);if(a)actors.push(a)}
   if(!s){const p={model:"c172",edition:false};actors.push({...ownedStand(b,2),p,m:modelFor(p),angle:0,parked:true,alt:0})}
   const a=apronGeometry(b),progress=(ts/28000)%1;drawCar(ctx,a.left+progress*(a.right-a.left-40),a.top+8,"#eac44e",27);

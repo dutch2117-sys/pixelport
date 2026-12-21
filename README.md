@@ -1,5 +1,5 @@
-# Pixelport 0.4.0 — World Exploration & Fleet Groups
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.4.0 living-airport prototype. No build dependencies.
+# Pixelport 0.4.1 — Airport Operations
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.4.1 living-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling
@@ -63,3 +63,12 @@ Opening Flights automatically selects a ready aircraft if one is available. The 
 - Existing browser save key and schema version remain unchanged. Newly added group fields are hydrated on load; original aircraft start ungrouped, and completed badges/visits, existing flight payouts, job timers, balances, owned models and upgrades are retained. Future board selections reflect the expanded catalog, and country/region totals can increase. No aircraft price, flight duration formula, construction formula, or manual bonus change.
 - **Data attribution:** the additional airport records and country names are selected from the public-domain [OurAirports open-data downloads](https://ourairports.com/data/) ([source CSV repository](https://github.com/davidmegginson/ourairports-data)). Coordinates are rounded for gameplay; new multi-zone-country time zones are approximated using the nearest IANA zone exemplar. The schematic world-land outline uses public-domain [Natural Earth 1:110m land](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson). These are not navigational data. The map shows destination points, not actual aircraft positions.
 - Validation: `node test-engine.cjs` checks migration, range across all 466 airports, group preferences and scope, group CRUD and reassignment without altering active flight data, batch preview/dispatch, deterministic offline catch-up and country progress. The local UI harness additionally exercised both group-creation and dispatch flows and map filters; physical iPhone layout testing is pending.
+
+
+## 0.4.1 — Airport Operations
+
+Turn automatic departures on/off in Flights or Settings, and opt out selected groups in Fleet > Groups. Manual and bulk dispatch still earn +5%; turned-off aircraft remain parked until dispatched. Visitors and visitor services stay autonomous.
+
+Five owned stands initially, plus three per additional apron level and four per regional terminal level (maximum 48). Ownership remains unlimited. Returning aircraft that cannot park circle in a FIFO queue; they receive approximately 10% of the booked automatic cycle income per hour, online and offline, while their original payout and Passport stamp wait for actual landing. New purchases await delivery at a full airport without holding income. Each departure or completed capacity expansion releases the next aircraft if a stand is available. Previously parked aircraft in existing saves are grandfathered; existing balances, flights, construction, and offline catch-up are retained.
+
+Tap the parked aircraft badge or Flights > Landing queue to see queue order, expected payout and holding rate. The scene shows representative parked/circling aircraft rather than every stand. Income report tracks holding separately. Capacity and rate are initial balance choices subject to playtesting. Run `node test-engine.cjs`, `node qa-ui.cjs`, and `node qa-overhead.cjs` for simulation and local harness tests.

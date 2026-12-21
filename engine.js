@@ -34,15 +34,64 @@ function groupFor(s,p){return p.groupId&&(s.groups||[]).find(g=>g.id===p.groupId
 function groupScopeMatches(p,scope){return scope==="all"||scope==="ungrouped"&&!p.groupId||p.groupId===scope}
 function createGroup(s,name,strategy="rate"){
  name=String(name||"").trim().slice(0,36);if(!name||!strategyValid(strategy)||s.groups.some(g=>g.name.toLowerCase()===name.toLowerCase()))return null;
- const g={id:"g"+s.nextGroupId++,name,strategy};s.groups.push(g);return g;
+ const g={id:"g"+s.nextGroupId++,name,strategy,autoDispatch:true};s.groups.push(g);return g;
 }
 function renameGroup(s,id,name){const g=s.groups.find(g=>g.id===id);name=String(name||"").trim().slice(0,36);if(!g||!name||s.groups.some(x=>x.id!==id&&x.name.toLowerCase()===name.toLowerCase()))return false;g.name=name;return true}
 function setGroupStrategy(s,id,strategy){const g=s.groups.find(g=>g.id===id);if(!g||!strategyValid(strategy))return false;g.strategy=strategy;return true}
 function assignGroup(s,ids,id){if(id&&!s.groups.some(g=>g.id===id))return 0;const wanted=new Set(ids);let moved=0;for(const p of s.planes){if(wanted.has(p.id)&&(p.groupId||"")!==(id||"")){if(id)p.groupId=id;else delete p.groupId;moved++}}return moved}
 function deleteGroup(s,id){if(!s.groups.some(g=>g.id===id))return false;assignGroup(s,s.planes.filter(p=>p.groupId===id).map(p=>p.id),"");s.groups=s.groups.filter(g=>g.id!==id);return true}
 function effectiveStrategy(s,p){return s.build.ops?(groupFor(s,p)?.strategy||s.strategy):"random"}
+// Owned ground capacity is independent of visitor stands and does not cap ownership.
+const HOLDING_FRACTION=.10;
+function newOperations(){return {version:1,autoDispatch:true,holdingEarned:0,nextQueueId:1}}
+function hasOperations(s){return s.operations?.version===1}
+function ownedCapacity(build){return 5+3*(Math.max(1,Math.min(10,build.apron||1))-1)+4*Math.max(0,Math.min(4,build.regional||0))}
+function autoEnabled(s,p){return !hasOperations(s)||s.operations.autoDispatch!==false&&groupFor(s,p)?.autoDispatch!==false}
+function holdingEarned(s){return s.operations?.holdingEarned||0}
+function holdingHourly(s){return s.planes.reduce((n,p)=>n+(p.phase==="holding"&&p.holdReason==="arrival"?(p.holdRate||0):0),0)}
+function groundStatus(s){const ready=s.planes.filter(p=>p.phase==="ready").length,airborne=s.planes.filter(p=>p.phase==="flying").length,queued=s.planes.filter(p=>p.phase==="holding");return {ready,airborne,queued:queued.length,holding:queued.filter(p=>p.holdReason==="arrival").length,deliveries:queued.filter(p=>p.holdReason==="delivery").length,capacity:ownedCapacity(s.build),rate:holdingHourly(s)}}
+function holdingQueue(s){return s.planes.filter(p=>p.phase==="holding").sort((a,b)=>(a.queueOrder||0)-(b.queueOrder||0)||a.id-b.id)}
+function groundContext(s){return {enabled:hasOperations(s),parked:s.planes.reduce((n,p)=>n+(p.phase==="ready"?1:0),0),capacity:ownedCapacity(s.build),queue:holdingQueue(s),head:0,onPark:null}}
+function setAirportAuto(s,on,t){advance(s,t);s.operations.autoDispatch=!!on;if(on)advance(s,t);return true}
+function setGroupAuto(s,id,on,t){advance(s,t);const g=s.groups.find(g=>g.id===id);if(!g)return false;g.autoDispatch=!!on;if(on)advance(s,t);return true}
+function queueForStand(s,p,t,reason,ctx){
+ p.phase="holding";p.holdReason=reason;p.holdSince=t;p.holdPaidAt=t;p.queueOrder=s.operations.nextQueueId++;
+ // No fictional revenue for a newly purchased aircraft that has not flown a paid route yet.
+ // Completed flights earn 10% of their booked flight's regular automatic cycle rate, frozen at arrival.
+ p.holdRate=reason==="arrival"?Math.max(1,Math.round(HOLDING_FRACTION*(p.pay/(p.manual?1.05:1))*HOUR_MS/(Math.max(120000,t-p.started)+waiting(s)))):0;
+ if(ctx)ctx.queue.push(p);
+}
+function accrueHolding(s,p,to,firstDay){
+ if(p.phase!=="holding"||p.holdReason!=="arrival"||!(p.holdRate>0)||to<=p.holdPaidAt)return;
+ const rate=p.holdRate,firstMs=firstDay*DAY_MS;let cursor=p.holdPaidAt;
+ const accrue=(a,z,track)=>{if(z<=a)return;const dt=z-a,num=(p.holdCarry||0)+(dt%HOUR_MS)*rate,pay=Math.floor(dt/HOUR_MS)*rate+Math.floor(num/HOUR_MS);p.holdCarry=num%HOUR_MS;if(pay){s.operations.holdingEarned+=pay;s.earned+=pay;s.credits+=pay;if(track)recordRevenue(s,"holding",pay,z-1,firstDay)}};
+ if(cursor<firstMs){const end=Math.min(to,firstMs);accrue(cursor,end,false);cursor=end}
+ while(cursor<to){const end=Math.min(to,(Math.floor(cursor/DAY_MS)+1)*DAY_MS);accrue(cursor,end,true);cursor=end}
+ p.holdPaidAt=to;
+}
+function clearHolding(p){delete p.holdReason;delete p.holdSince;delete p.holdPaidAt;delete p.holdRate;delete p.queueOrder}
+function parkReady(s,p,t){p.phase="ready";p.due=t+waiting(s);clearHolding(p)}
+function fillGround(s,t,firstDay,ctx){
+ if(!ctx.enabled)return 0;let count=0;
+ while(ctx.parked<ctx.capacity&&ctx.head<ctx.queue.length){const p=ctx.queue[ctx.head++];if(p.phase!=="holding")continue;
+  if(p.holdReason==="arrival"){accrueHolding(s,p,t,firstDay);land(s,p,t,firstDay)}else parkReady(s,p,t);
+  ctx.parked++;count++;if(ctx.onPark)ctx.onPark(p);
+ }
+ if(ctx.head>128&&ctx.head*2>=ctx.queue.length){ctx.queue.splice(0,ctx.head);ctx.head=0}
+ return count;
+}
+function arriveOwned(s,p,t,firstDay,ctx){
+ if(!ctx.enabled){land(s,p,t,firstDay);return}
+ if(ctx.parked<ctx.capacity&&ctx.head>=ctx.queue.length){land(s,p,t,firstDay);ctx.parked++;if(ctx.onPark)ctx.onPark(p)}
+ else{queueForStand(s,p,t,"arrival",ctx);fillGround(s,t,firstDay,ctx)}
+}
+function takeoff(s,p,a,t,manual,firstDay,ctx){
+ if(!depart(s,p,a,t,manual))return false;
+ if(ctx.enabled){ctx.parked--;fillGround(s,t,firstDay,ctx)}
+ return true;
+}
 function manualStrategy(s,p,override){return strategyValid(override)?override:groupFor(s,p)?.strategy||(s.build.ops&&strategyValid(s.strategy)?s.strategy:"rate")}
-function activeDestinations(s){return new Set(s.planes.filter(p=>p.phase==="flying"&&!p.circuit&&p.dest).map(p=>p.dest))}
+function activeDestinations(s){return new Set(s.planes.filter(p=>(p.phase==="flying"||p.phase==="holding"&&p.holdReason==="arrival")&&!p.circuit&&p.dest).map(p=>p.dest))}
 function chooseRoute(s,p,t,strat,manual=false,reserved=null){
  const choices=options(s,p,t);if(strat==="random"||!strategyValid(strat))return choices[Math.floor(rand(s.seed+":"+p.id+":"+(manual?Math.floor(t/BOARD_MS):t))*choices.length)];
  if(strat==="explore"&&!reserved)reserved=activeDestinations(s);
@@ -67,8 +116,8 @@ function batchPlan(s,t,scope="all",override="group"){
  }return plan;
 }
 function dispatchBatch(s,t,scope="all",override="group"){
- advance(s,t);const plan=batchPlan(s,t,scope,override),byId=new Map(s.planes.map(p=>[p.id,p]));let count=0,pay=0,fresh=0;
- for(const item of plan){const p=byId.get(item.id),a=options(s,p,t).find(a=>a.code===item.code);if(a&&depart(s,p,a,t,true)){count++;pay+=item.pay;if(item.fresh)fresh++}}
+ advance(s,t);const plan=batchPlan(s,t,scope,override),byId=new Map(s.planes.map(p=>[p.id,p])),ctx=groundContext(s),firstDay=pruneLedger(s,t);let count=0,pay=0,fresh=0;
+ for(const item of plan){const p=byId.get(item.id),a=options(s,p,t).find(a=>a.code===item.code);if(a&&takeoff(s,p,a,t,true,firstDay,ctx)){count++;pay+=item.pay;if(item.fresh)fresh++}}
  return {count,pay,fresh};
 }
 const COUNTRIES=Object.entries(AIRPORTS.reduce((m,a)=>{(m[a.country]||(m[a.country]=[])).push(a);return m},{})).sort((a,b)=>(COUNTRY_NAMES[a[0]]||a[0]).localeCompare(COUNTRY_NAMES[b[0]]||b[0]));
@@ -84,6 +133,7 @@ function newFacilities(t){return {version:1,since:t,earned:Object.fromEntries(PA
 function newLedger(t){return {version:1,since:t,days:{}}}
 function ensureEconomy(s,t){
  ensureFleetGroups(s);
+ if(hasOperations(s)){const o=s.operations;o.autoDispatch=o.autoDispatch!==false;if(!Number.isFinite(o.holdingEarned)||o.holdingEarned<0)o.holdingEarned=0;if(!Number.isSafeInteger(o.nextQueueId)||o.nextQueueId<1)o.nextQueueId=1;}
  for(const b of BUILDINGS)if(!Number.isFinite(s.build[b.id]))s.build[b.id]=b.start;
  // No phantom passive revenue for the period before a legacy save is opened.
  if(s.facilities?.version!==1||!s.facilities.earned||!s.facilities.carry||!Number.isFinite(s.facilities.since))s.facilities=newFacilities(Math.max(t,s.last));
@@ -100,7 +150,7 @@ function recordRevenue(s,kind,pay,t,firstDay){
  const day=Math.floor(t/DAY_MS);
  if(day<firstDay)return;
  const r=s.ledger.days[day]||(s.ledger.days[day]={flights:0,visitors:0,facilities:0});
- r[kind]+=pay;
+ r[kind]=(r[kind]||0)+pay;
 }
 function accrueFacilities(s,from,to,firstDay){
  from=Math.max(from,s.facilities.since);
@@ -123,8 +173,8 @@ function accrueFacilities(s,from,to,firstDay){
  }
 }
 function revenueSummary(s,t){
- const visitors=s.traffic?.earned||0,facilities=facilityEarned(s);
- return [{id:"flights",name:"Owned flights",rate:hourly(s,t),earned:Math.max(0,s.earned-visitors-facilities)},{id:"visitors",name:"Visiting aircraft",rate:visitorHourly(s),earned:visitors},{id:"facilities",name:"Airport businesses",rate:facilityHourly(s),earned:facilities}];
+ const visitors=s.traffic?.earned||0,facilities=facilityEarned(s),holding=holdingEarned(s);
+ return [{id:"flights",name:"Owned flights",rate:hourly(s,t),earned:Math.max(0,s.earned-visitors-facilities-holding)},{id:"holding",name:"Holding aircraft",rate:holdingHourly(s),earned:holding},{id:"visitors",name:"Visiting aircraft",rate:visitorHourly(s),earned:visitors},{id:"facilities",name:"Airport businesses",rate:facilityHourly(s),earned:facilities}];
 }
 function buildRequirement(s,b){
  for(const [id,level] of Object.entries(b.requires||{}))if((s.build[id]||0)<level)return buildingBy[id].name+" "+level;
@@ -151,11 +201,11 @@ function sortedDestinations(s,sort,region="all",query=""){
  return rows.sort((a,b)=>cmp(a,b)||a.a.code.localeCompare(b.a.code));
 }
 
-function initial(home,now=Date.now()){return {version:1,home,credits:50,earned:0,flights:0,nextId:2,planes:[{id:1,model:"c172",edition:false,phase:"ready",due:now+WAIT[0]*60000}],build:Object.fromEntries(BUILDINGS.map(b=>[b.id,b.start])),jobs:[],starterDeal:true,strategy:"random",groups:[],nextGroupId:1,visits:{},owned:{c172:true},achievements:{},last:now,created:now,seed:Math.floor(Math.random()*1e9),traffic:newTraffic(now),facilities:newFacilities(now),ledger:newLedger(now)}}
+function initial(home,now=Date.now()){return {version:1,home,credits:50,earned:0,flights:0,nextId:2,planes:[{id:1,model:"c172",edition:false,phase:"ready",due:now+WAIT[0]*60000}],build:Object.fromEntries(BUILDINGS.map(b=>[b.id,b.start])),jobs:[],starterDeal:true,strategy:"random",groups:[],nextGroupId:1,visits:{},owned:{c172:true},achievements:{},last:now,created:now,seed:Math.floor(Math.random()*1e9),traffic:newTraffic(now),facilities:newFacilities(now),ledger:newLedger(now),operations:newOperations()}}
 function waiting(s){return WAIT[Math.max(0,Math.min(6,(s.build.ground||1)-1))]*60000}
 function price(s,m,edition=false){if(!edition&&s.starterDeal&&["c172","pa28"].includes(m.id))return 200;const n=s.planes.filter(p=>p.model===m.id&&p.edition===edition).length;return Math.round(m.price*(edition?1.6:1)*Math.min(2.5,1.08**n)/10)*10}
 function requirement(s,m){if(s.build.run<m.run)return "Runway "+m.run;if(m.museum&&s.build.museum<m.museum)return "Museum "+m.museum;if(m.military&&s.build.military<m.military)return "Military center "+m.military;if(m.cargo&&s.build.cargo<m.cargo)return "Cargo terminal "+m.cargo;for(const [id,level] of Object.entries(m.requires||{}))if((s.build[id]||0)<level)return buildingBy[id].name+" "+level;return ""}
-function buy(s,id,edition,t){let m=modelBy[id];if(!m||requirement(s,m)||edition&&!specialOffers(t).includes(id))return false;let cost=price(s,m,edition);if(s.credits<cost)return false;s.credits-=cost;const deal=!edition&&s.starterDeal&&["c172","pa28"].includes(id);if(deal)s.starterDeal=false;s.planes.push({id:s.nextId++,model:id,edition,phase:"ready",due:t+waiting(s)});s.owned[id+(edition?":heritage":"")]=true;return true}
+function buy(s,id,edition,t){let m=modelBy[id];if(!m||requirement(s,m)||edition&&!specialOffers(t).includes(id))return false;let cost=price(s,m,edition);if(s.credits<cost)return false;s.credits-=cost;const deal=!edition&&s.starterDeal&&["c172","pa28"].includes(id);if(deal)s.starterDeal=false;const p={id:s.nextId++,model:id,edition,phase:"ready",due:t+waiting(s)};if(hasOperations(s)&&s.planes.filter(x=>x.phase==="ready").length>=ownedCapacity(s.build))queueForStand(s,p,t,"delivery",null);s.planes.push(p);s.owned[id+(edition?":heritage":"")]=true;return true}
 function slots(s){return 1+(s.build.tower>=2?1:0)+(s.build.tower>=4?1:0)}
 function buildCost(s,b){const l=s.build[b.id],n=Math.max(0,l-b.start);return Math.round(b.price*b.growth**n/10)*10}
 function buildTime(s,b){return Math.round(b.secs*2.32**Math.max(0,s.build[b.id]-b.start))*1000}
@@ -173,10 +223,10 @@ function autoChoose(s,p,t){return chooseRoute(s,p,t,effectiveStrategy(s,p))}
 function depart(s,p,a,t,manual){if(p.phase!=="ready"||a.miles>modelFor(p).range)return false;const q=quote(s,p,a,manual);p.phase="flying";p.due=t+q.ms;p.started=t;p.dest=a.code;p.pay=q.pay;p.manual=manual;p.circuit=!!a.circuit;p.event=a.event||"";return true}
 function land(s,p,t,firstDay=-Infinity){s.credits+=p.pay;s.earned+=p.pay;s.flights++;recordRevenue(s,"flights",p.pay,t,firstDay);
  if(!p.circuit&&p.dest!==s.home&&airportBy[p.dest]){const v=s.visits[p.dest]||(s.visits[p.dest]={count:0,earned:0,first:t});v.count++;v.earned+=p.pay;v.last=t;
-  const duration=t-p.started;if(Number.isFinite(duration)&&duration>0){v.timedCount=(v.timedCount||0)+1;v.timedEarned=(v.timedEarned||0)+p.pay;v.durationMs=(v.durationMs||0)+duration}
+  const duration=(p.holdReason==="arrival"?p.holdSince:t)-p.started;if(Number.isFinite(duration)&&duration>0){v.timedCount=(v.timedCount||0)+1;v.timedEarned=(v.timedEarned||0)+p.pay;v.durationMs=(v.durationMs||0)+duration}
   (v.models||(v.models={}))[p.model]=true;
  }
- p.phase="ready";p.due=t+waiting(s);delete p.started;delete p.dest;delete p.pay;delete p.manual;delete p.circuit;delete p.event}
+ parkReady(s,p,t);delete p.started;delete p.dest;delete p.pay;delete p.manual;delete p.circuit;delete p.event}
 const ACH=[
 {id:"first",name:"First departure",desc:"Complete 1 flight",test:s=>s.flights>=1},
 {id:"ten",name:"Local explorer",desc:"Visit 10 different airports",test:s=>Object.keys(s.visits).length>=10},
@@ -201,23 +251,33 @@ const ACH=[
 ...["North America","Europe","Asia","South America","Africa","Oceania"].map(r=>({id:"region:"+r,name:r+" explorer",desc:"Visit every included airport in "+r,test:s=>AIRPORTS.filter(a=>a.region===r&&a.code!==s.home).every(a=>s.visits[a.code])}))
 ];
 function achieve(s,t){for(const a of ACH)if(!s.achievements[a.id]&&a.test(s))s.achievements[a.id]=t}
-function advance(s,now){ensureEconomy(s,now);if(now<s.last){if(!hasTraffic(s))s.traffic=newTraffic(s.last);return 0;}const old=s.last,legacy=!hasTraffic(s),firstDay=pruneLedger(s,now);let cursor=old;if(legacy)delete s.traffic;let jobs=s.jobs.filter(j=>j.end<=now).sort((a,b)=>a.end-b.end);const boundaries=[...jobs.map(j=>j.end),now];
- // Process events chronologically in each construction interval with a min heap.
- // The active fleet never has a hard cap. Rebuild heap only once per boundary.
- for(const lim of boundaries){const heap=[];const push=p=>{let i=heap.length;heap.push(p);while(i){let par=(i-1)>>1;if(heap[par].due<=p.due)break;heap[i]=heap[par];i=par;heap[i]=p}};
- const pop=()=>{let top=heap[0],last=heap.pop();if(heap.length){let i=0;heap[0]=last;while(true){let l=i*2+1,r=l+1;if(l>=heap.length)break;let k=r<heap.length&&heap[r].due<heap[l].due?r:l;if(heap[k].due>=heap[i].due)break;[heap[i],heap[k]]=[heap[k],heap[i]];i=k}}return top};
- for(const p of s.planes)if(p.due<=lim)push(p);
- while(heap.length){let p=pop(),t=p.due;if(p.phase==="flying")land(s,p,t,firstDay);else depart(s,p,autoChoose(s,p,t),t,false);if(p.due<=lim)push(p)}
- advanceTraffic(s,lim,firstDay);
- accrueFacilities(s,cursor,lim,firstDay);cursor=lim;
- const finishing=jobs.filter(j=>j.end===lim&&s.jobs.includes(j)),previousInterval=visitorInterval(s.build);
- for(const j of finishing){s.build[j.id]=j.level;s.jobs=s.jobs.filter(x=>x!==j)}
- if(s.traffic&&finishing.length&&visitorInterval(s.build)<previousInterval)s.traffic.nextArrival=Math.min(s.traffic.nextArrival,lim+visitorDelay(s,visitorInterval(s.build),s.traffic.serial));
+function advance(s,now){ensureEconomy(s,now);const migration=!hasOperations(s);if(now<s.last){if(!hasTraffic(s))s.traffic=newTraffic(s.last);if(migration)s.operations=newOperations();return 0;}
+ const old=s.last,legacy=!hasTraffic(s),firstDay=pruneLedger(s,now),ctx=groundContext(s);let cursor=old;if(legacy)delete s.traffic;
+ const jobs=s.jobs.filter(j=>j.end<=now).sort((a,b)=>a.end-b.end),boundaries=[...new Set([...jobs.map(j=>j.end),now])];
+ // Chronological heap: ties by stable plane ID, and a FIFO sequence for arrivals awaiting ground space.
+ // A legacy save completes old offline time under its original rules, then gains the new controls.
+ const eligible=p=>p.phase==="flying"||p.phase==="ready"&&autoEnabled(s,p);
+ for(const lim of boundaries){
+  const heap=[],before=(a,b)=>a.due<b.due||a.due===b.due&&a.id<b.id;
+  const push=p=>{let i=heap.length;heap.push(p);while(i){const par=(i-1)>>1;if(!before(p,heap[par]))break;heap[i]=heap[par];i=par;heap[i]=p}};
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){let i=0;heap[0]=last;while(true){const l=i*2+1,r=l+1;if(l>=heap.length)break;const k=r<heap.length&&before(heap[r],heap[l])?r:l;if(!before(heap[k],heap[i]))break;[heap[i],heap[k]]=[heap[k],heap[i]];i=k}}return top};
+  const schedule=p=>{if(eligible(p)){if(p.phase==="ready"&&p.due<cursor)p.due=cursor;if(p.due<=lim)push(p)}};
+  ctx.onPark=schedule;for(const p of s.planes)schedule(p);
+  while(heap.length){const p=pop(),t=p.due;
+   if(p.phase==="flying"){arriveOwned(s,p,t,firstDay,ctx);if(!ctx.enabled)schedule(p)}
+   else if(p.phase==="ready"&&autoEnabled(s,p)){takeoff(s,p,autoChoose(s,p,t),t,false,firstDay,ctx);schedule(p)}
+  }
+  ctx.onPark=null;advanceTraffic(s,lim,firstDay);accrueFacilities(s,cursor,lim,firstDay);cursor=lim;
+  const finishing=jobs.filter(j=>j.end===lim&&s.jobs.includes(j)),previousInterval=visitorInterval(s.build);
+  for(const j of finishing){s.build[j.id]=j.level;s.jobs=s.jobs.filter(x=>x!==j)}
+  if(s.traffic&&finishing.length&&visitorInterval(s.build)<previousInterval)s.traffic.nextArrival=Math.min(s.traffic.nextArrival,lim+visitorDelay(s,visitorInterval(s.build),s.traffic.serial));
+  if(ctx.enabled){ctx.capacity=ownedCapacity(s.build);fillGround(s,lim,firstDay,ctx)}
  }
- s.last=now;if(legacy)s.traffic=newTraffic(now);achieve(s,now);return now-old;
+ if(ctx.enabled)for(const p of s.planes)if(p.phase==="holding")accrueHolding(s,p,now,firstDay);
+ s.last=now;if(legacy)s.traffic=newTraffic(now);if(migration)s.operations=newOperations();achieve(s,now);return now-old;
 }
-function manualDispatch(s,planeId,code,now){advance(s,now);const p=s.planes.find(p=>p.id===planeId);if(!p||p.phase!=="ready")return false;const a=options(s,p,now).find(a=>a.code===code);if(!a)return false;return depart(s,p,a,now,true)}
-function hourly(s,t=Date.now()){const groups=new Map();for(const p of s.planes){const strat=effectiveStrategy(s,p),k=p.model+":"+!!p.edition+":"+strat;let g=groups.get(k);if(g)g.count++;else groups.set(k,{p,count:1})}
+function manualDispatch(s,planeId,code,now){advance(s,now);const p=s.planes.find(p=>p.id===planeId);if(!p||p.phase!=="ready")return false;const a=options(s,p,now).find(a=>a.code===code);if(!a)return false;return takeoff(s,p,a,now,true,pruneLedger(s,now),groundContext(s))}
+function hourly(s,t=Date.now()){const groups=new Map();for(const p of s.planes){if(p.phase==="holding"||!autoEnabled(s,p))continue;const strat=effectiveStrategy(s,p),k=p.model+":"+!!p.edition+":"+strat;let g=groups.get(k);if(g)g.count++;else groups.set(k,{p,count:1})}
  let total=0;for(const {p,count} of groups.values()){const opts=effectiveStrategy(s,p)!=="random"?[autoChoose(s,p,t)]:options(s,p,t);let pay=0,ms=0;for(const a of opts){const q=quote(s,p,a);pay+=q.pay;ms+=q.ms+waiting(s)}total+=count*pay/ms*3600000}return total}
 function save(s){try{localStorage.setItem(SAVE_KEY,JSON.stringify(s));return true}catch(e){return false}}
 function load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s?.version===1&&airportBy[s.home]&&Array.isArray(s.planes)&&s.planes.every(p=>modelBy[p.model]))return s}catch(e){}return null}
