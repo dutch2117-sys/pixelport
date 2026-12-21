@@ -124,6 +124,46 @@ for(const m of MODELS.filter(m=>m.tier))assert(buy(full,m.id,false,t));
 assert.equal(full.planes.length,13);assert(full.owned.a220);assert(specialOffers(t).includes(specialFor(t)));const regionalSpecial=specialOffers(t)[1];assert(modelBy[regionalSpecial].tier);assert(buy(full,regionalSpecial,true,t));assert(full.owned[regionalSpecial+":heritage"]);
 const f=full.planes.find(p=>p.model==="a220"),destOpts=options(full,f,t);assert(destOpts.length>0);assert(destOpts.every(a=>a.miles<=modelBy.a220.range));assert(manualDispatch(full,f.id,destOpts[0].code,t));let flightPay=f.pay,finishRegional=f.due;advance(full,finishRegional);assert.equal(f.phase,"ready");assert(full.earned>=flightPay);assert(full.achievements.regional_all);
 full.traffic.nextArrival=full.last+20000;let oldJetIncome=full.facilities.earned.jetmaint;advance(full,full.last+2*DAY_MS);assert(hasTraffic(full));assert(full.facilities.earned.jetmaint>oldJetIncome);assert(full.traffic.completed>0);assert(full.traffic.active.every(v=>v.stand<12));assert(full.visits[destOpts[0].code]?.count>=1);
+
+// 0.4.0: expanded catalog and durable fleet group/dispatch preferences.
+{
+assert.equal(AIRPORTS.length,466);assert.equal(new Set(AIRPORTS.map(a=>a.code)).size,AIRPORTS.length);
+assert.equal(COUNTRIES.length,104);assert(airportBy.AMW&&airportBy.IOW&&airportBy.BRL);
+assert(AIRPORTS.every(a=>Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&Math.abs(a.lat)<=90&&Math.abs(a.lon)<=180&&COUNTRY_NAMES[a.country]));
+for(const a of AIRPORTS)assert.doesNotThrow(()=>new Intl.DateTimeFormat("en-US",{timeZone:a.tz}).format(t),a.code);
+assert(WORLD_LAND_PATH.startsWith("M"));assert(WORLD_LAND_PATH.length>30000);
+let split=quiet(initial("PEA",t));split.credits=1e9;split.seed=7;Object.assign(split.build,{run:8,regional:4,apron:8,terminal:5,jetmaint:2,ops:1});
+assert(buy(split,"c172",false,t));assert(buy(split,"c172",false,t));assert(buy(split,"kingair",false,t));assert(buy(split,"a220",false,t));
+let oldCredits=split.credits;
+const ga=createGroup(split,"Local earnings","rate"),gb=createGroup(split,"Regional explorers","explore");
+assert(ga&&gb);assert.equal(createGroup(split,"local earnings"),null);
+assert.equal(assignGroup(split,[1,2],ga.id),2);assert.equal(assignGroup(split,[3,4,5],gb.id),3);
+assert.equal(groupFor(split,split.planes[0]).id,ga.id);assert.equal(groupFor(split,split.planes[4]).strategy,"explore");
+assert.equal(effectiveStrategy(split,split.planes[0]),"rate");assert.equal(effectiveStrategy(split,split.planes[4]),"explore");
+const plan=batchPlan(split,t,"all","group");assert.equal(plan.length,5);
+assert.equal(plan.filter(x=>x.strategy==="rate").length,2);assert.equal(plan.filter(x=>x.strategy==="explore").length,3);
+assert.equal(new Set(plan.filter(x=>x.fresh).map(x=>x.code)).size,plan.filter(x=>x.fresh).length);
+for(const item of plan){const p=split.planes.find(p=>p.id===item.id),q=options(split,p,t).find(a=>a.code===item.code);assert(q);assert.equal(item.pay,quote(split,p,q,true).pay)}
+const oneGroup=batchPlan(split,t,gb.id,"income");assert.equal(oneGroup.length,3);assert(oneGroup.every(x=>x.pay===Math.max(...options(split,split.planes.find(p=>p.id===x.id),t).map(a=>quote(split,split.planes.find(p=>p.id===x.id),a,true).pay))));
+const expected=batchPlan(split,t,gb.id,"group"),batchResult=dispatchBatch(split,t,gb.id,"group");assert.equal(batchResult.count,3);assert.equal(batchResult.pay,expected.reduce((n,p)=>n+p.pay,0));assert.equal(split.credits,oldCredits);assert.equal(split.planes.filter(p=>p.phase==="flying").length,3);assert.equal(dispatchBatch(split,t,gb.id,"group").count,0);
+for(const item of expected){const p=split.planes.find(p=>p.id===item.id);assert(p.manual);assert.equal(p.pay,item.pay);assert.equal(p.dest,item.code)}
+const running=split.planes[4],storedFlight=JSON.stringify([running.due,running.started,running.pay,running.dest,running.manual]);
+assert(renameGroup(split,gb.id,"Discovery wing"));assert(setGroupStrategy(split,gb.id,"long"));assert(deleteGroup(split,gb.id));assert(!running.groupId);assert.equal(JSON.stringify([running.due,running.started,running.pay,running.dest,running.manual]),storedFlight);
+const unchanged=JSON.parse(JSON.stringify(split));advance(unchanged,t+60*60*1000);assert.equal(unchanged.groups.length,1);assert.equal(unchanged.groups[0].name,"Local earnings");
+assert.equal(unchanged.planes[0].groupId,ga.id);assert(unchanged.flights>0);
+let legacyGroups=quiet(initial("PEA",t));delete legacyGroups.groups;delete legacyGroups.nextGroupId;legacyGroups.visits.DSM={count:2,earned:200,first:t};legacyGroups.credits=12345;advance(legacyGroups,t);
+assert.deepEqual(legacyGroups.groups,[]);assert.equal(legacyGroups.nextGroupId,1);assert.equal(legacyGroups.credits,12345);assert.equal(legacyGroups.visits.DSM.earned,200);
+const gm=createGroup(legacyGroups,"Pilot project","income");assignGroup(legacyGroups,[1],gm.id);
+assert.equal(effectiveStrategy(legacyGroups,legacyGroups.planes[0]),"random");assert.equal(manualStrategy(legacyGroups,legacyGroups.planes[0],"group"),"income");legacyGroups.build.ops=1;assert.equal(effectiveStrategy(legacyGroups,legacyGroups.planes[0]),"income");
+let reserve=quiet(initial("PEA",t));reserve.seed=42;reserve.credits=100000000;reserve.build.ops=1;const ex=createGroup(reserve,"Discover","explore");for(let i=0;i<4;i++)assert(buy(reserve,"c172",false,t));
+assignGroup(reserve,reserve.planes.map(p=>p.id),ex.id);
+const possible=options(reserve,reserve.planes[0],t).length;const exploration=batchPlan(reserve,t);assert.equal(new Set(exploration.map(x=>x.code)).size,Math.min(possible,5));
+const stepA=JSON.parse(JSON.stringify(reserve)),stepB=JSON.parse(JSON.stringify(reserve));advance(stepA,t+2*DAY_MS);for(let n=1;n<=48;n++)advance(stepB,t+n*HOUR_MS);
+assert.equal(stepA.earned,stepB.earned);assert.equal(stepA.flights,stepB.flights);assert.equal(JSON.stringify(stepA.planes),JSON.stringify(stepB.planes));assert.equal(JSON.stringify(stepA.visits),JSON.stringify(stepB.visits));
+const usa=countryProgress(reserve).find(c=>c.code==="US");assert.equal(usa.total,AIRPORTS.filter(a=>a.country==="US"&&a.code!=="PEA").length);
+reserve.visits.YYZ={count:1,earned:1000,first:t};achieve(reserve,t);assert(reserve.achievements.international_first);
+console.log("PASS 0.4.0: 466 unique real airport records, valid time zones, country progress, group CRUD/assignments, per-group strategy and Operations gate, range-safe batch preview/dispatch, manual bonus/exact-once, legacy migration, in-flight deletion safety, offline equivalence and unique exploration.");
+}
 console.log("PASS 0.3.0: 24 aircraft, legacy save, tier unlocks, regional construction, expanded board, rotating editions, high-level visitor capacity, and new jet income.");
 console.log("PASS 0.2.2: exact facility accrual, upgrade boundaries, prerequisites, legacy save, offline equivalence, seven-day ledger, route rankings, Passport metrics.");
 console.log("PASS visiting traffic: legacy migration, exact-once fees, persistent visits, visitor capacity, construction, deterministic offline catch-up and 180 idle days. Large airport six-month visitor count="+big.traffic.completed);

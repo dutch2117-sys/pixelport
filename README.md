@@ -1,9 +1,9 @@
-# Pixelport 0.3.1 — Regional Expansion
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.3.1 living-airport prototype. No build dependencies.
+# Pixelport 0.4.0 — World Exploration & Fleet Groups
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.4.0 living-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling
-* `data.js`: 156 rounded geographic airport records, twenty-four real aircraft models, upgrade definitions and simulated events
+* `data.js`: 466 rounded geographic airport records, twenty-four real aircraft models, upgrade definitions and simulated events
 * `engine.js`: deterministic timestamp-based flight and construction simulation
 * `traffic.js`: autonomous visitor arrivals, turnaround, departure fees, offline catch-up and traffic statistics
 * `app.js`: UI, Open-Meteo weather, local timezone lighting and local saves
@@ -53,3 +53,13 @@ Use Settings → Full Screen on browsers that support it. On iPhone, open the ga
 
 ## 0.3.1 — Ready-first Flights
 Opening Flights automatically selects a ready aircraft if one is available. The aircraft picker groups ready aircraft above in-flight aircraft, preserving their fleet order within each group. Selecting an aircraft explicitly (including from My Fleet) continues to show its own flight details. No economy, flight timing or save changes.
+
+## 0.3.2 + 0.4.0 — World Exploration & Fleet Groups
+
+- **Fleet → Groups:** Create, rename or delete named groups free of charge. Assign aircraft individually, or move all aircraft matching an aircraft type and membership filter. Aircraft keep their timers and already-booked revenue when reassigned or ungrouped.
+- **Flights → Departure center:** Scope to all aircraft, ungrouped aircraft or a chosen group. Preview estimated total income, departure count, last-return estimate and new destination count; dispatch all ready aircraft in scope with the existing +5% bonus. Group route preferences can be overridden for a batch. The first 30 planned flights are shown in the preview; all valid ready aircraft in scope are dispatched.
+- **Group strategy:** Rate, payout, exploration, events, short/long flights, wait-adjusted hourly rate, and random. Strategy preferences govern group automation after the Operations center is constructed. Exploration prioritizes destinations that are new and not already reserved by a flight. Ungrouped aircraft retain the airport-wide automatic preference. Before unlocking Operations, auto dispatch remains random.
+- **Passport:** 466 real airport records (original 156 preserved, plus 310 additions); 104 countries/territories; local interactive map with region, country, visited, reachable and active-flight filters, airport detail picker and country completion. Eight additional achievement targets, route status and region filters, four simulated event types, range hints.
+- Existing browser save key and schema version remain unchanged. Newly added group fields are hydrated on load; original aircraft start ungrouped, and completed badges/visits, existing flight payouts, job timers, balances, owned models and upgrades are retained. Future board selections reflect the expanded catalog, and country/region totals can increase. No aircraft price, flight duration formula, construction formula, or manual bonus change.
+- **Data attribution:** the additional airport records and country names are selected from the public-domain [OurAirports open-data downloads](https://ourairports.com/data/) ([source CSV repository](https://github.com/davidmegginson/ourairports-data)). Coordinates are rounded for gameplay; new multi-zone-country time zones are approximated using the nearest IANA zone exemplar. The schematic world-land outline uses public-domain [Natural Earth 1:110m land](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson). These are not navigational data. The map shows destination points, not actual aircraft positions.
+- Validation: `node test-engine.cjs` checks migration, range across all 466 airports, group preferences and scope, group CRUD and reassignment without altering active flight data, batch preview/dispatch, deterministic offline catch-up and country progress. The local UI harness additionally exercised both group-creation and dispatch flows and map filters; physical iPhone layout testing is pending.
