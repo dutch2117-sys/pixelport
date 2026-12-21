@@ -2,7 +2,7 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas'),fs=require("fs"),vm=re
 (async()=>{let world=createCanvas(1536,720);world.events={};world.addEventListener=(e,fn)=>{world.events[e]=fn;if(e==="click")world.listener=fn};world.getBoundingClientRect=()=>({left:0,top:0,width:1536,height:720});let callbacks=[],clock=Date.UTC(2026,11,19,18);
 const FakeDate=class extends Date{constructor(...args){super(...(args.length?args:[clock]))}static now(){return clock}};
 const assets=Object.fromEntries(await Promise.all(['landscape','facilities','aircraft','regional'].map(async id=>[id,await loadImage(id==='regional'?'assets/regional-aircraft.webp':'assets/overhead-'+id+'.webp')])));
-const code=['data.js','engine.js','traffic.js','art-assets.js','evolution.js','airport-art.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+const code=['data.js','aviation.js','engine.js','traffic.js','art-assets.js','evolution.js','airport-art.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 Object.assign(ART,assets,{revision:1});
 let s=initial("PEA",Date.now()),weather={code:0,temp:5,sunrise:null,sunset:null},dark=false;s.seed=42;
 function weatherName(code){return {type:code===73?"snow":code===61?"rain":code===3?"cloud":"clear"}}
@@ -40,6 +40,16 @@ ev.pointermove({pointerId:2,clientX:900,clientY:300});assert(camera.zoom>1.9&&ca
 ev.pointerup({pointerId:2});ev.pointermove({pointerId:1,clientX:3000,clientY:2400});assert.equal(camera.x,0);assert.equal(camera.y,0);
 for(const i of [0,1,12,23]){const a=expansionStand(i);for(const out of [true,false]){const path=remotePath(s.build,a,out);assert(path.some(x=>x[1]===929));assert(Number.isFinite(pointAlong(path,.5).x))}}
 console.log("PASS 0.4.2 campus expansion, gesture limits, transformed plot tap and parallel runway routing");
+const art=world.getContext("2d");fill(art,0,0,1536,720,"#0e2734");
+const seen=new Set();
+AVIATION.forEach((m,i)=>{
+ const x=192+(i%4)*384,y=74+Math.floor(i/4)*180;
+ rectangle(art,x-183,y-68,366,168,12,"#1f4250","#40606f",2);
+ paintPlane(art,x,y,m,132);
+ art.fillStyle="#f5edce";art.textAlign="center";art.font="bold 19px monospace";art.fillText(m.name,x,y+84,346);
+ const d=art.getImageData(x-70,y-65,140,130).data;seen.add(hash(d.join(",")));
+});
+assert.equal(seen.size,16);shot("fleet50.png");
 console.log("PASS overhead renderer: starting, visitor approach/stand/departure, upgraded airport, snowy night, plot click, aircraft thumbnail");
 `;
 vm.runInNewContext(code,{assert,assets,world,console,Math,Date:FakeDate,Map,Set,Intl,document:{getElementById:id=>id==="world"?world:null,createElement:()=>createCanvas(1,1)},requestAnimationFrame:f=>callbacks.push(f),cb:callbacks,setTime:t=>clock=t,shot:f=>fs.writeFileSync(f,world.toBuffer('image/png')),saveThumb:c=>fs.writeFileSync('thumb.png',c.toBuffer('image/png'))});

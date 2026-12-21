@@ -232,6 +232,15 @@ function sceneBase(c,b,cl,night,jobs){
  if(apronJob)label(c,"APRON CONSTRUCTION · "+apronJob.level,768,a.top+7,"build");
 }
 function modelVariant(m,edition){
+ if(m.aviation){
+  const key="aviation:"+m.id+":"+m.color+":"+edition;
+  if(!spriteVariants.has(key)){
+   const sprite=document.createElement("canvas");sprite.width=144;sprite.height=120;
+   const pen=sprite.getContext("2d");pen.translate(72,60);aviationPaint(pen,m,144,120,edition);
+   spriteVariants.set(key,{img:sprite,rect:[0,0,144,120]});
+  }
+  return spriteVariants.get(key);
+ }
  const r=(m.tier?REGIONAL_SPRITES:AIRCRAFT_SPRITES)[m.id],atlas=m.tier?ART.regional:ART.aircraft;if(!r||!atlas)return null;
  const changed=edition||m.color!==modelBy[m.id]?.color;if(!changed)return {img:atlas,rect:r};
  const key=m.id+":"+m.color+":"+edition;if(spriteVariants.has(key))return spriteVariants.get(key);
@@ -298,7 +307,7 @@ function renderVisitor(v,t,b,g){
  return {...q,p:v,m:visitorModel(v),guest:true,size:stand.size}
 }
 function drawActor(c,item,g,aspect=1){
- const w=Math.min(PLANE_SIZES[item.p.model]||100,(item.size||115)*(item.parked?1:(item.alt>0?1.75:1.30)));
+ const w=Math.min(PLANE_SIZES[item.p.model]||(item.m.aviation?85+item.m.run*10:100),(item.size||115)*(item.parked?1:(item.alt>0?1.75:1.30)));
  const alt=item.alt||0;ellipse(c,item.x+6,item.y+7+alt,w*.39,w*.23,alt>2?"#26313a3c":"#25323b70");
  const h=paintPlane(c,item.x,item.y,item.m,w,item.angle||0,item.p.edition,aspect);
  if(item.holding||item.guest||item.p.edition){ellipse(c,item.x,item.y-h/2-7,5,5,"#233742");ellipse(c,item.x,item.y-h/2-7,3,3,item.holding?"#ffad65":item.guest?"#8be5f3":"#f9d874")}

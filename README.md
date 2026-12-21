@@ -1,5 +1,5 @@
-# Pixelport 0.4.2 — Airport Evolution
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.4.2 living-airport prototype. No build dependencies.
+# Pixelport 0.5.0 — Aviation Collection
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.5.0 living-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling
@@ -78,3 +78,11 @@ Tap the parked aircraft badge or Flights > Landing queue to see queue order, exp
 [Compare the local, regional and hub views](evolution.webp). The three screenshots use simulated test saves. Use Zoom or pinch to inspect your airport, drag the enlarged view and tap Fit to return. Tap a plot to open its Build card and select Preview upgrade to compare the current and next level.
 
 The first expansion opens at runway 4, apron 4 or regional terminal 1. The second opens at runway 7, apron 8 or regional terminal 3. The new grounds, additional runway, service traffic and facility artwork reflect existing levels and do not modify the economy or save format. Up to 34 parked owned aircraft are pictured. The parked counter reports actual occupancy. The second runway is a visual upgrade and does not change dispatch limits.
+
+## 0.5.0 — Aviation Collection
+
+[View the 16 new aircraft](fleet50.png). Fleet → Market → Show new models lists all 16 with their unlock requirements. The catalog now has 40 models. The third rotating heritage offer changes every 72 hours. The Collection screen tracks four new families and supports model, origin and assignment search. Built museums link to historical aircraft.
+
+Matching destinations earn a 25% assignment premium already included in the quote. Select Reachable assignments on the Flight Board or use Assignments first for a group. That strategy falls back to the best AC/min when no assignment is reachable. Automatic group strategy requires Operations level 1. The normal manual and heritage bonuses still apply. Completion credit arrives on landing. Military assignments are noncombat. All speeds, prices, ranges and unlocks are game values. Existing saves remain local under the same key.
+
+The new aviation.js script follows data.js and precedes engine.js. It defines the aircraft data, mission rules and original canvas artwork. Run node test-engine.cjs, node qa-ui.cjs and node qa-overhead.cjs to test the release. The graphics harness regenerates fleet50.png.

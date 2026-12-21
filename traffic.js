@@ -18,7 +18,7 @@ function visitorDelay(s,interval,n){return Math.round(interval*(.75+.5*rand("tra
 const visitorOrigins=new Map();
 function visitorOrigin(s,m,n){const key=s.home+":"+m.id;if(!visitorOrigins.has(key))visitorOrigins.set(key,nearby(s.home).filter(a=>a.miles<=m.range).slice(0,12));const list=visitorOrigins.get(key);return list.length?list[Math.floor(rand("traffic:origin:"+s.seed+":"+n)*list.length)].code:s.home}
 function selectVisitor(s,policy,n){let roll=rand("traffic:model:"+s.seed+":"+n)*policy.total;for(const e of policy.entries){roll-=e.weight;if(roll<0)return e}return policy.entries[policy.entries.length-1]}
-function visitorKind(m){return m.cat==="Historical"?"Heritage visitor":m.cat==="Military"?"Training / transfer":m.cat==="Cargo"?"Cargo operator":m.cat==="Regional"?(m.tier==="jet"?"Regional airline jet":"Regional airline turboprop"):m.run>=3?"Regional charter":"Private / local charter"}
+function visitorKind(m){return m.cat==="Specialty"?"Specialty charter":m.cat==="Historical"?"Heritage visitor":m.cat==="Military"?"Training / transfer":m.cat==="Cargo"?"Cargo operator":m.cat==="Regional"?(m.tier==="jet"?"Regional airline jet":"Regional airline turboprop"):m.run>=3?"Regional charter":"Private / local charter"}
 function visitorModel(v){const m=modelBy[v.model];return {...m,color:VISITOR_COLORS[v.color%VISITOR_COLORS.length]||VISITOR_COLORS[0]}}
 function visitorPhase(v,t){if(t<v.arrival+VISIT_TAXI_MS)return "Arriving";if(t>=v.due-VISIT_TAXI_MS)return "Departing";return "At stand"}
 // A missing traffic record represents a legacy save. Old elapsed time is still

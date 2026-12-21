@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const code=['data.js','engine.js','traffic.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+const code=['data.js','aviation.js','engine.js','traffic.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 const assert=globalThis.A;
 const t=Date.UTC(2026,11,18,18,0);
 let s=initial("PEA",t),p=s.planes[0];
@@ -105,10 +105,10 @@ let ledgerTest=initial("PEA",t);ledgerTest.build.parking=1;ledgerTest.seed=42;ad
 
 // 0.3.0 progression: existing legacy state, new models, original edition rotation,
 // extended board, airport prerequisites, 12 visitor stands and future offline earnings.
-assert.equal(MODELS.length,24);assert.equal(MODELS.filter(m=>m.tier==="turboprop").length,6);assert.equal(MODELS.filter(m=>m.tier==="jet").length,6);
+assert.equal(MODELS.length,40);assert.equal(MODELS.filter(m=>m.tier==="turboprop").length,6);assert.equal(MODELS.filter(m=>m.tier==="jet").length,6);
 let established=initial("PEA",t);established.seed=22;established.credits=100000000;established.earned=500000;
 Object.assign(established.build,{run:6,terminal:5,apron:6,hangar:5,tower:4,ground:5,museum:2,military:2,cargo:2,ops:1,parking:2});
-established.planes=MODELS.filter(m=>!m.tier).map((m,i)=>({id:i+1,model:m.id,edition:false,phase:"ready",due:t+WAIT[0]*60000}));established.nextId=13;established.owned=Object.fromEntries(established.planes.map(p=>[p.model,true]));
+established.planes=MODELS.filter(m=>!m.tier&&!m.aviation).map((m,i)=>({id:i+1,model:m.id,edition:false,phase:"ready",due:t+WAIT[0]*60000}));established.nextId=13;established.owned=Object.fromEntries(established.planes.map(p=>[p.model,true]));
 established.visits.DSM={count:4,earned:3200,first:t-DAY_MS};established.traffic.nextArrival=t+20000;
 delete established.build.regional;delete established.build.jetmaint;delete established.facilities.earned.jetmaint;delete established.facilities.carry.jetmaint;
 const oldCredits=established.credits,oldEarned=established.earned,oldTraffic=JSON.stringify(established.traffic),oldVisits=JSON.stringify(established.visits);
@@ -119,7 +119,7 @@ assert(!startBuild(established,"jetmaint",t));assert(startBuild(established,"reg
 assert(startBuild(established,"regional",regionalEnd));advance(established,established.jobs.find(j=>j.id==="regional").end);assert.equal(established.build.regional,2);assert.equal(requirement(established,modelBy.erj145),"");assert(requirement(established,modelBy.crj200));assert(startBuild(established,"jetmaint",established.last));advance(established,established.jobs.find(j=>j.id==="jetmaint").end);assert.equal(established.build.jetmaint,1);assert.equal(requirement(established,modelBy.crj200),"");
 assert(established.achievements.regional_first);
 let full=quiet(initial("PEA",t));full.credits=1e10;Object.assign(full.build,{run:8,apron:10,regional:4,jetmaint:2,terminal:10,hangar:8,ground:7,tower:5,museum:2,military:2,cargo:3});
-assert.equal(visitorCapacity(full.build),12);for(const m of MODELS)assert.equal(requirement(full,m),"",m.id);
+assert.equal(visitorCapacity(full.build),12);for(const m of MODELS.filter(m=>!m.aviation))assert.equal(requirement(full,m),"",m.id);
 for(const m of MODELS.filter(m=>m.tier))assert(buy(full,m.id,false,t));
 assert.equal(full.planes.length,13);assert(full.owned.a220);assert(specialOffers(t).includes(specialFor(t)));const regionalSpecial=specialOffers(t)[1];assert(modelBy[regionalSpecial].tier);assert(buy(full,regionalSpecial,true,t));assert(full.owned[regionalSpecial+":heritage"]);
 const f=full.planes.find(p=>p.model==="a220"),destOpts=options(full,f,t);assert(destOpts.length>0);assert(destOpts.every(a=>a.miles<=modelBy.a220.range));assert(manualDispatch(full,f.id,destOpts[0].code,t));let flightPay=f.pay,finishRegional=f.due;advance(full,finishRegional);assert.equal(f.phase,"ready");assert(full.earned>=flightPay);assert(full.achievements.regional_all);
@@ -215,6 +215,33 @@ reserve.visits.YYZ={count:1,earned:1000,first:t};achieve(reserve,t);assert(reser
  const x=initial("PEA",t);x.credits=1e9;x.seed=71;x.build.parking=1;for(let i=0;i<8;i++)assert(buy(x,"c172",false,t));
  const y=JSON.parse(JSON.stringify(x));setAirportAuto(y,false,t);advance(x,t+2*DAY_MS);advance(y,t+2*DAY_MS);
  assert.deepEqual(x.traffic,y.traffic);assert.deepEqual(x.facilities,y.facilities);assert.equal(y.flights,0);assert.equal(groundStatus(y).deliveries,4);
+}
+{
+ const v=initial("PEA",t);v.credits=1e11;v.seed=12;
+ assert.equal(new Set(MODELS.map(m=>m.id)).size,40);
+ for(const m of AVIATION)assert(!buy(v,m.id,false,t));
+ for(const b of BUILDINGS)v.build[b.id]=b.max;
+ setAirportAuto(v,false,t);
+ for(const m of AVIATION){
+  assert(buy(v,m.id,false,t));const p=v.planes.at(-1),a=chooseRoute(v,p,t,"missions",true);
+  assert(a.miles<=m.range);
+  assert.equal(assignment(m,a),options(v,p,t).some(r=>assignment(m,r)));
+  const {pay}=quote(v,p,a,true);
+  assert(manualDispatch(v,p.id,a.code,t));assert.equal(p.pay,pay);
+ }
+ const expected=v.planes.filter(p=>p.assignment).length;assert(expected>0);
+ const end=Math.max(...v.planes.map(p=>p.due)),copy=JSON.parse(JSON.stringify(v));
+ advance(v,end);for(let tt=t+600000;tt<end;tt+=600000)advance(copy,tt);advance(copy,end);
+ assert.equal(v.assignments,expected);assert.equal(v.earned,copy.earned);assert.deepEqual(v.visits,copy.visits);
+ assert.equal(v.flights,16);assert(v.achievements.aviation_all);assert(v.achievements.missions_1);
+ assert.equal(collectionCount(v),16);for(const c of AIR_BRANCHES)assert.equal(collectionCount(v,c),4);
+ assert.equal(new Set(AVIATION.map((m,i)=>specialOffers(t+i*SPECIAL_MS)[2])).size,16);
+ const z=initial("PEA",t);for(const b of BUILDINGS)z.build[b.id]=b.max;z.credits=1e11;
+ const id=specialOffers(t)[2];assert(buy(z,id,true,t));assert(z.owned[id]&&z.owned[id+":heritage"]);
+ const p=z.planes[1],m=modelFor(p),a=nearby(z.home).find(o=>assignment(m,o)),other=nearby(z.home).find(o=>!assignment(m,o));
+ const normal=quote(z,p,{...other,miles:250}).pay,extra=quote(z,p,{...a,miles:250}).pay;
+ assert(Math.abs(extra-1.25*normal)<2);
+ console.log("PASS 0.5: 16 unlocks, missions, quotes, saved/offline landings, four collections, rotating liveries");
 }
 console.log("PASS 0.4.1: FIFO landing & delivery queue, reduced exact offline holding income, arrival payout and Passport exactly once, batch snapshot, master/group switches, construction capacity, over-cap legacy migration, independent visitor/business revenue.");
 console.log("PASS 0.4.0: 466 unique real airport records, valid time zones, country progress, group CRUD/assignments, per-group strategy and Operations gate, range-safe batch preview/dispatch, manual bonus/exact-once, legacy migration, in-flight deletion safety, offline equivalence and unique exploration.");
