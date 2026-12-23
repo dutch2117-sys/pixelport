@@ -185,6 +185,10 @@ The current source is authoritative for exact values and mechanics. The playable
 | PT-15 | The airport itself should visibly grow as it expands, with distinct-looking facilities as their levels increase; current progression is mostly visible through the Build screen rather than the airport scene. | First implementation in 0.4.2, iPhone playtest pending |
 | PT-16 | Give large aircraft preferred parking positions that lead to regular use of the longer runway. Visual only. | Recorded 2026-12-23, pending implementation |
 
+### 0.6 planning status — December 23, 2026
+
+The player reports that 0.5.6 supports different strategies better and the revised costs feel good. Preserve that balance as the starting point. The player wants to plan 0.6 together in detail before starting development. No 0.6 mechanics, prices or artwork are approved yet. PT-16 remains a visual-only request.
+
 ### PT-16 — Large-aircraft stands and long-runway traffic
 
 - User wants larger planes to park at specific tarmac locations so the longer runway sees more regular use. Visual adjustment only.
