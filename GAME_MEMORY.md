@@ -187,7 +187,18 @@ The current source is authoritative for exact values and mechanics. The playable
 
 ### 0.6 planning status — December 23, 2026
 
-The player reports that 0.5.6 supports different strategies better and the revised costs feel good. Preserve that balance as the starting point. The player wants to plan 0.6 together in detail before starting development. No 0.6 mechanics, prices or artwork are approved yet. PT-16 remains a visual-only request.
+The player reports that 0.5.6 supports different strategies better and the revised costs feel good. Preserve that balance as the starting point. The player wants to plan 0.6 together in detail before starting development. Planning only. PT-16 remains a visual-only request. No implementation authorized.
+
+**Round 1 approved — progression and infrastructure (D, A, A, A, B, C)**
+
+1. International status requires facilities, reputation and a financial requirement.
+2. Reputation is permanent and unlocks progression.
+3. Land expands automatically at facility milestones. No parcel purchases.
+4. Facilities have predetermined locations.
+5. Upgrades increase the construction slot limit from three to five.
+6. Multiple specialization paths can qualify for international status. No requirement to develop every branch.
+
+Exact thresholds, financial mechanism, pricing and subsequent rounds remain open.
 
 ### PT-16 — Large-aircraft stands and long-runway traffic
 
