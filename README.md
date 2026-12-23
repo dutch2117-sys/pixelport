@@ -1,5 +1,5 @@
-# Pixelport 0.5.6 — Airport Economy
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.5.6 living-airport prototype. No build dependencies.
+# Pixelport 0.6.0 — Flight Board
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.6.0 living-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling
@@ -97,3 +97,9 @@ Income Report → Playtest statistics shows actual revenue shares since migratio
 The Airport Authority, gift shop, lounge and freight warehouse are upgrades inside airport facilities. Runway development and service contracts raise visitor rates. The new shops, parking, fuel and café earn from completed movements. Passenger figures are simulated. Upper-level pricing has been revised. The 65/25/10 benchmark assumes a fully built Pella airport, one of each standard aircraft and the efficiency strategy. There are no forced income shares.
 
 Run node balance.cjs for the level comparison or node balance.cjs --long for fixed-fleet 7/30/90/180-day simulations. These test income mix and do not model purchase pacing. The simulation, UI and canvas tests are node test-engine.cjs, node qa-ui.cjs and node qa-overhead.cjs.
+
+## 0.6.0 — Flight Board
+
+Flights opens full screen in either orientation. Ready lists the longest-idle aircraft first. Pick a sort, expand a route to change the destination, then tap Fly for the 5% individual bonus. Dispatch All sends the displayed choices at standard pay and skips rows with no matches. Group dispatch in Operations also uses standard pay. Airborne lists returns in order. Holding retains the existing queue. Contracts is a preview for 0.6.4.
+
+The sort preference is stored locally. Existing save slots and in-flight payouts remain intact. Older idle times are estimated from the scheduled departure and current turnaround until the next landing.

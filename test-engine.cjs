@@ -143,10 +143,10 @@ assert.equal(effectiveStrategy(split,split.planes[0]),"rate");assert.equal(effec
 const plan=batchPlan(split,t,"all","group");assert.equal(plan.length,5);
 assert.equal(plan.filter(x=>x.strategy==="rate").length,2);assert.equal(plan.filter(x=>x.strategy==="explore").length,3);
 assert.equal(new Set(plan.filter(x=>x.fresh).map(x=>x.code)).size,plan.filter(x=>x.fresh).length);
-for(const item of plan){const p=split.planes.find(p=>p.id===item.id),q=options(split,p,t).find(a=>a.code===item.code);assert(q);assert.equal(item.pay,quote(split,p,q,true).pay)}
-const oneGroup=batchPlan(split,t,gb.id,"income");assert.equal(oneGroup.length,3);assert(oneGroup.every(x=>x.pay===Math.max(...options(split,split.planes.find(p=>p.id===x.id),t).map(a=>quote(split,split.planes.find(p=>p.id===x.id),a,true).pay))));
+for(const item of plan){const p=split.planes.find(p=>p.id===item.id),q=options(split,p,t).find(a=>a.code===item.code);assert(q);assert.equal(item.pay,quote(split,p,q,false).pay)}
+const oneGroup=batchPlan(split,t,gb.id,"income");assert.equal(oneGroup.length,3);assert(oneGroup.every(x=>x.pay===Math.max(...options(split,split.planes.find(p=>p.id===x.id),t).map(a=>quote(split,split.planes.find(p=>p.id===x.id),a,false).pay))));
 const expected=batchPlan(split,t,gb.id,"group"),batchResult=dispatchBatch(split,t,gb.id,"group");assert.equal(batchResult.count,3);assert.equal(batchResult.pay,expected.reduce((n,p)=>n+p.pay,0));assert.equal(split.credits,oldCredits);assert.equal(split.planes.filter(p=>p.phase==="flying").length,3);assert.equal(dispatchBatch(split,t,gb.id,"group").count,0);
-for(const item of expected){const p=split.planes.find(p=>p.id===item.id);assert(p.manual);assert.equal(p.pay,item.pay);assert.equal(p.dest,item.code)}
+for(const item of expected){const p=split.planes.find(p=>p.id===item.id);assert(!p.manual);assert.equal(p.pay,item.pay);assert.equal(p.dest,item.code)}
 const running=split.planes[4],storedFlight=JSON.stringify([running.due,running.started,running.pay,running.dest,running.manual]);
 assert(renameGroup(split,gb.id,"Discovery wing"));assert(setGroupStrategy(split,gb.id,"long"));assert(deleteGroup(split,gb.id));assert(!running.groupId);assert.equal(JSON.stringify([running.due,running.started,running.pay,running.dest,running.manual]),storedFlight);
 const unchanged=JSON.parse(JSON.stringify(split));advance(unchanged,t+60*60*1000);assert.equal(unchanged.groups.length,1);assert.equal(unchanged.groups[0].name,"Local earnings");

@@ -70,7 +70,7 @@ function accrueHolding(s,p,to,firstDay){
  p.holdPaidAt=to;
 }
 function clearHolding(p){delete p.holdReason;delete p.holdSince;delete p.holdPaidAt;delete p.holdRate;delete p.queueOrder}
-function parkReady(s,p,t){p.phase="ready";p.due=t+waiting(s);clearHolding(p)}
+function parkReady(s,p,t){p.phase="ready";p.readySince=t;p.due=t+waiting(s);clearHolding(p)}
 function fillGround(s,t,firstDay,ctx){
  if(!ctx.enabled)return 0;let count=0;
  while(ctx.parked<ctx.capacity&&ctx.head<ctx.queue.length){const p=ctx.queue[ctx.head++];if(p.phase!=="holding")continue;
@@ -111,14 +111,18 @@ function chooseRoute(s,p,t,strat,manual=false,reserved=null){
 }
 function batchPlan(s,t,scope="all",override="group"){
  const reserved=activeDestinations(s),plan=[];
- for(const p of s.planes){if(p.phase!=="ready"||!groupScopeMatches(p,scope))continue;const strat=manualStrategy(s,p,override),a=chooseRoute(s,p,t,strat,true,reserved),q=quote(s,p,a,true);
+ for(const p of s.planes){if(p.phase!=="ready"||!groupScopeMatches(p,scope))continue;const strat=manualStrategy(s,p,override),a=chooseRoute(s,p,t,strat,true,reserved),q=quote(s,p,a,false);
   const fresh=!a.circuit&&a.code!==s.home&&!s.visits[a.code]&&!reserved.has(a.code);if(!a.circuit)reserved.add(a.code);
   plan.push({id:p.id,code:a.code,city:a.city,circuit:!!a.circuit,pay:q.pay,ms:q.ms,mission:assignment(modelFor(p),a)?modelFor(p).mission:"",strategy:strat,fresh})
  }return plan;
 }
 function dispatchBatch(s,t,scope="all",override="group"){
- advance(s,t);const plan=batchPlan(s,t,scope,override),byId=new Map(s.planes.map(p=>[p.id,p])),ctx=groundContext(s),firstDay=pruneLedger(s,t);let count=0,pay=0,fresh=0;
- for(const item of plan){const p=byId.get(item.id),a=options(s,p,t).find(a=>a.code===item.code);if(a&&takeoff(s,p,a,t,true,firstDay,ctx)){count++;pay+=item.pay;if(item.fresh)fresh++}}
+ advance(s,t);return sendPlan(s,t,batchPlan(s,t,scope,override));
+}
+// Caller has advanced the simulation. Only dispatch the original ready snapshot.
+function sendPlan(s,t,plan){
+ const byId=new Map(s.planes.map(p=>[p.id,p])),ctx=groundContext(s),firstDay=pruneLedger(s,t);let count=0,pay=0,fresh=0;
+ for(const item of plan){const p=byId.get(item.id),a=options(s,p,t).find(a=>a.code===item.code);if(a&&takeoff(s,p,a,t,false,firstDay,ctx)){count++;pay+=p.pay;if(item.fresh)fresh++}}
  return {count,pay,fresh};
 }
 const COUNTRIES=Object.entries(AIRPORTS.reduce((m,a)=>{(m[a.country]||(m[a.country]=[])).push(a);return m},{})).sort((a,b)=>(COUNTRY_NAMES[a[0]]||a[0]).localeCompare(COUNTRY_NAMES[b[0]]||b[0]));
@@ -203,11 +207,11 @@ function sortedDestinations(s,sort,region="all",query=""){
  return rows.sort((a,b)=>cmp(a,b)||a.a.code.localeCompare(b.a.code));
 }
 
-function initial(home,now=Date.now()){const state={version:1,home,credits:50,earned:0,flights:0,nextId:2,planes:[{id:1,model:"c172",edition:false,phase:"ready",due:now+WAIT[0]*60000}],build:Object.fromEntries(BUILDINGS.map(b=>[b.id,b.start])),jobs:[],starterDeal:true,strategy:"random",groups:[],nextGroupId:1,visits:{},owned:{c172:true},achievements:{},last:now,created:now,seed:Math.floor(Math.random()*1e9),traffic:newTraffic(now),facilities:newFacilities(now),ledger:newLedger(now),operations:newOperations()};state.study=newStudy(state,now);return state}
+function initial(home,now=Date.now()){const state={version:1,home,credits:50,earned:0,flights:0,nextId:2,planes:[{id:1,model:"c172",edition:false,phase:"ready",readySince:now,due:now+WAIT[0]*60000}],build:Object.fromEntries(BUILDINGS.map(b=>[b.id,b.start])),jobs:[],starterDeal:true,strategy:"random",groups:[],nextGroupId:1,visits:{},owned:{c172:true},achievements:{},last:now,created:now,seed:Math.floor(Math.random()*1e9),traffic:newTraffic(now),facilities:newFacilities(now),ledger:newLedger(now),operations:newOperations()};state.study=newStudy(state,now);return state}
 function waiting(s){return WAIT[Math.max(0,Math.min(6,(s.build.ground||1)-1))]*60000}
 function price(s,m,edition=false){if(!edition&&s.starterDeal&&["c172","pa28"].includes(m.id))return 200;const n=s.planes.filter(p=>p.model===m.id&&p.edition===edition).length;return Math.round(m.price*(edition?1.6:1)*Math.min(2.5,1.08**n)/10)*10}
 function requirement(s,m){if(s.build.run<m.run)return "Runway "+m.run;if(m.museum&&s.build.museum<m.museum)return "Museum "+m.museum;if(m.military&&s.build.military<m.military)return "Military center "+m.military;if(m.cargo&&s.build.cargo<m.cargo)return "Cargo terminal "+m.cargo;for(const [id,level] of Object.entries(m.requires||{}))if((s.build[id]||0)<level)return buildingBy[id].name+" "+level;return ""}
-function buy(s,id,edition,t){let m=modelBy[id];if(!m||requirement(s,m)||edition&&!specialOffers(t).includes(id))return false;let cost=price(s,m,edition);if(s.credits<cost)return false;s.credits-=cost;if(s.study){s.study.aircraft+=cost;s.study.purchases++;markStudy(s,"First purchase",t)}const deal=!edition&&s.starterDeal&&["c172","pa28"].includes(id);if(deal)s.starterDeal=false;const p={id:s.nextId++,model:id,edition,phase:"ready",due:t+waiting(s)};if(hasOperations(s)&&s.planes.filter(x=>x.phase==="ready").length>=ownedCapacity(s.build))queueForStand(s,p,t,"delivery",null);s.planes.push(p);s.owned[id+(edition?":heritage":"")]=true;if(m.aviation)s.owned[id]=true;return true}
+function buy(s,id,edition,t){let m=modelBy[id];if(!m||requirement(s,m)||edition&&!specialOffers(t).includes(id))return false;let cost=price(s,m,edition);if(s.credits<cost)return false;s.credits-=cost;if(s.study){s.study.aircraft+=cost;s.study.purchases++;markStudy(s,"First purchase",t)}const deal=!edition&&s.starterDeal&&["c172","pa28"].includes(id);if(deal)s.starterDeal=false;const p={id:s.nextId++,model:id,edition,phase:"ready",readySince:t,due:t+waiting(s)};if(hasOperations(s)&&s.planes.filter(x=>x.phase==="ready").length>=ownedCapacity(s.build))queueForStand(s,p,t,"delivery",null);s.planes.push(p);s.owned[id+(edition?":heritage":"")]=true;if(m.aviation)s.owned[id]=true;return true}
 function slots(s){return 1+(s.build.tower>=2?1:0)+(s.build.tower>=4?1:0)}
 function buildCost(s,b){const l=s.build[b.id],n=Math.max(0,l-b.start);if(b.id==="authority")return [18000,165000,950000,3800000,14500000,39000000,96000000][l];
  if(b.id==="run")return [0,4500,33000,260000,1300000,6200000,28000000,105000000][l];

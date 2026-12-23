@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
-let s=load(),tab="airport",fleetTab="owned",marketFilter="all",ownedFilter="all",collectionFilter="all",passportTab="regions",boardSort="distance",passportSort="earned",passportRegion="all",passportSearch="",buildView="all",selection=null,homePick="PEA",lastRender=0,lastSave=0,toastTimer,weather={code:null,temp:null,checked:0,sunrise:null,sunset:null},saveOK=true;
+let s=load(),tab="airport",fleetTab="owned",marketFilter="all",ownedFilter="all",collectionFilter="all",passportTab="regions",boardSort="rate",passportSort="earned",passportRegion="all",passportSearch="",buildView="all",selection=null,homePick="PEA",lastRender=0,lastSave=0,toastTimer,weather={code:null,temp:null,checked:0,sunrise:null,sunset:null},saveOK=true;
 let flightView="individual",batchScope="all",batchStrategy="group",boardFilter="all",boardRegion="all",groupEdit="",groupType="all",groupMemberFilter="all",groupPage=0,ownedGroup="all",mapRegion="all",mapStatus="all",mapCountry="all",mapAirport="",passportCountry="all";
 const now=()=>Date.now();
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),3300)}
@@ -52,13 +52,17 @@ async function fetchWeather(){if(!s)return;const a=airportBy[s.home],home=s.home
 function hourLocal(t){if(!s)return 14;const a=airportBy[s.home];const parts=new Intl.DateTimeFormat("en-US",{timeZone:a.tz,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(t);return +parts.find(p=>p.type==="hour").value+ +parts.find(p=>p.type==="minute").value/60}
 function sunTimes(t){let rise=6.5,set=18.5;if(weather.sunrise&&weather.sunset){const d=new Date(t).toLocaleDateString("en-CA",{timeZone:airportBy[s.home].tz});let rh=weather.sunrise.slice(11,16).split(":").map(Number),sh=weather.sunset.slice(11,16).split(":").map(Number);if(rh.length===2&&sh.length===2){rise=rh[0]+rh[1]/60;set=sh[0]+sh[1]/60}}return [rise,set]}
 function isDark(t){let h=hourLocal(t),[r,se]=sunTimes(t);return h<r||h>=se}
-const panelTitles={stats:["FINANCES","Playtest statistics"],board:["DEPARTURES","Flight Board"],fleet:["AIRCRAFT","Fleet"],build:["DEVELOPMENT","Construction"],passport:["EXPLORE","Flight Passport"],collection:["DISCOVER","Aircraft Collection"],traffic:["AIRPORT SERVICES","Visiting Aircraft"],income:["FINANCES","Income Report"],settings:["PIXELPORT 0.5.6","Settings"]};
-function setTab(t,planeId=null){if(!s&&t!=="airport")return;
+const panelTitles={stats:["FINANCES","Playtest statistics"],board:["DEPARTURES","Flight Board"],fleet:["AIRCRAFT","Fleet"],build:["DEVELOPMENT","Construction"],passport:["EXPLORE","Flight Passport"],collection:["DISCOVER","Aircraft Collection"],traffic:["AIRPORT SERVICES","Visiting Aircraft"],income:["FINANCES","Income Report"],settings:["PIXELPORT 0.6.0","Settings"]};
+function setTab(t,planeId=null,view="individual"){if(!s&&t!=="airport")return;
  // Opening Flights prioritizes departures; an explicit Fleet aircraft link still takes precedence.
- if(t==="board"){if(planeId!==null)flightView="individual";selection=planeId??s.planes.find(p=>p.phase==="ready")?.id??selection;}
- tab=t;$("game").classList.toggle("panelopen",tab!=="airport");$("panel").hidden=tab==="airport";document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(t==="airport"&&s)renderPortraitDashboard(now(),revenueSummary(s,now()));if(t!=="airport"){const d=panelTitles[t];$("panelEyebrow").textContent=d[0];$("panelTitle").textContent=d[1];renderPanel();}}
+ $("panel").classList.toggle("fullBoard",t==="board");
+ if(t==="board"){flightView=view;
+  if(tab!=="board"){picks.clear();expandedPlane=null;showFilters=false;boardRegion=boardFilter="all"}
+  if(planeId!==null){const p=s.planes.find(x=>x.id===planeId);flightView=p?.phase==="flying"?"airborne":p?.phase==="holding"?"queue":"individual";}
+ selection=planeId??s.planes.find(p=>p.phase==="ready")?.id??selection;}
+ tab=t;$("game").classList.toggle("panelopen",tab!=="airport");$("panel").hidden=tab==="airport";document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(t==="airport"&&s)renderPortraitDashboard(now(),revenueSummary(s,now()));if(t!=="airport"){const d=panelTitles[t];$("panelEyebrow").textContent=d[0];$("panelTitle").textContent=d[1];renderPanel();if(t==="board"&&planeId!==null)$("plane-"+planeId)?.scrollIntoView?.({block:"center"});}}
 $("nav").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab)});
-$("closePanel").onclick=()=>setTab("airport");$("settings").onclick=()=>setTab("settings");$("visitorBadge").onclick=()=>setTab("traffic");$("fleetBadge").onclick=()=>{if(s){flightView="queue";setTab("board")}};$("rate").onclick=()=>setTab("income");
+$("closePanel").onclick=()=>setTab("airport");$("settings").onclick=()=>setTab("settings");$("visitorBadge").onclick=()=>setTab("traffic");$("fleetBadge").onclick=()=>{if(s){setTab("board",null,"queue")}};$("rate").onclick=()=>setTab("income");
 function modelIcon(m,edition=false){return '<img class="planeIcon" alt="" src="'+spriteURL(m,edition)+'">'}
 const spriteCache=new Map();
 function spriteURL(m,edition){const key=m.id+":"+m.color+":"+edition;if(spriteCache.has(key))return spriteCache.get(key);const c=document.createElement("canvas");c.width=100;c.height=60;const g=c.getContext("2d");drawPlane(g,50,30,m,0,1.8,edition);const url=c.toDataURL();spriteCache.set(key,url);return url}
@@ -76,32 +80,91 @@ function phaseLabel(p){return p.phase==="ready"?"Ready":p.phase==="flying"?"Flyi
 function phaseTimer(p,t){return p.phase==="ready"&&!autoEnabled(s,p)?"Manual only":p.phase==="holding"?timeText(t-p.holdSince):timeText(p.due-t)}
 function phaseDetail(p){if(p.phase==="flying"&&p.assignment)return modelFor(p).mission+" · "+(p.dest||"");return p.phase==="ready"?(autoEnabled(s,p)?"Auto departure":"Manual departure only"):p.phase==="flying"?"Returns from "+(airportBy[p.dest]?.city||"local circuit"):p.holdReason==="delivery"?"Waiting for a stand":"Circling · "+money(p.holdRate||0)+"/hr"}
 function opsSummary(){const g=groundStatus(s),on=s.operations?.autoDispatch!==false;return '<div class="card ops-summary"><div class="row"><div><b>Auto dispatch</b><br><small>'+(on?"Enabled, unless disabled by group":"Manual departures only")+'</small></div><button data-auto-toggle aria-pressed="'+on+'" class="'+(on?"primary":"secondary")+'">'+(on?"On":"Off")+'</button></div><small>'+g.ready+'/'+g.capacity+' parked · '+g.airborne+' flying · '+g.holding+' circling'+(g.deliveries?' · '+g.deliveries+' deliveries':'')+'</small>'+(g.ready>=g.capacity?'<p class="sub hold-warning">Owned stands full. Returning aircraft circle until a stand opens.</p>':'')+'</div>'}
-function flightTabs(){return '<div class="tabs flight-tabs">'+[["individual","Individual flights"],["batch","Departure center"],["queue","Landing queue"]].map(([id,n])=>'<button data-flight-view="'+id+'" class="'+(flightView===id?"on":"")+'">'+n+'</button>').join("")+'</div>'+opsSummary()}
 function queueHtml(t){const g=groundStatus(s),queue=holdingQueue(s);let h='<div class="card"><div class="row"><div><b>Landing queue</b><br><small>'+g.ready+'/'+g.capacity+' owned stands occupied</small></div><span class="value">'+money(g.rate)+'/hr</span></div><p class="sub">Aircraft circle at 10% of normal estimated flight income. Each departure opens a stand for the next aircraft in line. Trip income and passport stamps are credited upon landing. Visitors use separate stands.</p><button data-upgrade-apron>Expand owned stands</button></div>';
  if(!queue.length)return h+'<p class="sub">No aircraft waiting for a stand.</p>';
  for(let i=0;i<queue.length;i++){const p=queue[i],arrival=p.holdReason==="arrival";h+='<div class="card"><div class="row"><span class="tag hold-warning">#'+(i+1)+'</span>'+modelIcon(modelFor(p),p.edition)+'<div class="fill"><b>'+esc(modelFor(p).name)+' #'+p.id+'</b><br><small>'+phaseDetail(p)+' · '+timeText(t-p.holdSince)+'</small></div></div><small>'+(arrival?'Pending arrival: '+money(p.pay)+' · '+esc(airportBy[p.dest]?.city||"Local circuit"):'Purchased aircraft awaiting delivery · no holding income')+'</small></div>'}return h;}
 function batchHtml(t){
  if(!groupOptions(true).some(([id])=>id===batchScope))batchScope="all";
  const scoped=s.planes.filter(p=>groupScopeMatches(p,batchScope)),plan=batchPlan(s,t,batchScope,batchStrategy),total=plan.reduce((n,p)=>n+p.pay,0),fresh=plan.filter(x=>x.fresh).length,latest=Math.max(0,...plan.map(p=>p.ms));
- let h='<div class="card dispatch-summary"><div class="row"><div><b>Departure center</b><br><small>'+scoped.length+' assigned to '+esc(scopeName(batchScope))+'</small></div><span class="tag">'+plan.length+' ready</span></div><div class="statgrid dispatch-stats"><div><strong>'+plan.length+'</strong><small>Ready to depart</small></div><div><strong>'+scoped.filter(p=>p.phase==="flying").length+'</strong><small>In flight</small></div><div><strong>'+scoped.filter(p=>p.phase==="holding").length+'</strong><small>In queue</small></div></div>'+selector("batchScope","Dispatch aircraft",groupOptions(true),batchScope)+selector("batchStrategy","Route strategy",[["group","Use fleet group preferences"],...STRATEGIES],batchStrategy)+'<div class="dispatch-total"><small>Estimated arrival earnings · +5% manual bonus</small><strong>'+money(total)+'</strong><small>'+fresh+' new destinations planned'+(latest?' · last return '+timeText(latest):'')+'</small></div><button class="primary dispatch-all" data-bulk-dispatch '+(!plan.length?"disabled":"")+'>Dispatch '+plan.length+' ready aircraft</button><button class="dispatch-all secondary" data-manage-groups>Manage fleet groups</button></div>';
+ let h='<div class="card dispatch-summary"><div class="row"><div><b>Departure center</b><br><small>'+scoped.length+' assigned to '+esc(scopeName(batchScope))+'</small></div><span class="tag">'+plan.length+' ready</span></div><div class="statgrid dispatch-stats"><div><strong>'+plan.length+'</strong><small>Ready to depart</small></div><div><strong>'+scoped.filter(p=>p.phase==="flying").length+'</strong><small>In flight</small></div><div><strong>'+scoped.filter(p=>p.phase==="holding").length+'</strong><small>In queue</small></div></div>'+selector("batchScope","Dispatch aircraft",groupOptions(true),batchScope)+selector("batchStrategy","Route strategy",[["group","Use fleet group preferences"],...STRATEGIES],batchStrategy)+'<div class="dispatch-total"><small>Estimated arrival earnings · standard pay</small><strong>'+money(total)+'</strong><small>'+fresh+' new destinations planned'+(latest?' · last return '+timeText(latest):'')+'</small></div><button class="primary dispatch-all" data-bulk-dispatch '+(!plan.length?"disabled":"")+'>Dispatch '+plan.length+' ready aircraft</button><button class="dispatch-all secondary" data-manage-groups>Manage fleet groups</button></div>';
  if(!plan.length)h+='<div class="sub">No aircraft in this selection are ready. Aircraft in the landing queue become ready when a stand opens.</div>';
  else{h+='<div class="listTitle">Planned flights</div>';const byId=new Map(s.planes.map(p=>[p.id,p]));for(const q of plan.slice(0,30)){const p=byId.get(q.id),m=modelFor(p);h+='<div class="card batch-row"><div class="row"><div class="fill"><b>'+esc(m.name)+' #'+p.id+'</b><br><small>'+esc(groupFor(s,p)?.name||"Ungrouped")+' · '+esc(q.circuit?"Local circuit":q.city+" ("+q.code+")")+'</small></div><div class="route-money"><span class="value">'+money(q.pay)+'</span><br><small>'+timeText(q.ms)+'</small></div></div>'+(q.mission?'<span class="tag event">'+esc(q.mission)+' +25%</span> ':"")+(q.fresh?'<span class="tag route-new">New destination</span>':'')+'</div>'}if(plan.length>30)h+='<p class="sub">+'+(plan.length-30)+' more aircraft included in this dispatch.</p>'}
  h+='<div class="sub">Select a group or dispatch all ready aircraft. Routes use the current Flight Board and aircraft range. Preferences apply to automatic flights after Operations center level 1.</div>';
  return h;
 }
-function boardHtml(t){if(flightView==="batch")return flightTabs()+batchHtml(t);if(flightView==="queue")return flightTabs()+queueHtml(t);const ready=s.planes.filter(p=>p.phase==="ready");let p=s.planes.find(x=>x.id===selection);if(!p)p=ready[0]||s.planes[0];selection=p.id;const m=modelFor(p),rows=sortedRoutes(routeRows(s,p,t),boardSort),countdown=BOARD_MS-(t%BOARD_MS);
- let h=flightTabs()+'<div class="row"><span class="sub">Refresh in <b data-countdown>'+timeText(countdown)+'</b></span><span class="tag">'+ready.length+' ready</span></div><select id="planeSelect" class="chooser" aria-label="Select aircraft">'+[["Ready to depart",ready],["In flight",s.planes.filter(x=>x.phase==="flying")],["Holding / awaiting delivery",holdingQueue(s)]].filter(([,planes])=>planes.length).map(([label,planes])=>'<optgroup label="'+label+'">'+planes.map(x=>'<option value="'+x.id+'" '+(x.id===selection?"selected":"")+'>'+esc(modelFor(x).name)+(x.edition?" ★":"")+' #'+x.id+' · '+phaseLabel(x)+(groupFor(s,x)?" · "+esc(groupFor(s,x).name):"")+'</option>').join("")+'</optgroup>').join("")+'</select>';
- h+='<div class="card"><div class="row">'+modelIcon(m,p.edition)+'<div class="fill"><b>'+m.name+'</b><br><small>'+fmt(m.range)+' mi game range · '+phaseDetail(p)+'</small></div><div class="value">'+phaseTimer(p,t)+'</div></div></div>';
- if(p.phase==="holding")return h+queueHtml(t);
- h+=selector("boardSort","Sort opportunities",[["distance","Distance (nearest)"],["rate","Best AC/min"],["pay","Highest payout"],["short","Shortest round trip"],["fresh","New destinations"],["event","Special events"]],boardSort);
- h+='<div class="control-pair">'+selector("boardFilter","Show routes",[["all","All opportunities"],["reachable","Within range"],["new","Undiscovered"],["events","Special events"],["missions","Reachable assignments (+25%)"]],boardFilter)+selector("boardRegion","Destination region",[["all","All regions"],...new Set(AIRPORTS.map(a=>a.region))].map(x=>Array.isArray(x)?x:[x,x]),boardRegion)+'</div>';
- h+='<div class="sub">Estimates include the manual +5% bonus. AC/min uses round-trip time, excluding automatic dispatch wait.</div>';
- if(s.build.ops){const g=groupFor(s,p);if(g)h+='<div class="card slim"><b>'+esc(g.name)+'</b><br><small>Automatic strategy: '+esc(strategyName(g.strategy))+'</small><br><button data-manage-groups data-group-id="'+g.id+'">Edit group</button></div>';else h+=selector("strategy","Ungrouped automatic dispatch",STRATEGIES,s.strategy)}
- const shown=rows.filter(r=>(boardRegion==="all"||r.a.region===boardRegion)&&(boardFilter==="all"||boardFilter==="reachable"&&r.reach||boardFilter==="new"&&r.fresh||boardFilter==="events"&&r.a.boost>1||boardFilter==="missions"&&r.reach&&assignment(m,r.a)));
- if(boardFilter==="missions"&&!m.aviation)h+='<p class="sub">Select one of the 16 Aviation Collection models to fly assignments.</p>';else if(!shown.length)h+='<p class="sub">No opportunities match these filters. Try another filter or wait for the next Flight Board refresh.</p>';
- for(const r of shown){const {a,q,reach,fresh,bestRate,bestPay,rate}=r;const tags=(reach&&assignment(m,a)?'<span class="tag event">Assignment +25%</span> ':"")+(bestRate?'<span class="tag rate-best">Best rate</span> ':'')+(bestPay?'<span class="tag pay-best">Top payout</span> ':'')+(fresh?'<span class="tag route-new">New airport</span> ':'')+(a.event&&!a.circuit?'<span class="tag event">'+esc(a.event)+(a.boost>1?" +"+Math.round((a.boost-1)*100)+"%":"")+'</span>':'');
- h+='<div class="card route-card '+(reach?(bestRate?"best-route":bestPay?"top-pay":fresh?"new-route":""):"locked")+'"><div class="row route-main"><div class="airportCode">'+a.code+'</div><div class="fill"><b>'+esc(a.circuit?"Local sightseeing circuit":a.city)+'</b><br><small>'+fmt(a.miles)+' mi · '+timeText(q.ms)+' round trip</small><br><small>'+missionLabel(m,a)+'</small><br><small>'+esc(COUNTRY_NAMES[a.country]||a.country)+'</small>'+(!reach?'<br><small class="range-note">Requires '+fmt(a.miles)+' mi range'+(s.planes.some(p=>modelFor(p).range>=a.miles)?' · another owned aircraft can reach':' · future aircraft needed')+'</small>':'')+'</div><div class="route-money"><span class="value">'+money(q.pay)+'</span><br><strong class="'+(bestRate?"rate-text":"")+'">'+rateText(rate)+' AC/min</strong></div></div><div class="row route-bottom"><div class="fill route-tags">'+tags+(!fresh&&!a.circuit?'<span class="tiny">Visited</span>':'')+'</div><button data-dispatch="'+a.code+'" '+(!reach||p.phase!=="ready"?"disabled":"")+'>'+(reach?(p.phase==="ready"?"Dispatch":"In flight"):"Out of range")+'</button></div></div>'}
+// Keep a snapshot of exactly the opportunities shown, even if a stand opens mid-dispatch.
+const picks=new Map();
+let expandedPlane=null,showFilters=false,visiblePlan=[],boardPeriod=-1;
+const sorts=[["rate","Highest AC/hr"],["fresh","New destinations"],["pay","Highest payout"],["short","Shortest trip"],["long","Longest trip"],["event","Special events"],["distance","Nearest"],["few","Least visited"],["az","City A–Z"]];
+try{const v=localStorage.getItem("pixelport-sort");if(sorts.some(([id])=>id===v))boardSort=v}catch{}
+function readyTime(p){return p.readySince??(p.due-waiting(s))}
+function planBoard(t){
+ const period=Math.floor(t/BOARD_MS);
+ if(boardPeriod!==period){picks.clear();boardPeriod=period}
+ const used=activeDestinations(s),byModel=new Map();
+ const plans=s.planes.filter(p=>p.phase==="ready").sort((a,b)=>readyTime(a)-readyTime(b)||a.id-b.id).map(p=>{
+  const m=modelFor(p),key=p.model+":"+!!p.edition;
+  if(!byModel.has(key)){
+   const rows=sortedRoutes(routeRows(s,p,t).filter(r=>r.reach&&(boardRegion==="all"||r.a.region===boardRegion)&&
+    (boardFilter==="all"||boardFilter==="reachable"||boardFilter==="new"&&r.fresh||boardFilter==="events"&&r.a.boost>1||boardFilter==="missions"&&assignment(m,r.a))),boardSort);
+   if(boardSort==="long")rows.sort((a,b)=>b.q.ms-a.q.ms);
+   if(boardSort==="az")rows.sort((a,b)=>a.a.city.localeCompare(b.a.city));
+   if(boardSort==="few")rows.sort((a,b)=>(s.visits[a.a.code]?.count||0)-(s.visits[b.a.code]?.count||0));
+   byModel.set(key,rows);
+  }
+  const rows=byModel.get(key),choice=rows.find(r=>r.a.code===picks.get(p.id));
+  if(choice)used.add(choice.a.code);
+  return {p,m,rows,choice};
+ });
+ // Allocate scarce destinations to short-range aircraft first, preserving display order.
+ for(const item of [...plans].sort((a,b)=>a.m.range-b.m.range)){
+  if(item.choice)continue;
+  item.choice=(boardSort==="fresh"&&item.rows.find(r=>r.fresh&&!used.has(r.a.code)))||item.rows[0];
+  if(item.choice)used.add(item.choice.a.code);
+ }
+ return plans;
+}
+function routeHourly(r){
+ const n=Math.round(60*r.rate);
+ return (n>=1e6?+(n/1e6).toFixed(2)+"M":n>=10000?+(n/1000).toFixed(1)+"K":fmt(n))+" AC/hr";
+}
+function trip(ms){const mins=Math.ceil(ms/60000);return (mins>=60?Math.floor(mins/60)+"h ":"")+mins%60+"m"}
+function flightRow({p,m,rows,choice:r},t){
+ const open=expandedPlane===p.id,mins=Math.max(0,Math.floor((t-readyTime(p))/60000));
+ let h='<div class="fbRow" id="plane-'+p.id+'"><div class="fbName">'+modelIcon(m,p.edition)+'<div><b>'+esc(m.name)+(p.edition?" ★":"")+'</b><small>#'+p.id+' · Idle '+(mins>=60?trip(mins*60000):mins+'m')+'</small><small class="fbSpecs">'+fmt(m.range)+' mi · '+m.speed+' mph</small></div></div><span>'+fmt(m.range)+' mi</span><span>'+m.speed+' mph</span>';
+ if(!r)return h+'<button class="fbNone" data-reset-routes>No matches · Clear filters</button></div>';
+ const a=r.a;
+ h+='<button class="fbPick" data-expand="'+p.id+'" aria-expanded="'+open+'" aria-label="Change flight for aircraft '+p.id+', '+esc(a.city)+'"><b>'+esc(a.code)+'</b><i>'+(r.fresh?'NEW':'')+'</i><span>'+trip(r.q.ms)+'</span><strong>'+routeHourly(r)+'</strong>'+(open?'▴':'▾')+'</button><button class="fbFly" data-plane="'+p.id+'" data-dispatch="'+a.code+'">Fly +5%</button></div>';
+ if(open){
+  h+='<section class="fbOptions"><small>Round trip · includes manual bonus · refresh in '+trip(BOARD_MS-t%BOARD_MS)+'</small>';
+  for(const v of rows){
+   const x=v.a;
+   h+='<button data-pick="'+p.id+'" data-code="'+x.code+'" aria-pressed="'+(v===r)+'"><span><b>'+esc(x.code+' · '+(x.circuit?'Local circuit':x.city))+'</b> '+(v.fresh?'NEW':'')+'<small>'+esc(COUNTRY_NAMES[x.country]||x.country)+' · '+fmt(x.miles)+' mi · '+esc(missionLabel(m,x))+'</small><small>'+[v.bestRate?'Best rate':'',v.bestPay?'Top payout':'',assignment(m,x)?'Assignment +25%':'',x.event?esc(x.event):''].filter(Boolean).join(' · ')+'</small></span><span>'+trip(v.q.ms)+' · '+money(v.q.pay)+'<small>'+routeHourly(v)+'</small></span></button>';
+  }
+  const distant=routeRows(s,p,t).filter(v=>!v.reach&&(boardRegion==="all"||v.a.region===boardRegion));
+  if(distant.length)h+='<details><summary>Beyond this aircraft’s range ('+distant.length+')</summary>'+distant.map(v=>'<p>'+esc(v.a.code+' · '+v.a.city)+' · '+fmt(v.a.miles)+' mi required</p>').join("")+'</details>';
+  h+='</section>';
+ }
  return h;
+}
+function boardHtml(t){
+ const ready=flightView==="individual",plans=ready?planBoard(t):[];
+ visiblePlan=plans.filter(x=>x.choice).map(x=>({id:x.p.id,code:x.choice.a.code}));
+ const count=s.planes.filter(p=>p.phase==="ready").length;
+ let h='<div class="fbSticky"><div class="fbTop"><b>✈ Flight Board</b>';
+ if(ready)h+=selector("boardSort","Sort opportunities",sorts,boardSort)+'<button data-filters aria-label="Route filters" aria-expanded="'+showFilters+'">'+(boardFilter!=="all"||boardRegion!=="all"?'● ':'')+'☰</button><button class="fbAll" title="Standard pay for all displayed routes" data-send-all '+(visiblePlan.length?'':'disabled')+'>Dispatch All'+(visiblePlan.length!==count?' ('+visiblePlan.length+')':'')+'</button>';
+ h+='<button data-close-board aria-label="Close Flight Board">×</button></div><div class="fbNav">'+[["individual","Ready "+count],["airborne","Airborne"],["queue","Holding"],["contracts","Contracts"],["batch","Operations"]].map(([id,n])=>'<button data-flight-view="'+id+'" aria-pressed="'+(flightView===id)+'">'+n+'</button>').join("")+'</div>';
+ if(!ready){
+  h+='</div><div class="fbBody">';
+  if(flightView==="batch")h+=opsSummary()+(s.build.ops?selector("strategy","Ungrouped automatic dispatch",STRATEGIES,s.strategy):"")+batchHtml(t);
+  if(flightView==="queue")h+=queueHtml(t);
+  if(flightView==="contracts")h+='<div class="card"><b>Destination contracts · Coming in 0.6.4</b><p>Assign one passenger or cargo aircraft to a destination for a fixed term. It will depart automatically and earn bonus income.</p></div>';
+  if(flightView==="airborne")h+=[...s.planes].filter(p=>p.phase==="flying").sort((a,b)=>a.due-b.due).map(p=>'<div class="card row" id="plane-'+p.id+'">'+modelIcon(modelFor(p),p.edition)+'<div class="fill"><b>'+esc(modelFor(p).name)+' #'+p.id+'</b><small> · '+esc(p.dest+' '+(airportBy[p.dest]?.city||''))+'</small></div><div>'+phaseTimer(p,t)+'<br><small>'+money(p.pay)+'</small></div></div>').join("")||'<p>No aircraft airborne.</p>';
+  return h+'</div>';
+ }
+ h+='<div class="fbRow fbColumns"><b>Aircraft</b><span>Range</span><span>Speed</span><b>Flight opportunity</b></div></div>';
+ if(showFilters)h+='<div class="fbBody">'+selector("boardFilter","Show routes",[["all","All reachable"],["new","Unvisited"],["events","Special events"],["missions","Assignments (+25%)"]],boardFilter)+selector("boardRegion","Destination region",[["all","All regions"],...[...new Set(AIRPORTS.map(a=>a.region))].map(x=>[x,x])],boardRegion)+'<p>Refresh in '+trip(BOARD_MS-t%BOARD_MS)+'. Fly earns +5%. Dispatch All uses the displayed routes at standard pay.</p><button data-reset-routes>Clear filters</button></div>';
+ return h+(plans.map(x=>flightRow(x,t)).join("")||'<div class="fbBody"><p>No aircraft ready. Check Airborne for return times.</p><button data-flight-view="airborne">View airborne aircraft</button></div>');
 }
 function groupMatch(p){const m=modelFor(p);return groupType==="all"||groupType==="regional"&&!!m.tier||groupType==="classic"&&!m.tier&&!m.aviation||groupType==="turboprop"&&m.tier==="turboprop"||groupType==="jet"&&m.tier==="jet"||groupType==="model:"+p.model||groupType==="cat:"+m.cat}
 function groupMembers(){return s.planes.filter(p=>groupMatch(p)&&(groupMemberFilter==="all"||groupMemberFilter==="this"&&p.groupId===groupEdit||groupMemberFilter==="ungrouped"&&!p.groupId))}
@@ -252,12 +315,13 @@ let fullscreenHelp=false;
 function fullscreenSettings(){if(installedDisplay())return '<div class="card"><b>Full Screen</b><p class="sub">Pixelport is open as a web app without browser navigation bars.</p><span class="tag">App display active</span></div>';const active=fullScreenActive(),available=canFullScreen();return '<div class="card"><b>Full Screen</b><p class="sub">'+(active?"Full-screen mode is active.":available?"Hide browser navigation and maximize your airport view.":"This browser may not support native full-screen. Play from your Home Screen for an app-like view.")+'</p><button data-fullscreen class="primary">'+(active?"Exit Full Screen":"Enter Full Screen")+'</button>'+((fullscreenHelp||!available)?'<p class="sub">On iPhone: open Pixelport in Safari, tap Share, choose Add to Home Screen, enable Open as Web App, then open the new Pixelport icon. Export your save first in case the installed app uses separate storage.</p>':"")+'</div>'}
 async function toggleFullscreen(){try{if(installedDisplay()){toast("Pixelport is already in app display mode");return}if(fullScreenActive()){const exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit){await exit.call(document);toast("Full screen exited")}}else if(canFullScreen()){const el=document.documentElement;const request=(typeof el.requestFullscreen==="function"&&document.fullscreenEnabled!==false)?el.requestFullscreen:el.webkitRequestFullscreen;await request.call(el);toast("Full screen enabled")}else{fullscreenHelp=true;toast("Use Add to Home Screen for full-screen play")}}catch(e){fullscreenHelp=true;toast("Full screen unavailable. Try the Home Screen option.")}finally{if(tab==="settings")renderPanel(true)}}
 for(const ev of ["fullscreenchange","webkitfullscreenchange"])document.addEventListener(ev,()=>{if(tab==="settings")renderPanel(true)});
-function settingsHtml(){return airportSlots()+fullscreenSettings()+opsSummary()+'<div class="card"><b>Screen layout</b><p class="sub">Portrait: hold your device upright for a dedicated airport overview and lower management panels. Landscape: rotate sideways for the full-width airport and side panels. The same save is used in both layouts.</p></div>'+'<div class="card"><b>Pixelport 0.5.6 — Airport Economy</b><p class="sub">Home: '+esc(airportBy[s.home].city)+' ('+s.home+'). Your progress saves in this browser, including offline elapsed time. '+(saveOK?"Local save available.":"Local save unavailable; use export.")+'</p><button data-income>Income report</button> <button data-save>Save now</button> <button data-export>Export save</button> <button data-import>Import save</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div class="card"><b>Airport weather</b><p class="sub">'+(weather.code===null?"Live data currently unavailable; displaying local day/night and clear weather.":"Live weather from Open-Meteo; visual effects only.")+' Local times use the selected airport time zone.</p><button data-weather>Refresh weather</button></div><div class="card"><b>Prototype notes</b><p class="sub">Aircraft stats and Aero Credit prices are game-balancing values. Real airport coordinates are approximate. No operating costs or paid currency. Construction, owned flights, visiting-aircraft and business income continue offline. The research plot is reserved for future versions.</p></div><div class="card"><button data-reset>Reset current slot</button><p class="sub">Only this airport is affected. Export first to keep it.</p></div>'}
+function settingsHtml(){return airportSlots()+fullscreenSettings()+opsSummary()+'<div class="card"><b>Screen layout</b><p class="sub">Portrait: hold your device upright for a dedicated airport overview and lower management panels. Landscape: rotate sideways for the full-width airport and side panels. The same save is used in both layouts.</p></div>'+'<div class="card"><b>Pixelport 0.6.0 — Flight Board</b><p class="sub">Home: '+esc(airportBy[s.home].city)+' ('+s.home+'). Your progress saves in this browser, including offline elapsed time. '+(saveOK?"Local save available.":"Local save unavailable; use export.")+'</p><button data-income>Income report</button> <button data-save>Save now</button> <button data-export>Export save</button> <button data-import>Import save</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div class="card"><b>Airport weather</b><p class="sub">'+(weather.code===null?"Live data currently unavailable; displaying local day/night and clear weather.":"Live weather from Open-Meteo; visual effects only.")+' Local times use the selected airport time zone.</p><button data-weather>Refresh weather</button></div><div class="card"><b>Prototype notes</b><p class="sub">Aircraft stats and Aero Credit prices are game-balancing values. Real airport coordinates are approximate. No operating costs or paid currency. Construction, owned flights, visiting-aircraft and business income continue offline. The research plot is reserved for future versions.</p></div><div class="card"><button data-reset>Reset current slot</button><p class="sub">Only this airport is affected. Export first to keep it.</p></div>'}
 $("panelBody").addEventListener("change",e=>{const id=e.target.id,val=e.target.value;
+ if(["boardSort","boardRegion","boardFilter"].includes(id)){picks.clear();expandedPlane=null}
  if(id==="batchScope"){batchScope=val;renderPanel();return}
  if(id==="batchStrategy"){batchStrategy=val;renderPanel(true);return}
- if(id==="boardFilter"){boardFilter=val;renderPanel();return}
- if(id==="boardRegion"){boardRegion=val;renderPanel();return}
+ if(id==="boardFilter"){boardFilter=val;showFilters=false;renderPanel();return}
+ if(id==="boardRegion"){boardRegion=val;showFilters=false;renderPanel();return}
  if(id==="ownedGroup"){ownedGroup=val;renderPanel();return}
  if(id==="groupEdit"){groupEdit=val;groupNameDraft=s.groups.find(g=>g.id===val)?.name||"";groupPage=0;renderPanel();return}
  if(id==="groupAuto"){setGroupAuto(s,groupEdit,val==="on",now());persist();updateHud(now());renderPanel(true);return}
@@ -270,20 +334,40 @@ $("panelBody").addEventListener("change",e=>{const id=e.target.id,val=e.target.v
  if(id==="mapStatus"){mapStatus=val;mapAirport="";renderPanel(true);return}
  if(id==="mapAirport"){mapAirport=val;renderPanel(true);return}
  if(id==="passportCountry"){passportCountry=val;renderPanel(true);return}
-if(e.target.id==="planeSelect"){selection=+e.target.value;renderPanel(true)}if(e.target.id==="boardSort"){boardSort=e.target.value;renderPanel()}if(e.target.id==="passportSort"){passportSort=e.target.value;renderPanel()}if(e.target.id==="passportRegion"){passportRegion=e.target.value;renderPanel()}if(e.target.id==="passportSearch"){passportSearch=e.target.value}if(e.target.id==="ownedFilter"){ownedFilter=e.target.value;renderPanel()}if(e.target.id==="marketFilter"){marketFilter=e.target.value;renderPanel()}if(e.target.id==="collectionFilter"){collectionFilter=e.target.value;renderPanel()}if(e.target.id==="strategy"){s.strategy=e.target.value;persist();renderPanel(true)}if(e.target.id==="importFile"&&e.target.files[0]){const importing=currentSlot;e.target.files[0].text().then(txt=>{try{let v=JSON.parse(txt);if(v.version!==1||!airportBy[v.home]||!v.planes?.length||!v.planes.every(p=>modelBy[p.model])||!v.build||!Array.isArray(v.jobs)||(v.traffic&&!hasTraffic(v)))throw Error();if(importing!==currentSlot||!confirm("Replace slot "+currentSlot+" with "+v.home+"?"))return;if(selectAirport(currentSlot,v))toast("Save imported")}catch(e){toast("Invalid Pixelport save")}})}});
+if(e.target.id==="boardSort"){boardSort=e.target.value;try{localStorage.setItem("pixelport-sort",boardSort)}catch{}renderPanel()}if(e.target.id==="passportSort"){passportSort=e.target.value;renderPanel()}if(e.target.id==="passportRegion"){passportRegion=e.target.value;renderPanel()}if(e.target.id==="passportSearch"){passportSearch=e.target.value}if(e.target.id==="ownedFilter"){ownedFilter=e.target.value;renderPanel()}if(e.target.id==="marketFilter"){marketFilter=e.target.value;renderPanel()}if(e.target.id==="collectionFilter"){collectionFilter=e.target.value;renderPanel()}if(e.target.id==="strategy"){s.strategy=e.target.value;persist();renderPanel(true)}if(e.target.id==="importFile"&&e.target.files[0]){const importing=currentSlot;e.target.files[0].text().then(txt=>{try{let v=JSON.parse(txt);if(v.version!==1||!airportBy[v.home]||!v.planes?.length||!v.planes.every(p=>modelBy[p.model])||!v.build||!Array.isArray(v.jobs)||(v.traffic&&!hasTraffic(v)))throw Error();if(importing!==currentSlot||!confirm("Replace slot "+currentSlot+" with "+v.home+"?"))return;if(selectAirport(currentSlot,v))toast("Save imported")}catch(e){toast("Invalid Pixelport save")}})}});
 $("panelBody").addEventListener("click",e=>{const pin=e.target.closest("[data-map-airport]");if(pin?.dataset?.mapAirport&&s){mapAirport=pin.dataset.mapAirport;renderPanel(true);return}
  const b=e.target.closest("button");if(!b||b.disabled||!s)return;const d=b.dataset,t=now();advance(s,t);
  if(d.slot){switchSlot(+d.slot);return}
  if("stats" in d){setTab("stats");return}
  if("settings" in d){setTab("settings");return}
  if("airSearch" in d||"airClear" in d){collectionQuery="airClear" in d?"":$("airSearch").value;renderPanel();return}
+ if("closeBoard" in d){setTab("airport");return}
+ if("filters" in d){showFilters=!showFilters;renderPanel();return}
+ if("resetRoutes" in d){boardFilter=boardRegion="all";showFilters=false;picks.clear();renderPanel();return}
+ if(d.expand||d.pick){
+  const id=+(d.expand||d.pick);
+  if(d.pick&&boardPeriod===Math.floor(t/BOARD_MS))picks.set(id,d.code);
+  expandedPlane=d.expand&&expandedPlane!==id?id:null;
+  renderPanel(true);
+  $("plane-"+id)?.scrollIntoView?.({block:expandedPlane?"start":"nearest"});return
+ }
+ if("sendAll" in d||d.plane){
+  if(boardPeriod!==Math.floor(t/BOARD_MS)){toast("Board refreshed · review routes");renderPanel(true);return}
+  if(d.plane)selection=+d.plane;
+  else{
+   const result=sendPlan(s,t,visiblePlan);
+   for(const item of visiblePlan)picks.delete(item.id);
+   expandedPlane=null;
+   toast(result.count+" departed · "+money(result.pay)+" on arrival");persist();updateHud(t);renderPanel(true);return
+  }
+ }
  if(d.flightView){flightView=d.flightView;renderPanel();return}
  else if("autoToggle" in d){setAirportAuto(s,!s.operations.autoDispatch,t);persist();toast("Auto dispatch "+(s.operations.autoDispatch?"enabled":"disabled"));updateHud(t);renderPanel(true);return}
  else if("authority" in d){buildView="all";setTab("build");requestAnimationFrame(()=>$("build-authority")?.scrollIntoView({block:"center"}));return}
  else if("upgradeApron" in d){buildView="infrastructure";setTab("build");requestAnimationFrame(()=>$("build-apron")?.scrollIntoView({block:"center"}));return}
  else if("bulkDispatch" in d){const result=dispatchBatch(s,t,batchScope,batchStrategy);toast(result.count?"Dispatched "+result.count+" aircraft · "+money(result.pay)+" on arrival":"No aircraft ready");persist();updateHud(t);renderPanel();return}
  else if("manageGroups" in d){fleetTab="groups";if(d.groupId){groupEdit=d.groupId;groupNameDraft=s.groups.find(g=>g.id===groupEdit)?.name||""}setTab("fleet");return}
- else if(d.dispatchGroup){flightView="batch";batchScope=d.dispatchGroup;batchStrategy="group";setTab("board");return}
+ else if(d.dispatchGroup){flightView="batch";batchScope=d.dispatchGroup;batchStrategy="group";setTab("board",null,"batch");return}
  else if("createGroup" in d){const g=createGroup(s,$("newGroupName")?.value||newGroupDraft);if(g){groupEdit=g.id;groupNameDraft=g.name;newGroupDraft="";groupPage=0;groupMemberFilter="all";groupType="all";persist();toast("Group created")}else toast("Enter a unique group name");renderPanel(true);return}
  else if("renameGroup" in d){if(renameGroup(s,groupEdit,$("groupName")?.value||groupNameDraft)){groupNameDraft=s.groups.find(g=>g.id===groupEdit).name;persist();toast("Group renamed")}else toast("Enter a unique group name");renderPanel(true);return}
  else if("deleteGroup" in d){if(confirm("Delete this group? Aircraft become ungrouped; their flights continue.")){deleteGroup(s,groupEdit);groupEdit="";groupNameDraft="";groupPage=0;persist();toast("Group deleted")}renderPanel(true);return}
@@ -291,7 +375,7 @@ $("panelBody").addEventListener("click",e=>{const pin=e.target.closest("[data-ma
  else if("groupRemove" in d){const n=assignGroup(s,groupMembers().filter(p=>p.groupId===groupEdit).map(p=>p.id),"");persist();toast(n+" aircraft ungrouped");}
  else if(d.groupPage){groupPage=Math.max(0,groupPage+Number(d.groupPage));renderPanel(true);return}
  else if(d.passCountry){passportTab="map";mapCountry=d.passCountry;mapRegion="all";mapStatus="all";mapAirport=COUNTRIES.find(([code])=>code===d.passCountry)?.[1].find(a=>a.code!==s.home)?.code||"";renderPanel();return}
- else if(d.dispatch){if(manualDispatch(s,selection,d.dispatch,t)){toast("Departed for "+airportBy[d.dispatch].city+" · +5%");selection=s.planes.find(p=>p.phase==="ready")?.id||selection;persist()}else toast("Flight no longer available");}
+ else if(d.dispatch){if(manualDispatch(s,selection,d.dispatch,t)){picks.delete(selection);if(expandedPlane===selection)expandedPlane=null;toast("Departed for "+airportBy[d.dispatch].city+" · +5%");selection=s.planes.find(p=>p.phase==="ready")?.id||selection;persist()}else toast("Flight no longer available");}
  else if(d.buy){if(buy(s,d.buy,d.edition==="true",t)){toast(modelBy[d.buy].name+(s.planes.at(-1)?.phase==="holding"?" purchased · awaiting delivery":" added to fleet"));persist()}else toast("Not available");}
  else if(d.preview){previewId=previewId===d.preview?"":d.preview;renderPanel(true);return}
  else if(d.build){if(startBuild(s,d.build,t)){toast(buildingBy[d.build].name+" construction started");persist()}else toast("Cannot start construction");}
@@ -316,7 +400,7 @@ $("panelBody").addEventListener("click",e=>{const pin=e.target.closest("[data-ma
 });
 $("panelBody").addEventListener("input",e=>{if(e.target.id==="airSearch")collectionQuery=e.target.value;if(e.target.id==="passportSearch")passportSearch=e.target.value;if(e.target.id==="newGroupName")newGroupDraft=e.target.value;if(e.target.id==="groupName")groupNameDraft=e.target.value});
 $("panelBody").addEventListener("keydown",e=>{if(e.target.id==="airSearch"&&e.key==="Enter"){collectionQuery=e.target.value;renderPanel()}if(e.target.id==="passportSearch"&&e.key==="Enter"){passportSearch=e.target.value;renderPanel()}});
-$("portraitDashboard")?.addEventListener("click",e=>{const b=e.target.closest("[data-dash]");if(!b||!s)return;if(b.dataset.dash==="regional"){fleetTab="market";marketFilter="regional";setTab("fleet")}else if(b.dataset.dash==="queue"){flightView="queue";setTab("board")}else setTab(b.dataset.dash)});
+$("portraitDashboard")?.addEventListener("click",e=>{const b=e.target.closest("[data-dash]");if(!b||!s)return;if(b.dataset.dash==="regional"){fleetTab="market";marketFilter="regional";setTab("fleet")}else if(b.dataset.dash==="queue"){setTab("board",null,"queue")}else setTab(b.dataset.dash)});
 window.addEventListener("resize",()=>{if(s&&tab==="airport")renderPortraitDashboard(now(),revenueSummary(s,now()))});
 window.addEventListener("pagehide",()=>{if(s){advance(s,now());persist()}});document.addEventListener("visibilitychange",()=>{activityAt=now();if(s){advance(s,now());persist();if(!document.hidden){updateHud(now());renderPanel(true)}}});
 startAirportArt();

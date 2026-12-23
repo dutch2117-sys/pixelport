@@ -114,3 +114,66 @@
 .upgrade-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px;text-align:center}
 .upgrade-pair img{display:block;width:100%;border-radius:5px;margin-bottom:4px}
 .slot-row{margin-top:8px;padding:9px 0;border-top:1px solid var(--line)}.slot-row button{min-width:74px}#cancelAirport[hidden]{display:none}.statgrid strong{overflow-wrap:anywhere}
+
+/* 0.6 Flight Board */
+#panel.fullBoard{position:fixed;inset:0;width:auto;min-width:0;border:0;border-radius:0;background:#062b30;z-index:7;padding:env(safe-area-inset-top) max(7px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(7px,env(safe-area-inset-left));font-size:clamp(12px,1.65vw,17px)}
+.fullBoard .panelHead{display:none}
+.fullBoard #panelBody{padding:0;scroll-padding-top:108px;scrollbar-width:none}
+.fbSticky{position:sticky;top:0;background:#062b30;z-index:2}
+.fbTop,.fbNav{display:flex;align-items:center;gap:4px;border-bottom:1px solid #488482}
+.fbTop{min-height:41px;justify-content:space-between}
+.fbTop b{font-size:1.24em;margin-right:auto}
+.fbTop label{display:none}
+.fbTop #boardSort,.fbTop button,.fbNav button{margin:0;padding:4px 8px;min-height:36px;height:auto;width:auto;font:inherit;font-weight:bold;background:transparent;border:0;box-shadow:none}
+.fbTop #boardSort{max-width:36%;color:#c3f1e5}
+.fbTop .fbAll{border:2px solid #79ebbb;color:#a1ffd1}
+.fbTop button:last-child{font-size:22px;min-width:38px}
+.fbNav button{flex:1;white-space:nowrap;border-radius:0;border-bottom:3px solid transparent}
+.fbNav button[aria-pressed=true]{color:#8affca;border-color:#8affca}
+.fbRow{display:grid;grid-template-columns:28fr 10fr 9fr 37fr 12fr;gap:6px;align-items:center;min-height:clamp(48px,calc((100dvh - 106px - env(safe-area-inset-bottom) - env(safe-area-inset-top))/6),74px);border-bottom:1px solid #488482;scroll-margin-top:0}
+.fbRow>*{min-width:0}
+.fbRow>span{font-size:.93em;text-align:center;white-space:nowrap}
+.fbRow.fbColumns{min-height:26px;color:#b4d4cf;font-size:.87em}
+.fbName{display:flex;align-items:center;gap:4px;line-height:1.12}
+.fbName .planeIcon{width:24%;height:auto;max-height:44px;object-fit:contain;image-rendering:pixelated}
+.fbName small,.fbOptions small{display:block;color:#b6d7d1;margin-top:2px;font-size:.84em}
+.fbName .fbSpecs{display:none}
+.fbRow button{padding:3px;min-height:42px;font:inherit;font-weight:bold;border-radius:5px;white-space:nowrap;box-shadow:none}
+.fbRow .fbPick{display:flex;align-items:center;justify-content:space-between;gap:2px;background:#072327;border:1px solid #7ab6b5;font-size:.93em}
+.fbPick i{font-size:.77em;background:#65e9fc;color:#003139;font-style:normal;border-radius:3px;padding:2px}
+.fbPick i:empty{visibility:hidden}
+.fbPick strong,.fbOptions button>span:last-child{color:#ffdc81}
+.fbRow .fbFly{background:#8ef6b5;color:#052e2a;border:1px solid #b1f8cc;box-shadow:inset 0 -3px #49bf97}
+.fbRow .fbNone{grid-column:4/-1;white-space:normal}
+.fbOptions,.fbBody{padding:10px;background:#102931}
+.fbOptions button{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;margin:4px 0;font-size:inherit}
+.fbOptions button[aria-pressed=true]{border-color:#8ef6b5}
+.fbOptions button>span:last-child{text-align:right}
+.fbOptions button>span:last-child small{color:#ffdc81}
+.fbBody{max-width:780px;margin:auto}
+@media(max-width:760px){.fbRow{gap:3px}.fbRow .fbPick{font-size:11px}.fbRow .fbFly{font-size:11px}.fbName .planeIcon{width:21%}}
+@media(max-width:645px),(orientation:portrait){
+ .fbRow{grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;padding:6px 2px}
+ .fbRow>span,.fbRow.fbColumns,.fbTop b{display:none}
+ .fbName{grid-column:1/-1}
+ .fbName .planeIcon{width:50px}
+ .fbName small,.fbName .fbSpecs{display:inline-block;font-size:11px;margin-left:5px}
+ .fbRow .fbPick{font-size:12px;padding:5px}
+ .fbRow .fbFly{font-size:12px;padding:6px 10px}
+ .fbRow .fbNone{grid-column:1/-1}
+ .fbTop #boardSort{max-width:40%}
+ .fbTop button,.fbTop #boardSort,.fbNav button{padding:3px 2px;font-size:clamp(10px,2.8vw,14px)}
+ .fbTop button:last-child{font-size:20px}
+ .fbTop button[data-filters]{font-size:16px;min-width:32px}
+ .fbNav{gap:0}
+ .fullBoard #panelBody{scroll-padding-top:80px}
+}
+.fbOptions summary{padding:12px 2px;cursor:pointer;color:var(--muted)}
+.fbName{overflow-wrap:anywhere}
+.fbName .planeIcon{background:transparent}
+.fbTop button[data-filters]{min-width:36px}
+@media(orientation:landscape) and (min-width:646px) and (max-height:440px){
+ .fbRow:not(.fbColumns){min-height:clamp(44px,calc((100dvh - 106px - env(safe-area-inset-bottom) - env(safe-area-inset-top))/6),56px)}
+ .fbRow .fbPick{font-size:clamp(10px,1.44vw,14px)}
+ .fbName{font-size:clamp(11px,1.5vw,14px)}
+}

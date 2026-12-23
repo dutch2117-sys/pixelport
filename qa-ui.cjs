@@ -13,7 +13,7 @@ let fee=s.traffic.active[0].pay,due=s.traffic.active[0].due;move(due);tick();A.e
 setTab("board");let dest=options(s,s.planes[0],Date.now())[0].code;const btn={dataset:{dispatch:dest},disabled:false};$("panelBody").listeners.click({target:{closest:()=>btn}});A.equal(s.planes[0].phase,"flying");A.equal($("readyCount").textContent,"0");
 persist();A.equal(JSON.parse(localStorage.getItem(SAVE_KEY)).traffic.earned,fee);
 // New income and dispatch controls.
-setTab("board");A($( "panelBody").innerHTML.includes("AC/min"));A($( "panelBody").innerHTML.includes("Best rate"));A($( "panelBody").innerHTML.includes("New airport"));A($( "panelBody").innerHTML.includes("Sort opportunities"));
+setTab("board");A($("panelBody").innerHTML.includes("No aircraft ready"));A($("panelBody").innerHTML.includes("Sort opportunities"));
 $("panelBody").listeners.change({target:{id:"boardSort",value:"rate"}});A.equal(boardSort,"rate");
 s.credits=100000;setTab("build");buildView="business";renderPanel();A($( "panelBody").innerHTML.includes("Passenger parking"));A($( "panelBody").innerHTML.includes("Rental hangars"));A($( "panelBody").innerHTML.includes("Pays back"));
 $("panelBody").listeners.click({target:{closest:()=>({dataset:{build:"parking"},disabled:false})}});
@@ -45,13 +45,13 @@ second.phase="ready";third.phase="ready";second.due=third.due=Date.now()+600000;
 selection=first.id;setTab("airport");
 $("nav").listeners.click({target:{closest:()=>({dataset:{tab:"board"}})}});
 A.equal(selection,second.id);
-let picker=$("panelBody").innerHTML.split('id="planeSelect"')[1].split("</select>")[0];
-A(picker.indexOf('label="Ready to depart"')<picker.indexOf('label="In flight"'));
-A(picker.indexOf('value="'+second.id+'"')<picker.indexOf('value="'+third.id+'"'));
-A(picker.indexOf('value="'+third.id+'"')<picker.indexOf('value="'+first.id+'"'));
+let picker=$("panelBody").innerHTML;
+A(picker.includes("AC/hr")); A(picker.includes("Fly +5%"));
+A(picker.indexOf('id="plane-'+second.id+'"')<picker.indexOf('id="plane-'+third.id+'"'));
+A(!picker.includes('id="plane-'+first.id+'"'));
 A.deepEqual(s.planes.map(p=>p.id),fleetOrder);
-$("panelBody").listeners.change({target:{id:"planeSelect",value:String(first.id)}});
-renderPanel(true);A.equal(selection,first.id);
+$("panelBody").listeners.click({target:{closest:()=>({dataset:{expand:String(second.id)}})}});
+A($("panelBody").innerHTML.includes("Best rate"));A($("panelBody").innerHTML.includes("data-pick"));
 setTab("fleet");$("panelBody").listeners.click({target:{closest:()=>({dataset:{choosePlane:String(first.id)},disabled:false})}});
 A.equal(tab,"board");A.equal(selection,first.id);
 setTab("board");A.equal(selection,second.id);
@@ -60,7 +60,7 @@ $("panelBody").listeners.click({target:{closest:()=>({dataset:{dispatch:readyDes
 A.equal(second.phase,"flying");A.equal(selection,third.id);
 third.phase="flying";third.dest="DSM";third.pay=100;third.started=Date.now();third.due=Date.now()+HOUR_MS;
 setTab("board");A.equal(selection,third.id);
-picker=$("panelBody").innerHTML.split('id="planeSelect"')[1].split("</select>")[0];A(!picker.includes('Ready to depart'));A(picker.includes('In flight'));
+A($("panelBody").innerHTML.includes("No aircraft ready"));
 console.log("PASS 0.3.1: ready first, default ready selection, stable ordering, explicit flying selection, dispatch cycle, all flying");
 
 // Combined update UI: create and assign two groups, scope dispatch, then explore world map.
@@ -78,8 +78,8 @@ change("groupStrategy","income");change("groupMemberFilter","ungrouped");click({
 change("groupMemberFilter","all");change("groupAssign-"+s.planes[0].id,g1);A.equal(s.planes[0].groupId,g1);
 const expectedReady=s.planes.filter(p=>p.groupId===g1&&p.phase==="ready").length;
 click({dispatchGroup:g1});A.equal(tab,"board");A.equal(flightView,"batch");A.equal(batchScope,g1);A($("panelBody").innerHTML.includes("Dispatch "+expectedReady+" ready aircraft"));
-A($("panelBody").innerHTML.includes("Estimated arrival earnings"));click({bulkDispatch:""});A(s.planes.filter(p=>p.groupId===g1).every(p=>p.phase==="flying"&&p.manual));A(s.planes.filter(p=>p.groupId===g2).every(p=>p.phase==="ready"));
-change("batchScope","all");change("batchStrategy","rate");click({bulkDispatch:""});A(s.planes.every(p=>p.phase==="flying"&&p.manual));A($("panelBody").innerHTML.includes("No aircraft in this selection are ready"));
+A($("panelBody").innerHTML.includes("Estimated arrival earnings"));click({bulkDispatch:""});A(s.planes.filter(p=>p.groupId===g1).every(p=>p.phase==="flying"&&!p.manual));A(s.planes.filter(p=>p.groupId===g2).every(p=>p.phase==="ready"));
+change("batchScope","all");change("batchStrategy","rate");click({bulkDispatch:""});A(s.planes.every(p=>p.phase==="flying"&&!p.manual));A($("panelBody").innerHTML.includes("No aircraft in this selection are ready"));
 click({flightView:"individual"});change("boardFilter","reachable");A(!$("panelBody").innerHTML.includes("Out of range"));change("boardFilter","all");
 setTab("passport");click({pass:"map"});A($("panelBody").innerHTML.includes("Interactive map of Pixelport airports"));A($("panelBody").innerHTML.includes('data-map-airport="PEA"'));
 change("mapRegion","Europe");A(!$("panelBody").innerHTML.includes('data-map-airport="PEA"'));A($("panelBody").innerHTML.includes('data-map-airport="LHR"'));
@@ -92,7 +92,7 @@ persist();const saved040=JSON.parse(localStorage.getItem(SAVE_KEY));A.equal(save
 console.log("PASS 0.4.0 interface: groups CRUD/type assignment/individual assignment, group and all-fleet batch preview/dispatch, reachability filters, interactive map and country drill-down, saved group preferences");
 // 0.4.1: global and group controls, a real holding queue, and separate income report.
 s=initial("PEA",Date.now());s.credits=1e9;s.traffic.nextArrival=Date.now()+2*DAY_MS;
-setTab("board");click({autoToggle:""});A.equal(s.operations.autoDispatch,false);A($("panelBody").innerHTML.includes("Manual departures only"));
+setTab("board");click({flightView:"batch"});click({autoToggle:""});A.equal(s.operations.autoDispatch,false);A($("panelBody").innerHTML.includes("Manual departures only"));
 for(let i=0;i<5;i++)A(buy(s,"c172",false,Date.now()));
 const waitingPlane=s.planes.at(-1),started=Date.now();clearHolding(waitingPlane);
 Object.assign(waitingPlane,{phase:"flying",started,due:started+120000,dest:"DSM",pay:105,manual:true});
@@ -101,7 +101,7 @@ $("fleetBadge").onclick();A.equal(tab,"board");A.equal(flightView,"queue");A($("
 move(started+120000+HOUR_MS);tick();A(holdingEarned(s)>0);
 setTab("income");A($("panelBody").innerHTML.includes("Holding aircraft"));A(!$("panelBody").innerHTML.includes("NaN"));
 setTab("fleet");click({fleetTab:"groups"});newGroupDraft="Manual fleet";click({createGroup:""});change("groupAuto","off");A.equal(s.groups[0].autoDispatch,false);
-setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.5.6"));
+setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.6.0"));
 setTab("board",s.planes[0].id);const firstRoute=options(s,s.planes[0],Date.now())[0];click({dispatch:firstRoute.code});A.equal(waitingPlane.phase,"ready");A.equal(s.flights,1);A.equal(groundStatus(s).queued,0);
 setTab("board");click({flightView:"queue"});A($("panelBody").innerHTML.includes("No aircraft waiting"));
 click({upgradeApron:""});A.equal(tab,"build");A($("panelBody").innerHTML.includes("Owned stands: 5"));A($("panelBody").innerHTML.includes("Next: 8 stands"));
@@ -136,6 +136,31 @@ A.equal(slotData(3).home,"ORD");A.equal(slotData(2).home,"PEA");A.equal(load().c
 move(Date.now()+1000);tick();A.equal(s.study.active,1000);
 console.log("PASS migration, original backup, creation, cancellation, 3 independent slots, 24h offline progress, active time and statistics");
 console.log("PASS application UI: welcome, visitor badge/panel, automatic fee toast, owned dispatch and save");
+// Flight Board regression: exercise rendered row actions on a large fleet.
+s=initial("PEA",Date.now());s.build.regional=2;
+s.planes=Array.from({length:120},(_,i)=>({...s.planes[0],id:i+1,model:i%2?"c172":"a220",readySince:Date.now()-i*1000}));
+s.nextId=121;
+setTab("airport");setTab("board");change("boardSort","fresh");
+A.equal(visiblePlan.length,120);A.equal(visiblePlan[0].id,120);
+const routes=planBoard(Date.now());
+const available=new Set(routes.flatMap(x=>x.rows.filter(r=>r.fresh).map(r=>r.a.code)));
+A.equal(new Set(routes.filter(x=>x.choice.fresh).map(x=>x.choice.a.code)).size,available.size);
+const target=routes.find(x=>x.rows.length>1),other=target.rows.find(r=>r!==target.choice);
+click({expand:String(target.p.id)});A($("panelBody").innerHTML.includes(other.a.city));
+click({pick:String(target.p.id),code:other.a.code});renderPanel(true);
+A.equal(visiblePlan.find(x=>x.id===target.p.id).code,other.a.code);
+click({dispatch:other.a.code,plane:String(target.p.id)});A(target.p.manual);A.equal(target.p.pay,other.q.pay);
+const preview=visiblePlan.map(x=>({...x}));
+click({sendAll:""});A.equal(visiblePlan.length,0);
+for(const x of preview){
+ const p=s.planes.find(y=>y.id===x.id);
+ A.equal(p.dest,x.code);A(!p.manual);A.equal(p.pay,quote(s,p,options(s,p,Date.now()).find(a=>a.code===x.code),false).pay);
+}
+click({flightView:"airborne"});A($("panelBody").innerHTML.includes("plane-120"));
+click({flightView:"contracts"});A($("panelBody").innerHTML.includes("0.6.4"));
+click({closeBoard:""});A.equal(tab,"airport");
+s=initial("PEA",Date.now());setTab("board");boardPeriod--;click({sendAll:""});A.equal(s.planes[0].phase,"ready");
+console.log("PASS 0.6.0: 120 aircraft, idle order, distinct exploration, route selection, manual bonus, standard bulk pay, tabs, stale board guard");
 `;
 const context={assert,console,Math,Date:FakeDate,Map,Set,Intl,document:{getElementById:id=>elements[id],createElement:tag=>tag==='canvas'?createCanvas(1,1):mk(tag),querySelectorAll:()=>[],addEventListener(){},activeElement:null,documentElement:mk('html')},window:{addEventListener(){}},requestAnimationFrame(){},setInterval(){},setTimeout(){},clearTimeout(){},localStorage:{setItem:(k,v)=>local.set(k,v),getItem:k=>local.get(k)||null,removeItem:k=>local.delete(k)},move:t=>clock=t,AbortSignal:{},URLSearchParams,fetch:async()=>({ok:false}),navigator:{},matchMedia:q=>({matches:q.includes("orientation: portrait")}),confirm:()=>true};
 vm.runInNewContext(code,context)

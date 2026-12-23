@@ -1,7 +1,7 @@
 # Pixelport — Living Game Memory
 
 **Last updated:** 2026-12-23  
-**Current release:** 0.5.6 Airport Economy  
+**Current release:** 0.6.0 Flight Board  
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
 
@@ -187,7 +187,7 @@ The current source is authoritative for exact values and mechanics. The playable
 
 ### 0.6 planning status — December 23, 2026
 
-The player reports that 0.5.6 supports different strategies better and the revised costs feel good. Preserve that balance as the starting point. The player wants to plan 0.6 together in detail before starting development. Planning only. PT-16 remains a visual-only request. No implementation authorized.
+The player reports that 0.5.6 supports different strategies better and the revised costs feel good. Preserve that balance as the starting point. The player wants to plan 0.6 together in detail before starting development. Planning completed. PT-16 remains visual only.
 
 **Round 1 approved — progression and infrastructure (D, A, A, A, B, C)**
 
@@ -300,7 +300,7 @@ Expand 40 to 60 real models across four unlock groups. Unlock individually throu
 
 Keep the slightly overhead pixel view and visible aircraft planforms. Anchor the original runway and terminal. Expand passenger concourses beside the terminal, cargo and logistics along the outer apron, and commercial buildings toward the access road. Extend land automatically, retain visible future plots and preserve camera focus. Each major facility gets distinct silhouettes at entry, expanded and major tiers. Introduce new assets with their corresponding playable facilities. Reduced animation removes incidental traffic while keeping status cues. No gameplay effect from runway artwork.
 
-No 0.6 implementation authorized yet.
+**0.6.0 implemented — December 23, 2026.** Player authorized beginning the roadmap. Full-screen Ready, Airborne, Holding, Contracts preview and Operations. Shared saved sorting, inline route picker with city and country, manual +5%, standard bulk and group payouts, oldest ready first, distinct exploration and portrait layout. Older ready times are estimated from due time until next landing. No save reset. Engine, simulated UI (including 120 aircraft) and overhead tests passed. Visual review on iPhone pending. Next release is 0.6.1 airport visuals, including PT-16.
 
 ### PT-16 — Large-aircraft stands and long-runway traffic
 
@@ -385,7 +385,7 @@ No 0.6 implementation authorized yet.
 - Proposed: show expected total AC and estimated AC/min for each eligible route based on the selected aircraft's full in-game flight duration and applicable dispatch/route/event bonuses. Label the highest AC/min route and the highest total payout separately if different; mark unvisited destinations as NEW and distinguish event bonuses. Use subtle shades in addition to text or icons, not color alone. Keep the current compact board and airport background. Consider optional sorting by AC/min, total payout, duration, or new destinations.
 - Preserve route eligibility, random Flight Board rotation, existing payouts, and automatic dispatch mechanics; UI decision support rather than an economy rebalance. Implemented in 0.2.2 after user authorization.
 
-**Current instruction:** The user authorized implementing PT-01 through PT-03 in 0.1, the 0.2.0 visiting-aircraft release (PT-05), the side-on Option B panorama (PT-07), and its overhead correction (PT-08) on 2026-12-19. The user then authorized the combined 0.2.1 facility income and 0.2.2 income management/flight insights release (PT-04, PT-09, PT-10). Shipped as 0.2.2. On 2026-12-20 user reported owning all original aircraft and only upgrading facilities; authorized 0.2.3 and 0.3 together. Shipped as 0.3.0, preserving the original save; further progression/economy pacing remains a playtest priority. On 2026-12-20, the user authorized the ready-first Flights UX patch (PT-11), shipped in 0.3.1 without changes to simulation, economy or saves. The user then authorized the combined 0.3.2 flight management + 0.4 world exploration update and custom fleet groups (PT-12, PT-13); shipped as 0.4.0. On 2026-12-21 the user authorized PT-14 (optional automatic dispatch, FIFO landing queues, reduced holding revenue and independent visitors); shipped as 0.4.1. The next development request led to Airport Evolution (PT-15) in 0.4.2. The user then authorized 0.5, implemented as Aviation Collection. On December 22 the user authorized the three-slot and economic overhaul through 0.5.6. Next proposed release is 0.6 International airport. Subsequent scope is not yet authorized. For new playtesting notes, record feedback without modifying or deploying game code until the user explicitly authorizes implementation. Updating this memory document is allowed when a decision or note is shared.
+**Current instruction:** The user authorized implementing PT-01 through PT-03 in 0.1, the 0.2.0 visiting-aircraft release (PT-05), the side-on Option B panorama (PT-07), and its overhead correction (PT-08) on 2026-12-19. The user then authorized the combined 0.2.1 facility income and 0.2.2 income management/flight insights release (PT-04, PT-09, PT-10). Shipped as 0.2.2. On 2026-12-20 user reported owning all original aircraft and only upgrading facilities; authorized 0.2.3 and 0.3 together. Shipped as 0.3.0, preserving the original save; further progression/economy pacing remains a playtest priority. On 2026-12-20, the user authorized the ready-first Flights UX patch (PT-11), shipped in 0.3.1 without changes to simulation, economy or saves. The user then authorized the combined 0.3.2 flight management + 0.4 world exploration update and custom fleet groups (PT-12, PT-13); shipped as 0.4.0. On 2026-12-21 the user authorized PT-14 (optional automatic dispatch, FIFO landing queues, reduced holding revenue and independent visitors); shipped as 0.4.1. The next development request led to Airport Evolution (PT-15) in 0.4.2. The user then authorized 0.5, implemented as Aviation Collection. On December 22 the user authorized the three-slot and economic overhaul through 0.5.6. On December 23 the user authorized starting development. 0.6.0 Flight Board implemented first. Airport visuals are next. For new playtesting notes, record feedback without modifying or deploying game code until the user explicitly authorizes implementation. Updating this memory document is allowed when a decision or note is shared.
 
 ## 11. Development and release workflow
 
@@ -418,7 +418,8 @@ No 0.6 implementation authorized yet.
 | 0.4 — World exploration | Implemented in 0.4.0: 466 airports in 104 countries/territories, interactive Passport map, country progress and new goals, route filters and richer events. |
 | 0.5 — Aviation collection | Implemented in 0.5.0 with 16 models, specialized missions, searchable collection, a third heritage rotation and nine achievements. |
 | 0.5.1–0.5.6 — Airport Economy | Implemented in 0.5.6. Three save slots, independent visitor rates, Airport Authority, passenger activity, additional shops, revised costs and playtest statistics. |
-| 0.6 — International airport | Introduce major passenger and cargo jets, long-haul routes measured in hours, larger terminals and gates, hotel/retail/cargo and visitor income, stronger automation and airport expansion. |
+| 0.6.0 — Flight Board | Implemented. Full-screen ready list and dispatch controls. |
+| 0.6.1–0.6.8 — International airport | Introduce major passenger and cargo jets, long-haul routes measured in hours, larger terminals and gates, hotel/retail/cargo and visitor income, stronger automation and airport expansion. |
 | 0.7 — Global hub and research | Introduce widebody and ultra-long-haul aircraft, freighters, experimental aircraft, research facilities/contracts, major infrastructure upgrades and staged prerequisites for spaceport development. |
 | 0.8 — Spaceport | Add spaceport construction milestones, real-world spacecraft and civilian space opportunities, distinct facilities and long missions; validate the economy from a new and established save. |
 | 0.9+ / 1.0 — Refinement | Expand the catalog, add recurring events and achievements, tune late-game progression, improve art, performance, accessibility and save reliability. Consider optional cloud saves as a separately scoped feature. |
