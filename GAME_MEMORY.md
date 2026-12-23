@@ -232,6 +232,10 @@ Use the full screen for the Flight Board. Prioritize aircraft that have been idl
 - When targeting new destinations, prioritize different unvisited airports across the ready fleet.
 - Five compact tabs: Ready, Airborne, Holding, Contracts and Operations (groups, scheduled routes and automation).
 
+**Flight Board mockup feedback**
+
+Use smaller aircraft sprites. Keep the selected opportunity on one line with the three-letter airport code, NEW badge only for unvisited destinations, flight duration to the right and AC/hr. Retain the Fly +5% button design.
+
 No 0.6 implementation authorized yet.
 
 ### PT-16 — Large-aircraft stands and long-runway traffic
