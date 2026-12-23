@@ -236,6 +236,8 @@ Use the full screen for the Flight Board. Prioritize aircraft that have been idl
 
 Use smaller aircraft sprites. Keep the selected opportunity on one line with the three-letter airport code, NEW badge only for unvisited destinations, flight duration to the right and AC/hr. Retain the Fly +5% button design.
 
+Proceed with the revised six-row landscape mockup as the Flight Board design reference. Show full airport name and location in the expanded dropdown. Next planning topic is airline partnerships, visitor traffic and commercial expansion.
+
 No 0.6 implementation authorized yet.
 
 ### PT-16 — Large-aircraft stands and long-runway traffic
