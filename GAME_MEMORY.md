@@ -1,6 +1,6 @@
 # Pixelport — Living Game Memory
 
-**Last updated:** 2026-12-22  
+**Last updated:** 2026-12-23  
 **Current release:** 0.5.6 Airport Economy  
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
@@ -183,6 +183,13 @@ The current source is authoritative for exact values and mechanics. The playable
 | PT-14 | Add an auto-dispatch off switch and a holding queue for owned aircraft that cannot land because airport ground space is full. Holding aircraft earn reduced hourly income; dispatching a parked aircraft permits the next queued aircraft to land. Visiting planes and visitor services continue normally. | Implemented in 0.4.1; physical device playtest pending |
 
 | PT-15 | The airport itself should visibly grow as it expands, with distinct-looking facilities as their levels increase; current progression is mostly visible through the Build screen rather than the airport scene. | First implementation in 0.4.2, iPhone playtest pending |
+| PT-16 | Give large aircraft preferred parking positions that lead to regular use of the longer runway. Visual only. | Recorded 2026-12-23, pending implementation |
+
+### PT-16 — Large-aircraft stands and long-runway traffic
+
+- User wants larger planes to park at specific tarmac locations so the longer runway sees more regular use. Visual adjustment only.
+- Current renderer fills central stands first and routes overflow to side aprons. Proposal for testing: once the parallel runway opens, prefer stable outer stands for large aircraft such as the 747-8F, BelugaXL and C-2 even with central vacancies. Animate their arrivals and departures via the long runway. Consider large visitors too, keeping visitor and owned stands separate. Fall back to available stands without delaying any aircraft.
+- Keep fleet order, landing queue, capacity, visitor frequency, earnings, flight times, dispatch rules and offline progress unchanged. No additional unlocks or forced minimum runway use.
 
 ### PT-15 — Visible airport growth and facility evolution (0.4.2)
 
