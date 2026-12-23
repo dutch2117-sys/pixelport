@@ -2,7 +2,7 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas'),fs=require("fs"),vm=re
 (async()=>{let world=createCanvas(1536,720);world.events={};world.addEventListener=(e,fn)=>{world.events[e]=fn;if(e==="click")world.listener=fn};world.getBoundingClientRect=()=>({left:0,top:0,width:1536,height:720});let callbacks=[],clock=Date.UTC(2026,11,19,18);
 const FakeDate=class extends Date{constructor(...args){super(...(args.length?args:[clock]))}static now(){return clock}};
 const assets=Object.fromEntries(await Promise.all(['landscape','facilities','aircraft','regional'].map(async id=>[id,await loadImage(id==='regional'?'assets/regional-aircraft.webp':'assets/overhead-'+id+'.webp')])));
-const code=['data.js','aviation.js','engine.js','traffic.js','art-assets.js','evolution.js','airport-art.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+const code=['data.js','aviation.js','economy.js','engine.js','traffic.js','art-assets.js','evolution.js','airport-art.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 Object.assign(ART,assets,{revision:1});
 let s=initial("PEA",Date.now()),weather={code:0,temp:5,sunrise:null,sunset:null},dark=false;s.seed=42;
 function weatherName(code){return {type:code===73?"snow":code===61?"rain":code===3?"cloud":"clear"}}

@@ -1,0 +1,59 @@
+"use strict";
+// New services operate inside existing buildings. They have their own construction jobs.
+BUILDINGS.push(
+ {id:"authority",name:"Airport Authority",info:"Upgrade visitor contracts and service fees. Each new level requires a longer runway.",host:"tower",start:0,max:7,price:12000,secs:90,growth:4.5},
+ {id:"retail",name:"Terminal gift shop",info:"Retail lease plus sales to passengers on owned and visiting flights.",host:"terminal",start:0,max:6,price:12000,secs:75,growth:5,passive:260,passiveGrowth:2.15,requires:{terminal:3}},
+ {id:"lounge",name:"Passenger lounge",info:"Membership fees and passenger admissions in the regional concourse.",host:"regional",start:0,max:5,price:420000,secs:450,growth:4.1,passive:1200,passiveGrowth:2.15,requires:{regional:1,terminal:4}},
+ {id:"warehouse",name:"Freight warehouse",info:"Storage leases plus handling fees for cargo movements.",host:"cargo",start:0,max:5,price:150000,secs:280,growth:4.4,passive:900,passiveGrowth:2.1,requires:{cargo:2}}
+);
+function newStudy(s,t){return {since:t,active:0,aircraft:0,construction:0,purchases:0,passengers:0,guests:0,flights:s.flights,visits:s.traffic?.completed||0,earned:s.earned,visitor:s.traffic?.earned||0,business:facilityEarned(s),holding:holdingEarned(s),milestones:{},sales:0}}
+function markStudy(s,name,t){if(s.study&&s.study.milestones[name]==null)s.study.milestones[name]=t}
+function serviceRate(b){return [0,1,4.6,8.5,10.5,12,15.5,15.5,19.5][b.run]*(1+.38*(b.authority||0))}
+function passengerLoad(m){
+ if(m.cat==="Cargo"||m.cat==="Military")return 0;
+ if(m.tier)return ({kingair:8,b1900:16,saab340:29,atr42:40,q400:65,atr72:60,erj145:42,crj200:42,crj700:60,e170:66,e190:87,a220:111})[m.id]||40;
+ return ({connie:60,ju52:14,dc3:22,twinotter:16,c208:10,g650:12,pc24:7})[m.id]||Math.max(1,m.run*2-1);
+}
+function shopSale(id,l,m,pax){
+ if(!l)return 0;
+ switch(id){
+  case "retail":return pax*l*2;
+  case "lounge":return pax*l*3;
+  case "warehouse":return m.cat==="Cargo"?l*m.run*95:0;
+  case "fuel":return l*m.run*3;
+  case "cafe":return pax*l;
+  case "parking":return l>1?pax*(l-1):0;
+  default:return 0;
+ }
+}
+const SHOP_IDS=["retail","lounge","warehouse","fuel","cafe","parking"];
+function processMovement(s,m,t,guest,firstDay){
+ const a=s.study;if(!a)return;
+ const pax=passengerLoad(m);a.passengers+=pax;if(guest)a.guests+=pax;
+ let total=0;for(const id of SHOP_IDS){
+  const credit=shopSale(id,s.build[id],m,pax);if(!credit)continue;
+  s.facilities.earned[id]+=credit;total+=credit;
+ }
+ if(total){a.sales+=total;s.earned+=total;s.credits+=total;recordRevenue(s,"facilities",total,t,firstDay)}
+ markStudy(s,guest?"First visitor":"First landing",t);
+}
+function baseRate(s,b,l){
+ const base=facilityRate(b,l);if(!base||!s.study)return base;
+ const factor=[0,1,2.2,4.5,7,10,10,14,17][s.build.run];
+ return Math.round(base*factor*(b.id==="museum"?1+.08*collectionCount(s,"Historical"):1));
+}
+function salesForecast(s,t){
+ const sales=Object.fromEntries(SHOP_IDS.map(id=>[id,0]));
+ if(!s.study)return sales;
+ const policy=visitorPolicy(s),rate=visitorHourly(s)/policy.meanPay;
+ function add(m,n){const pax=passengerLoad(m);for(const id of SHOP_IDS)sales[id]+=n*shopSale(id,s.build[id],m,pax)}
+ for(const e of policy.entries)add(e.model,rate*e.weight/policy.total);
+ for(const p of s.planes){
+  if(!autoEnabled(s,p)||p.phase==="holding")continue;
+  const opts=effectiveStrategy(s,p)==="random"?options(s,p,t):[autoChoose(s,p,t)];
+  const ms=opts.reduce((n,a)=>n+quote(s,p,a).ms,0)/opts.length;
+  add(modelFor(p),HOUR_MS/(ms+waiting(s)));
+ }
+ return sales;
+}
+function businessEstimate(s,t){return facilityHourly(s)+Object.values(salesForecast(s,t)).reduce((a,b)=>a+b,0)}

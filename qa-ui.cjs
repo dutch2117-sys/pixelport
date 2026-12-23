@@ -3,7 +3,7 @@ const elements={};const mk=id=>({id,hidden:false,textContent:'',innerHTML:'',val
 for(const [,id] of fs.readFileSync('index.html','utf8').matchAll(/id="([^"]+)"/g))elements[id]=mk(id);
 elements.world=createCanvas(768,360);elements.world.addEventListener=()=>{};let clock=Date.UTC(2026,11,19,18);
 const FakeDate=class extends Date{constructor(...args){super(...(args.length?args:[clock]))}static now(){return clock}};
-const local=new Map();let code=['data.js','aviation.js','engine.js','traffic.js','art-assets.js','evolution.js','airport-art.js','app.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+const local=new Map();let code=['data.js','aviation.js','economy.js','engine.js','traffic.js','art-assets.js','evolution.js','airport-art.js','slots.js','app.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 const A=assert;
 A.equal($("welcome").hidden,false);
 $("startButton").onclick();A.equal(s.home,"PEA");A.equal(tab,"board");A.equal($("readyCount").textContent,"1");A.equal($("visitorBadge").textContent,"Visitors 0/1");
@@ -101,7 +101,7 @@ $("fleetBadge").onclick();A.equal(tab,"board");A.equal(flightView,"queue");A($("
 move(started+120000+HOUR_MS);tick();A(holdingEarned(s)>0);
 setTab("income");A($("panelBody").innerHTML.includes("Holding aircraft"));A(!$("panelBody").innerHTML.includes("NaN"));
 setTab("fleet");click({fleetTab:"groups"});newGroupDraft="Manual fleet";click({createGroup:""});change("groupAuto","off");A.equal(s.groups[0].autoDispatch,false);
-setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.5.0"));
+setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.5.6"));
 setTab("board",s.planes[0].id);const firstRoute=options(s,s.planes[0],Date.now())[0];click({dispatch:firstRoute.code});A.equal(waitingPlane.phase,"ready");A.equal(s.flights,1);A.equal(groundStatus(s).queued,0);
 setTab("board");click({flightView:"queue"});A($("panelBody").innerHTML.includes("No aircraft waiting"));
 click({upgradeApron:""});A.equal(tab,"build");A($("panelBody").innerHTML.includes("Owned stands: 5"));A($("panelBody").innerHTML.includes("Next: 8 stands"));
@@ -109,7 +109,7 @@ setTab("settings");click({autoToggle:""});A(s.operations.autoDispatch);persist()
 console.log("PASS 0.4.1 interface: global and per-group switches, visible queue, circling income report, release on dispatch, capacity upgrade preview and persistence");
 setTab("build");click({preview:"terminal"});A($("panelBody").innerHTML.includes("Next · Level 2"));A($("panelBody").innerHTML.includes("data:image/png"));click({preview:"terminal"});A.equal(previewId,"");
 const priorBuild=JSON.stringify(s.build);
-for(const b of BUILDINGS)if(b.max>0){const pair=previewPair(s.build,b.id);A.equal(pair.length,2);A.notEqual(pair[0],pair[1])}
+for(const b of BUILDINGS)if(b.max>0&&!b.host){const pair=previewPair(s.build,b.id);A.equal(pair.length,2);A.notEqual(pair[0],pair[1])}
 A.equal(JSON.stringify(s.build),priorBuild);
 console.log("PASS 0.4.2 upgrade previews for all 16 facilities and unchanged levels");
 setTab("fleet");click({fleetTab:"market"});click({aviation:""});A.equal(marketFilter,"aviation");A.equal(($("panelBody").innerHTML.match(/data-buy=/g)||[]).length,16);
@@ -120,6 +120,21 @@ click({museum:""});A($("panelBody").innerHTML.includes("Tiger Moth"));A.equal(co
 collectionQuery="mustang";renderPanel();A(!$("panelBody").innerHTML.includes("Tiger Moth"));A($("panelBody").innerHTML.includes("P-51"));
 click({airClear:""});A($("panelBody").innerHTML.includes("Tiger Moth"));
 console.log("PASS 0.5 market, museum, collection, search and filtering");
+// Exercise a pre-update slot, all three airports, cancellation and independent offline income.
+localStorage.removeItem(SAVE_KEY+"-pre056");
+s=initial("PEA",Date.now());s.credits=7654321;s.planes[0].due=Date.now()+900000;delete s.study;
+const original=JSON.stringify(s);localStorage.setItem(SAVE_KEY,original);s=load();advance(s,Date.now());persist();
+A.equal(localStorage.getItem(SAVE_KEY+"-pre056"),original);
+setTab("settings");A($("panelBody").innerHTML.includes("Airport saves"));click({slot:"2"});A.equal(pendingSlot,2);A.equal(homePick,"PEA");
+$("cancelAirport").onclick();A.equal(currentSlot,1);A.equal(s.credits,7654321);
+click({slot:"2"});$("startButton").onclick();A.equal(currentSlot,2);A.equal(s.credits,50);A.equal(s.home,"PEA");
+setAirportAuto(s,false,Date.now());s.build.parking=1;persist();setTab("settings");click({slot:"3"});homePick="ORD";$("startButton").onclick();A.equal(s.home,"ORD");A.equal(currentSlot,3);A.equal(rememberedSlot(),3);
+move(Date.now()+DAY_MS);setTab("settings");click({slot:"2"});A.equal(currentSlot,2);A(!s.operations.autoDispatch);A.equal(s.flights,0);A(s.traffic.earned>0);A(facilityEarned(s)>0);A.equal(s.study.active,0);
+setTab("income");click({stats:""});A($("panelBody").innerHTML.includes("Actual income mix"));A(!$("panelBody").innerHTML.includes("NaN"));
+click({settings:""});click({slot:"1"});A.equal(currentSlot,1);A(s.credits>7654321);A(s.flights>0);A.equal(s.build.parking,0);A.equal(localStorage.getItem(SAVE_KEY+"-pre056"),original);
+A.equal(slotData(3).home,"ORD");A.equal(slotData(2).home,"PEA");A.equal(load().credits,s.credits);
+move(Date.now()+1000);tick();A.equal(s.study.active,1000);
+console.log("PASS migration, original backup, creation, cancellation, 3 independent slots, 24h offline progress, active time and statistics");
 console.log("PASS application UI: welcome, visitor badge/panel, automatic fee toast, owned dispatch and save");
 `;
 const context={assert,console,Math,Date:FakeDate,Map,Set,Intl,document:{getElementById:id=>elements[id],createElement:tag=>tag==='canvas'?createCanvas(1,1):mk(tag),querySelectorAll:()=>[],addEventListener(){},activeElement:null,documentElement:mk('html')},window:{addEventListener(){}},requestAnimationFrame(){},setInterval(){},setTimeout(){},clearTimeout(){},localStorage:{setItem:(k,v)=>local.set(k,v),getItem:k=>local.get(k)||null,removeItem:k=>local.delete(k)},move:t=>clock=t,AbortSignal:{},URLSearchParams,fetch:async()=>({ok:false}),navigator:{},matchMedia:q=>({matches:q.includes("orientation: portrait")}),confirm:()=>true};

@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const code=['data.js','aviation.js','engine.js','traffic.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+const code=['data.js','aviation.js','economy.js','engine.js','traffic.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 const assert=globalThis.A;
 const t=Date.UTC(2026,11,18,18,0);
 let s=initial("PEA",t),p=s.planes[0];
@@ -242,6 +242,21 @@ reserve.visits.YYZ={count:1,earned:1000,first:t};achieve(reserve,t);assert(reser
  const normal=quote(z,p,{...other,miles:250}).pay,extra=quote(z,p,{...a,miles:250}).pay;
  assert(Math.abs(extra-1.25*normal)<2);
  console.log("PASS 0.5: 16 unlocks, missions, quotes, saved/offline landings, four collections, rotating liveries");
+}
+{
+ const city=initial("PEA",t);city.credits=1e10;city.seed=38;
+ assert(!startBuild(city,"authority",t));city.build.run=5;city.build.terminal=5;city.build.tower=4;city.build.cargo=2;city.build.regional=2;city.build.parking=4;
+ assert(startBuild(city,"authority",t));assert(startBuild(city,"retail",t));assert(startBuild(city,"warehouse",t));
+ assert(city.study.construction>0);assert(buy(city,"pa28",false,t));assert(city.study.aircraft>0);assert.equal(city.study.purchases,1);
+ const online=JSON.parse(JSON.stringify(city));advance(city,t+2*DAY_MS);
+ for(let i=1;i<=288;i++)advance(online,t+i*600000);
+ assert.deepEqual(city.study,online.study);assert.deepEqual(city.ledger,online.ledger);assert.equal(city.credits,online.credits);assert(city.study.sales>0&&city.study.passengers>0&&city.study.guests>0);
+ assert.equal(city.credits,1e10+city.earned-city.study.aircraft-city.study.construction);
+ assert.equal(revenueSummary(city,city.last).reduce((v,x)=>v+x.earned,0),city.earned);
+ const legacy=initial("PEA",t);delete legacy.study;legacy.build.run=6;legacy.build.parking=4;legacy.traffic.nextArrival=t+DAY_MS;legacy.planes[0].due=t+DAY_MS;
+ advance(legacy,t+HOUR_MS);assert.equal(legacy.earned,facilityRate(buildingBy.parking,4));assert.equal(legacy.study.earned,legacy.earned);
+ advance(legacy,t+2*HOUR_MS);assert.equal(legacy.earned-legacy.study.earned,baseRate(legacy,buildingBy.parking,4));
+ console.log("PASS 0.5.6 legacy boundary, airport authority, spending, business sales, passengers and offline equivalence");
 }
 console.log("PASS 0.4.1: FIFO landing & delivery queue, reduced exact offline holding income, arrival payout and Passport exactly once, batch snapshot, master/group switches, construction capacity, over-cap legacy migration, independent visitor/business revenue.");
 console.log("PASS 0.4.0: 466 unique real airport records, valid time zones, country progress, group CRUD/assignments, per-group strategy and Operations gate, range-safe batch preview/dispatch, manual bonus/exact-once, legacy migration, in-flight deletion safety, offline equivalence and unique exploration.");

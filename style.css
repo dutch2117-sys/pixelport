@@ -113,3 +113,4 @@
 .compare-upgrade{font-size:11px;color:#b9e4de;padding:6px 10px;margin:4px 0}
 .upgrade-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px;text-align:center}
 .upgrade-pair img{display:block;width:100%;border-radius:5px;margin-bottom:4px}
+.slot-row{margin-top:8px;padding:9px 0;border-top:1px solid var(--line)}.slot-row button{min-width:74px}#cancelAirport[hidden]{display:none}.statgrid strong{overflow-wrap:anywhere}

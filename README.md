@@ -1,5 +1,5 @@
-# Pixelport 0.5.0 — Aviation Collection
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.5.0 living-airport prototype. No build dependencies.
+# Pixelport 0.5.6 — Airport Economy
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.5.6 living-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling
@@ -86,3 +86,14 @@ The first expansion opens at runway 4, apron 4 or regional terminal 1. The secon
 Matching destinations earn a 25% assignment premium already included in the quote. Select Reachable assignments on the Flight Board or use Assignments first for a group. That strategy falls back to the best AC/min when no assignment is reachable. Automatic group strategy requires Operations level 1. The normal manual and heritage bonuses still apply. Completion credit arrives on landing. Military assignments are noncombat. All speeds, prices, ranges and unlocks are game values. Existing saves remain local under the same key.
 
 The new aviation.js script follows data.js and precedes engine.js. It defines the aircraft data, mission rules and original canvas artwork. Run node test-engine.cjs, node qa-ui.cjs and node qa-overhead.cjs to test the release. The graphics harness regenerates fleet50.png.
+
+
+## 0.5.1–0.5.6 — Airport Economy
+
+Settings → Airport saves supports three independent local airports. Slot 1 uses the original storage key. On first migration the previous save is backed up in the browser before writing the upgraded state. Export the original and each slot separately for portable copies. Open an inactive airport to settle offline revenue, arrivals and jobs. Use one tab at a time. No cloud sync.
+
+Income Report → Playtest statistics shows actual revenue shares since migration or creation, foreground time, spending, passenger movements and milestones. The HUD estimates recurring earnings using current conditions. Estimates and realized earnings can diverge. Sales are part of business revenue. No commissions are taken from flight pay.
+
+The Airport Authority, gift shop, lounge and freight warehouse are upgrades inside airport facilities. Runway development and service contracts raise visitor rates. The new shops, parking, fuel and café earn from completed movements. Passenger figures are simulated. Upper-level pricing has been revised. The 65/25/10 benchmark assumes a fully built Pella airport, one of each standard aircraft and the efficiency strategy. There are no forced income shares.
+
+Run node balance.cjs for the level comparison or node balance.cjs --long for fixed-fleet 7/30/90/180-day simulations. These test income mix and do not model purchase pacing. The simulation, UI and canvas tests are node test-engine.cjs, node qa-ui.cjs and node qa-overhead.cjs.
