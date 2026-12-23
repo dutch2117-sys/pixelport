@@ -40,6 +40,37 @@ ev.pointermove({pointerId:2,clientX:900,clientY:300});assert(camera.zoom>1.9&&ca
 ev.pointerup({pointerId:2});ev.pointermove({pointerId:1,clientX:3000,clientY:2400});assert.equal(camera.x,0);assert.equal(camera.y,0);
 for(const i of [0,1,12,23]){const a=expansionStand(i);for(const out of [true,false]){const path=remotePath(s.build,a,out);assert(path.some(x=>x[1]===929));assert(Number.isFinite(pointAlong(path,.5).x))}}
 console.log("PASS 0.4.2 campus expansion, gesture limits, transformed plot tap and parallel runway routing");
+// 0.6.1 visual-only stand assignment and parallel runway regression.
+{
+ const b={...s.build,run:8,apron:1,regional:0},main=ownedStandCount(b);
+ const props=[{model:"c172",id:1,phase:"ready"},{model:"b748f",id:2,phase:"ready"},{model:"a220",id:3,phase:"ready"}];
+ const guests=[{id:1,model:"c2",stand:0,color:0,arrival:t,due:t+90000}];
+ const prior=new Map(),reserved=new Map(),snap=JSON.stringify([props,guests,b]);
+ const layout=apronAssignments(props,guests,b,t,prior,reserved);
+ assert(layout.get(1)<main&&layout.get(2)>=main&&layout.get(3)>=main);
+ assert(reserved.get(1)>=main);
+ assert.equal(new Set([...layout.values(),...reserved.values()]).size,4);
+ const g=runwayGeometry(b),stand=expansionStand(layout.get(2)-main);
+ const jet={...props[1],phase:"flying",started:t,due:t+180000};
+ const visiting=expansionStand(reserved.get(1)-main);
+ for(const outbound of [true,false]){
+  const motion=Array.from({length:149},(_,j)=>renderOwned(jet,outbound?t+j*100:jet.due-14900+j*100,0,b,g,stand));
+  assert(motion.some(p=>Math.abs(p.y-929)<1&&p.x>200&&p.x<1300));
+  const visit=Array.from({length:149},(_,j)=>renderVisitor(guests[0],outbound?guests[0].due-14900+j*100:t+j*100,b,g,visiting));
+  assert(visit.some(p=>Math.abs(p.y-929)<1&&p.x>200&&p.x<1300));
+ }
+ assert.equal(apronAssignments([props[0],jet,props[2]],guests,b,t+900,prior,reserved).get(2),layout.get(2));
+ assert.equal(JSON.stringify([props,guests,b]),snap);
+ const many=Array.from({length:120},(_,i)=>({...props[i%3],id:i+1}));
+ const full=visualStands(many,b,t,new Map());
+ assert.equal(full.size,main+24);assert.equal(new Set(full.values()).size,full.size);
+ const local=visualStands(props,{...b,run:1},t,new Map());
+ assert([...local.values()].every(i=>i<main));
+ const state=JSON.stringify(s);
+ reducedGroundMotion=true;cb.shift()(1250);reducedGroundMotion=false;cb.shift()(1500);
+ assert.equal(JSON.stringify(s),state);
+ console.log("PASS 0.6.1 heavy and visitor gate assignment, both long-runway directions, 120-plane overflow, local fallback, motion toggle and untouched simulation");
+}
 const art=world.getContext("2d");fill(art,0,0,1536,720,"#0e2734");
 const seen=new Set();
 AVIATION.forEach((m,i)=>{

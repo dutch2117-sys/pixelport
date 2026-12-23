@@ -1,5 +1,7 @@
 "use strict";
 /* Original overhead pixel-art airport. This renderer never changes simulation state. */
+let reducedGroundMotion=false;
+try{const pref=localStorage.getItem("pixelport-ground-motion");reducedGroundMotion=pref===null?matchMedia("(prefers-reduced-motion: reduce)").matches:pref==="reduced"}catch{}
 const ART_W=1536,ART_H=720,SCENE_W=ART_W;
 const ART={landscape:null,facilities:null,aircraft:null,regional:null,revision:0};
 const ink="#26343c",clamp=(n,l,h)=>Math.min(h,Math.max(l,n));
@@ -222,7 +224,9 @@ function drawCar(c,x,y,col="#e7b74d",w=25,angle=0){
  fill(c,-w*.18,-7,w*.40,14,"#bedce3");fill(c,-w*.04,-7,w*.10,14,col);fill(c,w*.39,-6,3,4,"#fff6c5");fill(c,w*.39,2,3,4,"#fff6c5");c.restore()
 }
 function sceneBase(c,b,cl,night,jobs){
- campusGround(c,b,cl,campus(b));drawAirfield(c,b,cl);
+ const k=campus(b);
+ campusGround(c,b,cl,k);drawAirfield(c,b,cl);
+ accessRoad(c,b,k);freightDistrict(c,b,k);landsideDetails(c,b);
  for(let i=0;i<Math.min(7,b.terminal+1);i++)drawCar(c,468+i*47,104,["#d95946","#4c9ac4","#f2d46c","#e5e9e7"][i%4],28,Math.PI/2);
  for(const [id,p] of Object.entries(FRONT_PLOTS))drawStructure(c,id,p,b[id]||0,jobs.find(j=>j.id===id),cl);
  const g=runwayGeometry(b),a=apronGeometry(b);
@@ -299,11 +303,11 @@ function renderHolding(p,t,idx,b,g){
  const angle=(t-p.holdSince)/44000*Math.PI*2+idx*1.47,rx=ART_W*.38,ry=ART_H*.33;
  return {x:ART_W*.5+Math.cos(angle)*rx,y:ART_H*.49+Math.sin(angle)*ry,angle:Math.atan2(-Math.sin(angle)*rx,-Math.cos(angle)*ry),alt:65,parked:false,p,m:modelFor(p),guest:false,holding:true,size:47};
 }
-function renderVisitor(v,t,b,g){
- const elapsed=t-v.arrival,left=v.due-t,stand=guestStand(b,v.stand);if(elapsed<0||left<0)return null;let q;
- if(elapsed<VISIT_TAXI_MS)q=pointAlong(routeNodes(g,stand,false,b),elapsed/VISIT_TAXI_MS);
- else if(left<VISIT_TAXI_MS)q=pointAlong(routeNodes(g,stand,true,b),1-left/VISIT_TAXI_MS);
- else q={...stand,angle:0,alt:0,parked:true};
+function renderVisitor(v,t,b,g,remote=null){
+ const elapsed=t-v.arrival,left=v.due-t,stand=remote||guestStand(b,v.stand);if(elapsed<0||left<0)return null;let q;
+ if(elapsed<VISIT_TAXI_MS)q=pointAlong(remote?remotePath(b,stand,false):routeNodes(g,stand,false,b),elapsed/VISIT_TAXI_MS);
+ else if(left<VISIT_TAXI_MS)q=pointAlong(remote?remotePath(b,stand,true):routeNodes(g,stand,true,b),1-left/VISIT_TAXI_MS);
+ else q={...stand,angle:stand.angle||0,alt:0,parked:true};
  return {...q,p:v,m:visitorModel(v),guest:true,size:stand.size}
 }
 function drawActor(c,item,g,aspect=1){
@@ -325,6 +329,7 @@ function weatherOverlay(c,wt,ts,light,b,g,cl){
   fill(c,-k.edge,0,k.w,k.h,"rgba(13,29,61,"+light.dark+")");
   fill(c,-k.edge,0,k.w,310,gradient(c,0,310,[[0,"#0c1c4470"],[1,"#0c1c4400"]]));
   if(light.night){
+   litCampus(c,b,k);
    
    lightsAlong(c,g,true);if(k.stage===2)lightsAlong(c,{left:65-k.edge,right:ART_W+k.edge-65,top:874,bottom:984},true);
    for(const [id,p] of Object.entries(FRONT_PLOTS)){const lv=b[id]||0;if(!lv)continue;const q=buildingBox(id,p,lv);
@@ -342,7 +347,7 @@ function weatherOverlay(c,wt,ts,light,b,g,cl){
 function startAirportArt(){
  const canvas=document.getElementById("world"),ctx=canvas.getContext("2d");canvas.width=ART_W;canvas.height=ART_H;ctx.imageSmoothingEnabled=true;
  const base=document.createElement("canvas");base.width=ART_W;base.height=ART_H;const bg=base.getContext("2d");bg.imageSmoothingEnabled=true;
- const cam=bindMapCamera(canvas),lastStand=new Map();let oldGame=null;
+ const cam=bindMapCamera(canvas),lastStand=new Map(),guestSlots=new Map();let oldGame=null;
  let baseKey="",climateKey="",climate=null,light={dark:0,warm:0,night:false},lastFrame=0,aspect=1,lastSizing=-1000;
  function updateAspect(){const r=canvas.getBoundingClientRect(),fit=typeof getComputedStyle==="function"&&getComputedStyle(canvas).objectFit==="fill";aspect=fit&&r.width>0&&r.height>0?(r.height/ART_H)/(r.width/ART_W):1}
  loadOverheadArt();
@@ -355,19 +360,27 @@ function startAirportArt(){
   if(nextKey!==baseKey){base.width=k.w;base.height=k.h;bg.translate(k.edge,0);sceneBase(bg,b,climate,light.night,jobs);baseKey=nextKey}
   ctx.clearRect(0,0,ART_W,ART_H);ctx.save();ctx.translate(cam.x*ART_W,cam.y*ART_H);ctx.scale(cam.zoom*ART_W/k.w,cam.zoom*ART_H/k.h);ctx.drawImage(base,0,0);ctx.translate(k.edge,0);
   const g=runwayGeometry(b),actors=[],fleet=s?s.planes:[];
-  const standCount=ownedStandCount(b);let slot=0;
-  if(oldGame!==s){lastStand.clear();oldGame=s}
-  const maxShown=Math.min(ownedCapacity(b),standCount+k.stage*12);
-  for(const p of fleet){if(p.phase==="ready"&&slot<maxShown){const where=slot<standCount?{...ownedStand(b,slot),angle:0}:expansionStand(slot-standCount);lastStand.set(p.id,slot);actors.push({...where,p,m:modelFor(p),parked:true,alt:0});slot++}if(slot===maxShown)break}
-  if(k.stage){const pos=(ts/39000)%1;drawCar(ctx,120-k.edge+pos*(k.w-240),738,"#ecb947",35);drawCar(ctx,1416+k.edge-pos*(k.w-240),762,"#f4f4e8",39,Math.PI)}
-  for(let i=0;i<fleet.length&&actors.length<36;i++){const p=fleet[i];if(p.phase==="flying"){const ix=t-p.started<15000?(lastStand.get(p.id)??i):slot;const remote=ix>=standCount&&ix<maxShown?expansionStand(ix-standCount):null;const a=renderOwned(p,t,ix,b,g,remote);if(a)actors.push(a)}}
+  const standCount=ownedStandCount(b);
+  if(oldGame!==s){lastStand.clear();guestSlots.clear();oldGame=s}
+  const layout=apronAssignments(fleet,s?.traffic?.active||[],b,t,lastStand,guestSlots);
+  for(const p of fleet){
+   const ix=layout.get(p.id);
+   if(ix===undefined)continue;
+   const remote=ix>=standCount?expansionStand(ix-standCount):null;
+   if(p.phase==="ready"){
+    const where=remote||{...ownedStand(b,ix),angle:0};
+    actors.push({...where,p,m:modelFor(p),parked:true,alt:0});
+   }else{
+    const item=renderOwned(p,t,ix,b,g,remote);
+    if(item)actors.push(item);
+   }
+  }
   let circles=0;for(const p of fleet){if(p.phase==="holding"&&p.holdReason==="arrival"){actors.push(renderHolding(p,t,circles++,b,g));if(circles>=4)break}}
-  if(s?.traffic)for(const v of s.traffic.active){const a=renderVisitor(v,t,b,g);if(a)actors.push(a)}
+  if(s?.traffic)for(const v of s.traffic.active){const slot=guestSlots.get(v.id);const a=renderVisitor(v,t,b,g,slot>=standCount?expansionStand(slot-standCount):null);if(a)actors.push(a)}
   if(!s){const p={model:"c172",edition:false};actors.push({...ownedStand(b,2),p,m:modelFor(p),angle:0,parked:true,alt:0})}
-  const a=apronGeometry(b),progress=(ts/28000)%1;drawCar(ctx,a.left+progress*(a.right-a.left-40),a.top+8,"#eac44e",27);
-  if((b.regional||0)>0){const z=(ts/36000+.47)%1;drawCar(ctx,a.right-30-z*(a.right-a.left-65),a.bottom-7,"#d8e9dd",31,Math.PI)}
+  if(!reducedGroundMotion)groundTraffic(ctx,b,k,ts,actors);
   actors.sort((a,b)=>(a.y+(a.alt||0))-(b.y+(b.alt||0)));for(const item of actors)drawActor(ctx,item,g,aspect);
-  weatherOverlay(ctx,wt,ts,light,b,g,climate);ctx.restore();
+  weatherOverlay(ctx,wt,reducedGroundMotion?0:ts,light,b,g,climate);ctx.restore();
  }
  requestAnimationFrame(frame);
  canvas.addEventListener("click",e=>{

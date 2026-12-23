@@ -109,7 +109,7 @@ function crane(c,p){
 }
 function expansionStand(i){
  const side=i%2?1:-1,j=Math.floor(i/2),col=Math.floor(j/6),row=j%6;
- return {x:768+side*(850+col*160),y:130+row*88,angle:side*Math.PI/2,size:77,alt:0,parked:true};
+ return {x:768+side*(850+col*160),y:130+row*88,angle:(col?-side:side)*Math.PI/2,size:77,alt:0,parked:true};
 }
 function campusGround(c,b,cl,k){
  c.save();c.translate(-k.edge,0);c.scale(k.w/ART_W,k.h/ART_H);backScene(c,cl);c.restore();
@@ -122,7 +122,7 @@ function campusGround(c,b,cl,k){
   line(c,lane,80,lane,625,"#f2ca53",4);
   for(let i=0;i<6*k.stage;i++){
    const p=expansionStand(2*i+(side>0?1:0));
-   c.strokeStyle="#ffe193";c.lineWidth=2;c.strokeRect(p.x-41,p.y-40,82,80);line(c,p.x,p.y,lane,p.y,"#f9cf55",2);
+   c.strokeStyle="#ffe193";c.lineWidth=2;c.strokeRect(p.x-41,p.y-40,82,80);line(c,p.x,p.y,i>=6?(side<0?left+36:right-36):lane,p.y,"#f9cf55",2);
   }
   if(k.stage===2){pavement(c,lane-19,610,38,140,"#9499a3","#787c88");line(c,lane,610,lane,750,"#f0c957",4)}
   const turn=side<0?runwayGeometry(b).left:runwayGeometry(b).right;
@@ -131,14 +131,16 @@ function campusGround(c,b,cl,k){
  }
  pavement(c,left,724,right-left,52,"#939398","#757780");
  for(const xx of [left+36,right-36]){
+  if(k.stage===2){pavement(c,xx-16,80,32,544,"#939398","#757780");line(c,xx,80,xx,625,"#f0c957",4)}
   pavement(c,xx-20,620,40,k.stage===2?305:132,"#9499a3","#787c88");
   line(c,xx,620,xx,k.stage===2?925:750,"#f0c957",4);
  }
  line(c,left+36,750,right-36,750,"#f0c957",4);
  if(k.stage===1){
-  for(let i=0;i<8;i++)shed(c,150+160*i,786,134,64,i%2?"#417097":"#658eaa");
+  for(const i of [0,7])shed(c,150+160*i,786,134,64,i%2?"#417097":"#658eaa");
  }else{
   for(let i=0;i<14;i++){
+   if(i!==2&&i!==11)continue;
    const x=left+142+i*130;
    fill(c,x,779,85,55,"#808894");fill(c,x+3,782,79,48,"#afb4b7");
    for(let j=0;j<3;j++){fill(c,x+7+j*24,788,20,35,["#3e7096","#e5ab5e","#bc5b47"][(i+j)%3]);fill(c,x+9+j*24,790,16,3,"#ffefca")}
@@ -187,8 +189,9 @@ function remotePath(b,stand,departing){
  const k=campus(b),left=stand.x<0,dir=left?1:-1;
  const near=left?-20:ART_W+20,outer=left?86-k.edge:ART_W+k.edge-86;
  const g=runwayGeometry(b),y=k.stage===2?929:g.foot;
- const nodes=[[stand.x,stand.y],[near,stand.y],[near,558]];
- if(k.stage===2)nodes.push([near,750],[outer,750],[outer,y]);
+ const outside=k.stage===2&&Math.abs(stand.x-768)>950;
+ const nodes=outside?[[stand.x,stand.y],[outer,stand.y]]:[[stand.x,stand.y],[near,stand.y],[near,558]];
+ if(k.stage===2){if(!outside)nodes.push([near,750],[outer,750]);nodes.push([outer,y])}
  const far=left?ART_W+k.edge:-k.edge;
  if(departing)return [...nodes,[far-dir*220,y],[far+dir*84,y-110,110]];
  return [[far+dir*84,y-110,110],[far-dir*230,y],...nodes.reverse()];
@@ -214,4 +217,212 @@ function previewPair(b,id){
   return c.toDataURL();
  });
  previewCache={key,urls};return urls;
+}
+
+// The stand map belongs to the renderer only. Nothing here changes a parking limit or trip.
+const heavyModels=new Set(["connie","c130","c2","beluga","b748f","an26"]);
+function largeAirframe(m){return heavyModels.has(m.id)||(PLANE_SIZES[m.id]||0)>=175}
+function visualStands(fleet,b,t,previous,reserved=[]){
+ const central=ownedStandCount(b),total=central+campus(b).stage*12;
+ const taken=new Set([...reserved].filter(i=>i>=0)),layout=new Map();
+ function place(p){
+  const outer=largeAirframe(modelFor(p))&&total>central,old=previous.get(p.id);
+  const free=i=>i>=0&&i<total&&!taken.has(i);
+  let i=free(old)&&(old>=central)===outer?old:outer?central:0;
+  while(i<total&&!free(i))i++;
+  if(i===total){i=0;while(i<total&&!free(i))i++}
+  if(i===total)return;
+  taken.add(i);layout.set(p.id,i);previous.set(p.id,i);
+ }
+ // A newly opened stand can admit the next plane while the previous one is taxiing.
+ for(const p of fleet)if(p.phase==="flying"&&t>=p.started&&t-p.started<15000)place(p);
+ for(const big of [true,false])for(const p of fleet){
+  if(taken.size===total)break;
+  if((p.phase==="ready"||p.phase==="flying"&&p.due-t<=15000&&p.due>=t)&&largeAirframe(modelFor(p))===big&&!layout.has(p.id))place(p);
+ }
+ return layout;
+}
+function terminalPier(c,side,stage,b){
+ const x=side<0?0:ART_W,center=x+side*(stage===2?162:140);
+ const width=stage===2?52:32,left=center-width/2;
+ const count=Math.min(6,2+Math.floor((b.terminal||1)/2)+(b.regional?1:0));
+ const end=130+(count-1)*88+34;
+ fill(c,left+6,82,width,end-76,"#14283155");
+ fill(c,left,74,width,end-74,"#183b53");
+ fill(c,left+3,77,width-6,end-84,"#6fb7cf");
+ fill(c,left+7,78,width-14,end-87,"#e0ece9");
+ for(let y=81;y<end-12;y+=14){
+  fill(c,left+3,y,width-6,3,"#507993");
+  fill(c,left+8,y,width-16,2,"#b3c9cf");
+ }
+ for(let i=0;i<count;i++){
+  const y=130+i*88;
+  for(const d of stage===2?[-1,1]:[-side]){
+   const start=center+d*(width/2-4),stop=center+d*(stage===2?49:35);
+   const xx=Math.min(start,stop),w=Math.abs(stop-start);
+   fill(c,xx,y-9,w,19,"#2a4657");fill(c,xx,y-7,w,10,"#d9ebef");
+   for(let j=3;j<w;j+=6)fill(c,xx+j,y-6,2,12,"#7a98a5");
+   fill(c,stop-6,y-11,12,22,"#253743");fill(c,stop-5,y-9,10,14,"#ffc353");
+  }
+  const hue=side<0?"#047a9d":"#b9592b";
+  rectangle(c,center-15,y-13,30,26,3,hue,"#e9f0e3",2);
+  c.save();c.fillStyle="#fff";c.font="bold 17px monospace";c.textAlign="center";c.fillText((side<0?"A":"B")+(i+1),center,y+6);c.restore();
+ }
+ if(stage===2)glassHall(c,left-4,52,width+8,53,1,side<0?"#1587a0":"#d57741");
+}
+function accessRoad(c,b,k){
+ if(!k.stage&&!b.parking&&b.terminal<2)return;
+ const x=-k.edge,w=k.w;
+ fill(c,x,9,w,49,"#b6bbb6");fill(c,x,13,w,41,"#545e68");
+ for(let i=x+4;i<x+w;i+=38)fill(c,i,32,20,3,"#f1e9c5");
+ fill(c,596,33,58,28,"#545e68");
+ for(let i=0;i<7;i++)fill(c,598+8*i,56,5,12,"#f7f5e6");
+ for(let i=37;i<k.w;i+=148){
+  fill(c,x+i,53,4,12,ink);fill(c,x+i-3,51,10,5,"#fff2ab");
+ }
+ if(k.stage)for(const side of [-1,1])terminalPier(c,side,k.stage,b);
+}
+function freightDistrict(c,b,k){
+ if(!k.stage)return;
+ const n=Math.min(6,(b.cargo||0)+1);
+ for(let i=0;i<n;i++){
+  const x=768+(i%2?1:-1)*(80+Math.floor(i/2)*160)-74;
+  const y=786;
+  shed(c,x,y,148,72,i%2?"#387794":"#c06836");
+  for(let j=0;j<3;j++){
+   fill(c,x+16+40*j,y+43,34,29,ink);
+   fill(c,x+19+40*j,y+46,28,23,"#9aa8af");
+   for(let r=0;r<4;r++)fill(c,x+20+40*j,y+49+5*r,26,2,"#738693");
+   fill(c,x+20+40*j,y+41,26,3,"#ffdc80");
+  }
+ }
+ if(k.stage===2){
+  for(const side of [-1,1]){
+   const x=side<0?-230:1516;
+   for(let j=0;j<3;j++){
+    const y=794+j*21;
+    fill(c,x,y,245,18,"#3f4b58");
+    for(let a=0;a<4;a++){
+     const u=x+a*61+2;
+     fill(c,u,y+1,56,14,["#619ab0","#cc633d","#f2ba65","#4b867a"][(a+j)%4]);
+     for(let xx=u+4;xx<u+55;xx+=7)fill(c,xx,y+2,2,12,"#ffffff50");
+    }
+   }
+   if(b.cargo>=3){
+    for(const dx of [18,211]){fill(c,x+dx,783,11,73,"#553d32");fill(c,x+dx+2,784,6,70,"#ffb53c")}
+    fill(c,x+7,782,226,13,"#a45122");fill(c,x+7,782,226,7,"#ffc253");
+    fill(c,x+90,779,26,20,ink);fill(c,x+93,782,20,11,"#a5e7ec");
+   }
+  }
+ }
+}
+function serviceVehicle(c,x,y,type,dir=1){
+ c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1);
+ const bus=type==="bus",fuel=type==="fuel",w=bus?50:fuel?43:23;
+ fill(c,3,4,w,9,"#1e293966");
+ for(const a of [4,w-10])fill(c,a,-11,7,22,"#203038");
+ fill(c,0,-9,w,18,"#162e43");fill(c,1,-8,w-2,16,bus?"#54c9da":fuel?"#f2f2df":"#ffbc47");
+ fill(c,w-10,-7,6,14,"#29546b");fill(c,w-3,-7,3,4,"#fffac5");fill(c,w-3,4,3,4,"#fffac5");
+ if(bus)for(let i=3;i<36;i+=7){fill(c,i,-7,5,14,"#225379");fill(c,i,-4,7,8,"#e4fbef")}
+ if(fuel){rectangle(c,-6,-9,34,18,7,"#faf4df",ink,2);fill(c,-4,-2,30,5,"#dc5544");fill(c,5,-8,3,16,"#899fa7")}
+ if(type==="bags")for(let i=1;i<=2;i++){
+  fill(c,-i*22,0,22,3,ink);fill(c,-i*22,-8,18,16,ink);
+  fill(c,2-i*22,-6,14,12,i===1?"#6ba6c1":"#e8824c");
+  fill(c,8-i*22,-6,2,12,"#fde5af");
+ }
+ c.restore();
+}
+function groundTraffic(c,b,k,ts,actors){
+ const a=apronGeometry(b),cycle=(period,offset=0)=>(ts/period+offset)%1;
+ if(k.stage||b.parking||b.terminal>=2){
+  for(let i=0;i<2+k.stage*2;i++){
+   const dir=i%2?-1:1,x=768+dir*(cycle(32000+i*1800,i*.281)-.5)*(k.w+120);
+   if(i===0&&b.terminal>=3)serviceVehicle(c,x,44,"bus");
+   else drawCar(c,x,dir===1?44:23,["#e9b545","#e8ecee","#c84838","#438ab2"][i%4],24,dir===1?0:Math.PI);
+  }
+ }
+ const stop=actors.find(item=>item.parked&&item.x>a.left&&item.x<a.right);
+ const stopX=stop?stop.x:a.left+(a.right-a.left)*.52;
+ const t=cycle(34000),u=t<.38?t/.38:t<.62?1:(1-t)/.38;
+ serviceVehicle(c,a.left+45+(stopX-a.left-45)*u,a.top+7,"bags",t<.62?1:-1);
+ if(b.fuel||b.regional){
+  const v=cycle(43000,.27),z=v<.42?v/.42:v<.58?1:(1-v)/.42;
+  serviceVehicle(c,a.right-22-(a.right-22-stopX)*z,a.bottom-5,"fuel",v<.58?-1:1);
+ }
+ if(k.stage){
+  serviceVehicle(c,115-k.edge+cycle(39000)*(k.w-230),738,"bus");
+  serviceVehicle(c,ART_W+k.edge-115-cycle(51000,.33)*(k.w-230),762,"bags",-1);
+ }
+}
+function litCampus(c,b,k){
+ if(b.terminal>=4){
+  const w=260+16*(b.terminal-4);
+  for(let i=0;i<2;i++)for(let j=0;j<4;j++){
+   const x=624+(i?1:-1)*(w/2-14-j*15);
+   if(j===2&&i===1)continue;
+   fill(c,x-5,222,10,18,"#ffc578b0");fill(c,x-5,222,10,4,"#fff6bd");
+  }
+ }
+ if(k.stage||b.parking||b.terminal>=2)for(let x=37-k.edge;x<ART_W+k.edge;x+=148){
+  ellipse(c,x,54,20,13,"#ffe88623");fill(c,x-4,51,10,5,"#fff1a9");
+ }
+ if(k.stage)for(const side of [-1,1]){
+  const x=(side<0?0:ART_W)+side*(k.stage===2?162:140);
+  for(let j=0;j<Math.min(6,2+Math.floor((b.terminal||1)/2)+(b.regional?1:0));j++){
+   for(const d of [-1,1])fill(c,x+d*11-3,104+j*88,6,10,"#ffea9c");
+  }
+ }
+}
+
+// Visitor reservations last through taxi-out. The map is discarded on an airport switch.
+function apronAssignments(fleet,visits,b,t,previous,guests){
+ const central=ownedStandCount(b),active=new Set(visits.map(v=>v.id));
+ for(const id of guests.keys())if(!active.has(id)||campus(b).stage!==2)guests.delete(id);
+ const owned=visualStands(fleet,b,t,previous,guests.values());
+ if(campus(b).stage===2){
+  const used=new Set([...owned.values(),...guests.values()]);
+  for(const v of visits){
+   if(guests.has(v.id))continue;
+   // A negative index keeps a visitor at the main terminal for the entire visit.
+   let slot=-1;
+   if(largeAirframe(modelFor(v)))for(let i=central+23;i>=central;i--)if(!used.has(i)){slot=i;used.add(i);break}
+   guests.set(v.id,slot);
+  }
+ }
+ return owned;
+}
+function landsideDetails(c,b){
+ if(b.terminal>=3){
+  // Separate arrivals and departures entrances and covered curbside shelters.
+  for(const x of [445,737]){
+   fill(c,x,112,68,12,"#263d4d");fill(c,x+2,112,64,5,"#b3e5e9");
+   for(let j=0;j<5;j++)fill(c,x+j*15,100,3,16,"#eee3c3");
+  }
+ }
+ if(b.parking>=2){
+  const rows=b.parking>=5?2:1;
+  for(let j=0;j<rows;j++){
+   const x=1020+j*236;
+   pavement(c,x,74,216,50,"#77828b","#566574");
+   for(let i=0;i<7;i++){
+    fill(c,x+4+i*30,78,2,36,"#f6eac9");
+    if((i+j)%4!==1)drawCar(c,x+19+i*30,96,["#eec347","#c74845","#4088af","#e2f2f2"][(i+2*j)%4],28,Math.PI/2);
+   }
+  }
+ }
+ if(b.terminal>=6){
+  const level=b.terminal;
+  for(const side of [-1,1]){
+   const width=28+(level-6)*4,x=side<0?440:808-width;
+   glassHall(c,x,202,width,72,2,"#168d9f");
+   fill(c,x+4,206,width-8,8,"#438394");
+  }
+ }
+ if(b.run>=4){
+  for(const x of [21,1497]){
+   fill(c,x-7,374,31,16,"#868e8e");fill(c,x-4,376,25,5,"#e7e3ba");
+   fill(c,x,58,17,319,"#8e9995");fill(c,x+7,58,3,319,"#f6e7a8");
+   for(let y=80;y<360;y+=32){fill(c,x-3,y,5,5,"#fff1ad");fill(c,x+15,y,5,5,"#fff1ad")}
+  }
+ }
 }
