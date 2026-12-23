@@ -238,6 +238,20 @@ Use smaller aircraft sprites. Keep the selected opportunity on one line with the
 
 Proceed with the revised six-row landscape mockup as the Flight Board design reference. Show full airport name and location in the expanded dropdown. Next planning topic is airline partnerships, visitor traffic and commercial expansion.
 
+**Round 3 approved — Airline partnerships and commercial expansion (C, D, D, C, C, C, C, D, E)**
+
+1. Fictional airlines with realistic fleets, distinctive liveries and geographic identities.
+2. Continue automatic independent visitor traffic alongside periodic airline proposals. These partnerships use visiting aircraft and are separate from owned-aircraft destination contracts.
+3. Successful renewals can lead to permanent partnerships. Offer optional automatic renewal.
+4. Visitor gate capacity depends on aircraft size and flight frequency. Keep it separate from owned parking and holding.
+5. Businesses earn guaranteed base income plus activity-driven earnings.
+6. Automatically track passenger and freight activity for income and upgrade unlocks.
+7. Preserve the balanced 65% owned / 25% visitors including partnerships / 10% business benchmark while allowing specialization. No enforced shares.
+8. Expanded buildings and gates, airline liveries, animated ground vehicles and optional reduced animation for performance.
+9. Separate passenger and cargo hub slots, starting limited and expanding through major milestones.
+
+Example rates, durations, capacity thresholds, facility lists and bonus values remain subject to tuning.
+
 No 0.6 implementation authorized yet.
 
 ### PT-16 — Large-aircraft stands and long-runway traffic
