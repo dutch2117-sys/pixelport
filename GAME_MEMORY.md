@@ -308,7 +308,19 @@ Keep the slightly overhead pixel view and visible aircraft planforms. Anchor the
 
 Before implementing 0.6.2, revisit single-airport classification progression. The player proposes starting with a local airfield and earning access to purchase larger airports through objectives. Newly acquired sites start largely undeveloped. Previous sites remain operational and upgradeable, helping fund future acquisitions. Military and historical airfields could be optional branches.
 
-The player favors multiple airports per tier across different countries, purchasable continent or region operating licenses, and a bonus for flying between two owned airports. License boundaries, unlocks, prices, bonus amounts, stacking and the remaining network design are open. Preserve 0.6.1 while discussing. No network implementation authorized.
+**Network decisions approved for planning — C, C, B, B, C with aircraft restrictions, C, C, B, C**
+
+1. Continental licenses followed by regional expansion licenses. Exact boundaries and prices open.
+2. Allow multiple airports at each tier across countries. Headquarters upgrades expand airport management slots to eventual unlimited ownership.
+3. Each site starts largely undeveloped and has a fixed maximum classification.
+4. Variable network bonus for flights between owned airports, 20–35% based on geography and hub status. Apply highest applicable tier only.
+5. Owned destinations are always available subject to aircraft compatibility and range. Permanent scheduled routes unlock later. Aircraft classes require suitable airport specifications, including at the destination. Large freighters cannot serve local airfields. Exact class matrix and migration rules still open.
+6. Hard limits on aircraft assignments per route. No diminishing-return overflow. Directionality, upgrades and treatment of one-off flights still open.
+7. All airports available when qualified, with rotating acquisition discounts.
+8. Unlockable airport managers with configurable strategies.
+9. Unlock any reachable region, with neighboring-region discounts.
+
+These decisions take precedence over conflicting single-airport progression proposals. Reconcile the 0.6.2 roadmap and legacy saves before development. No network implementation authorized. Live version remains 0.6.1.
 
 ### PT-16 — Large-aircraft stands and long-runway traffic
 
