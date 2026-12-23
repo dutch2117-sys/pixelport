@@ -304,6 +304,12 @@ Keep the slightly overhead pixel view and visible aircraft planforms. Anchor the
 
 **0.6.1 Airport Transformation implemented December 23, 2026.** Player requested immediate development before playtesting. Existing levels reveal numbered gate wings with boarding bridges, cargo sheds and container yards, parking, perimeter access, moving buses, baggage tractors, fuel trucks and night lighting. Device-local reduced motion hides incidental vehicles and stills precipitation. No changes to simulation, capacity, payout or flight timing. Renderer checks include long-runway arrivals and departures, 120 aircraft, unchanged simulation and local fallback. iPhone playtest pending. 0.6.2 progression is next.
 
+### Airport network direction under discussion — December 23, 2026
+
+Before implementing 0.6.2, revisit single-airport classification progression. The player proposes starting with a local airfield and earning access to purchase larger airports through objectives. Newly acquired sites start largely undeveloped. Previous sites remain operational and upgradeable, helping fund future acquisitions. Military and historical airfields could be optional branches.
+
+The player favors multiple airports per tier across different countries, purchasable continent or region operating licenses, and a bonus for flying between two owned airports. License boundaries, unlocks, prices, bonus amounts, stacking and the remaining network design are open. Preserve 0.6.1 while discussing. No network implementation authorized.
+
 ### PT-16 — Large-aircraft stands and long-runway traffic
 
 - User wants larger planes to park at specific tarmac locations so the longer runway sees more regular use. Visual adjustment only.
