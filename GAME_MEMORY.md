@@ -221,6 +221,10 @@ Exact thresholds, financial mechanism and prices remain open.
 6. Reward increased flight income, a completion bonus, reputation and improved destination relationships.
 7. One aircraft per contract in 0.6. Larger contracts may be considered later.
 
+**Flight Board design direction — player request**
+
+Use the full screen for the Flight Board. Prioritize aircraft that have been idle longest. Each row has a small aircraft image on the left, then aircraft name, range and speed, then a flight opportunity dropdown for that plane. A compact sort control at the top orders opportunities across all dropdowns, including new destinations and highest AC/hour. Proposed interpretation for review is longest idle at the top of the vertical list. Dispatch interaction and portrait layout still open.
+
 No 0.6 implementation authorized yet.
 
 ### PT-16 — Large-aircraft stands and long-runway traffic
