@@ -1,0 +1,125 @@
+"use strict";
+// Company time is absolute. A single ledger settles every airport, including inactive ones.
+const airportBy=Object.fromEntries(AIRPORTS.map(a=>[a.code,a]));
+const modelBy=Object.fromEntries(MODELS.map(m=>[m.id,m]));
+const sites=["PEA","OOA","TNU"];
+const catalog=["c172","pa28","c182","bonanza","baron","c208"].map(id=>modelBy[id]);
+const plans={
+ run:["Grass strip","Open the runway",5000,15,3],
+ terminal:["Terminal","Serve passengers and increase fares",3000,20,3],
+ apron:["Apron","Two additional stands per upgrade",2000,15,3],
+ hangar:["Hangar","Maintain larger aircraft",3000,30,3],
+ tower:["Control tower","Automatic visitor fees",7000,75,3],
+ cafe:["Airport café","Earn every minute",4500,45,3],
+ ground:["Ground crew","Reduce auto wait to 8, 4 or 1 min",12000,90,3]
+};
+const basics=["run","terminal","apron","hangar"];
+const openField=f=>basics.every(k=>f.b[k]);
+const newField=code=>({code,b:{run:0,terminal:0,apron:0,hangar:0,tower:0,cafe:0,ground:0},job:null,planes:[],trips:0,visits:{},auto:true,receipts:[0,0,0],guests:0});
+function company(name,code,color,logo,t){
+ if(!sites.includes(code))throw Error("Unknown site");
+ return {version:2,name,logo,color,active:code,cash:25000,fields:[newField(code)],next:1,last:t,sort:"rate",revision:0};
+}
+const field=g=>g.fields.find(f=>f.code===g.active);
+const capacity=f=>Math.min(f.b.apron,f.b.hangar)*2;
+const buildCost=(f,k)=>plans[k][2]*4**f.b[k];
+const waitMs=f=>[15,8,4,1][f.b.ground]*60000;
+const purchaseCost=(f,m)=>Math.round(m.price*(1+Math.min(5,f.planes.filter(p=>p.model===m.id).length)*.08));
+const need=m=>m.run;
+const qualifies=f=>openField(f)&&f.trips>=12&&Object.keys(f.visits).length>=5&&f.planes.length>=2;
+const priceSite=g=>65000*g.fields.length;
+const miles=(a,b)=>{
+ const r=Math.PI/180;
+ return Math.round(7917.6*Math.asin(Math.min(1,Math.sqrt(Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2))));
+};
+const distances=new Map();
+function nearby(code){
+ if(!distances.has(code))distances.set(code,AIRPORTS.filter(a=>a.code!==code).map(a=>({code:a.code,mi:miles(airportBy[code],a)})).sort((a,b)=>a.mi-b.mi));
+ return distances.get(code);
+}
+function build(g,f,k,t){
+ const spec=plans[k];
+ if(!spec||f.job||f.b[k]>=spec[4]||(!f.planes.length&&(!basics.includes(k)||f.b[k])))return false;
+ const cost=buildCost(f,k);
+ if(g.cash<cost)return false;
+ g.cash-=cost;f.job={k,start:t,end:t+spec[3]*1000*6**f.b[k]};return true;
+}
+function buy(g,f,m,t){
+ if(!catalog.includes(m)||!openField(f)||f.planes.length>=capacity(f)||Math.min(f.b.hangar,f.b.run)<need(m))return false;
+ const cost=purchaseCost(f,m);
+ if(cost>g.cash)return false;
+ g.cash-=cost;f.planes.push({id:g.next++,model:m.id,ready:t,trips:0,earned:0});return true;
+}
+function acquire(g,code){
+ if(!sites.includes(code)||g.fields.some(f=>f.code===code)||!g.fields.every(qualifies)||g.cash<priceSite(g)+23000)return false;
+ g.cash-=priceSite(g);g.fields.push(newField(code));g.active=code;return true;
+}
+function networkBusy(g,f,code){
+ return [f,g.fields.find(x=>x.code===code)].some(x=>x.planes.some(p=>p.flight?.network&&p.flight.code===(x===f?code:f.code)));
+}
+function quoteTrip(f,p,d,network,manual){
+ const m=modelBy[p.model],ms=Math.round((45+d.mi*3.1*125/m.speed)*1000);
+ const pay=Math.round(ms/60000*750*m.mult*(1+.1*(f.b.terminal-1))*(1+Math.min(.35,d.mi/1800))*(1+(network?.2:0)+(manual?.05:0)));
+ return {...d,ms,pay,network,rate:Math.round(pay*3600000/ms)};
+}
+function offers(g,f,p,t,manual=true){
+ const m=modelBy[p.model],fixed=[],regular=[];
+ for(const d of nearby(f.code)){
+  if(d.mi>m.range)break;
+  const other=g.fields.find(x=>x.code===d.code);
+  if(other){
+   if(openField(other)&&other.b.run>=need(m)&&!networkBusy(g,f,d.code))fixed.push(quoteTrip(f,p,d,true,manual));
+  }else regular.push(d);
+ }
+ if(!f.trips&&f.planes.length===1)return fixed.concat(regular.slice(0,3).map(d=>quoteTrip(f,p,d,false,manual)));
+ const epoch=Math.floor(t/1800000),pool=regular.slice(0,3),rest=regular.slice(3);
+ const short=rest.filter(d=>d.mi<=170),far=rest.filter(d=>d.mi>170);
+ for(const group of [short,far])for(let i=0;i<Math.min(4,group.length);i++)pool.push(group[(epoch*7+i)%group.length]);
+ return fixed.concat(pool.map(d=>quoteTrip(f,p,d,false,manual)));
+}
+function depart(g,f,p,code,t,manual=true){
+ if(!p||p.flight||!openField(f))return false;
+ const r=offers(g,f,p,t,manual).find(x=>x.code===code);
+ if(!r)return false;
+ p.flight={...r,start:t,end:t+r.ms,manual};return true;
+}
+function credit(g,f,i,n){g.cash+=n;f.receipts[i]+=n}
+function tickIncome(g,f,from,to){
+ const due=(every)=>Math.floor(to/every)-Math.floor(from/every);
+ if(f.b.tower){
+  const n=due(180000);f.guests+=n;credit(g,f,1,n*2100*f.b.tower);
+ }
+ if(f.b.cafe)credit(g,f,2,due(60000)*230*f.b.cafe);
+}
+function advance(g,t){
+ if(t<=g.last)return;
+ // Process simultaneous landings before dispatch so a network slot is never double booked.
+ while(g.last<t){
+  let at=t;
+  for(const f of g.fields){
+   if(f.job)at=Math.min(at,f.job.end);
+   for(const p of f.planes)at=Math.min(at,p.flight?p.flight.end:f.auto?p.ready+waitMs(f):Infinity);
+  }
+  at=Math.max(g.last,at);
+  for(const f of g.fields){
+   tickIncome(g,f,g.last,at);
+   if(f.job&&f.job.end<=at){f.b[f.job.k]++;f.job=null}
+   for(const p of f.planes){
+    const r=p.flight;if(!r||r.end>at)continue;
+    credit(g,f,0,r.pay);p.earned+=r.pay;p.trips++;f.trips++;
+    const v=f.visits[r.code]??={count:0,pay:0};v.count++;v.pay+=r.pay;
+    p.ready=at;delete p.flight;
+   }
+  }
+  for(const f of g.fields)for(const p of f.planes)if(f.auto&&!p.flight&&p.ready+waitMs(f)<=at){
+   const route=offers(g,f,p,at,false).sort((a,b)=>b.rate-a.rate)[0];
+   if(!route||!depart(g,f,p,route.code,at,false))p.ready=at;
+  }
+  g.last=at;
+ }
+}
+function ranked(g,f,p,t){
+ const fresh=x=>!g.fields.some(a=>a.visits[x.code]);
+ const compare={rate:(a,b)=>b.rate-a.rate,short:(a,b)=>a.ms-b.ms,pay:(a,b)=>b.pay-a.pay,fresh:(a,b)=>fresh(b)-fresh(a)||b.rate-a.rate,owned:(a,b)=>b.network-a.network||b.rate-a.rate};
+ return offers(g,f,p,t).sort(compare[g.sort]);
+}

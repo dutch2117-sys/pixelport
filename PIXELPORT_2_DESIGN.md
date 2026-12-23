@@ -1,0 +1,29 @@
+# Pixelport 2 · Airport Empire
+
+## 2.0.0 · First playable build · December 23, 2026
+
+[Play Airport Empire](https://dutch2117-sys.github.io/pixelport/v2/) · [Play Classic](https://dutch2117-sys.github.io/pixelport/)
+
+Classic remains available at the root. Its saved airports remain independent. The new engine owns its company state. It shares the location and aircraft catalog, drawing functions and artwork with Classic. The v2 page uses a base URL pointing to the repository root for these assets. Run the site from the repository root.
+
+### Live scope
+
+- Form a company with a name, emblem and fleet color. Pick Pella, Oskaloosa or Newton as the first local site. These are gameplay classifications and the region is a pilot market.
+- Start with 25,000 AC. Build the strip, terminal, apron and hangar in any order for 13,000 AC over 80 seconds. Optional spending unlocks after buying the first Cessna. Opening projects finish offline.
+- Each field has a private fleet, one builder, local receipts and flight history. Hangar and apron capacity grow from two to six planes. Six light aircraft become available through runway and hangar upgrades.
+- The first board emphasizes nearby flights. Later boards rotate every 30 minutes. Flight quotes cover a round trip. Individual dispatch earns 5% extra. Batch and automatic departures use standard pay. Initial auto wait is 15 minutes, with crew upgrades and a per-field switch. The café earns every minute and the tower enables visits every three minutes. The engine settles earnings across all fields.
+- The Company screen tracks network Passport results and local income. Each site needs 12 flights, five destinations and two aircraft before the next acquisition. Additional sites cost 65,000 and 130,000 AC. Keep 23,000 AC available after purchase. That check leaves opening funds in the shared balance, without earmarking them.
+- Owned fields with all four opening projects and sufficient runway are eligible for direct service. One active network round trip per pair in either direction, with a 20% same-region premium. Manual and network bonuses add. An acquisition cannot cancel a trip already underway.
+- Three independent local browser slots under pixelport-empire-v2-1 through -3, one previous snapshot per slot and JSON export. No Classic migration. No import or cloud sync yet. The browser must retain site data. Use one active window per company.
+
+### Approved network direction
+
+Permanent multiple properties per tier across countries. Each starts largely undeveloped with a fixed maximum classification. Continental and regional licenses, neighboring discounts and reachability. Headquarters expands management capacity. Purchases unlocked by requirements with optional rotating discounts. Hard route caps, aircraft eligibility at both ends, owned destinations always available subject to restrictions, scheduled services later, variable network premiums from 20 to 35% by geography and hub status. Configurable airport managers. See the network decisions in GAME_MEMORY.md.
+
+### Next development
+
+Evaluate first payouts and second-site pacing before expanding. Next priorities include additional locations and layouts, transfers, airport compatibility data, regional licensing, headquarters and managers. Larger aircraft, military and historical fields, partnerships and spaceports remain future work. This pilot only sells light aircraft. Outside the three pilot sites, destination eligibility currently uses range. Detailed operating specifications and worldwide acquisitions are pending. Prototype prices, thresholds, color choices, local class limits and storage implementation are test values.
+
+### Verification
+
+Run `node v2/test.cjs` from the repository root with @napi-rs/canvas available. Use SHOTS=1 to render sample fields to /tmp. The harness loads the page scripts in order with simulated controls and canvas artwork. It checks opening purchases, saved cash, payout idempotence, expansion, route occupancy, offline equivalence, 180-day catch-up and capacity. Real iPhone layout and performance still require playtesting.

@@ -1,0 +1,60 @@
+// Run from repository root with node v2/test.cjs
+const fs=require("fs"),vm=require("vm"),A=require("node:assert/strict"),{createCanvas,loadImage}=require("@napi-rs/canvas");
+(async()=>{
+ const html=fs.readFileSync("v2/index.html","utf8");
+ const scripts=[...html.matchAll(/<script src="([^?"]+)/g)].map(m=>fs.readFileSync(m[1],"utf8")).join("\n");
+ const sprites={};
+ for(const id of ["aircraft","facilities","landscape"])sprites[id]=await loadImage("assets/overhead-"+id+".webp");
+ const elements={},events={},storage=new Map([["pixelport-v01","classic"]]);
+ for(const [,id] of html.matchAll(/id="([^"]+)"/g))elements[id]={style:{},scrollTop:0,querySelectorAll:()=>[],matches:()=>false,showModal(){this.open=true},close(){this.open=false}};
+ elements.scene=createCanvas(1536,720);
+ const doc={getElementById:id=>elements[id],createElement:()=>createCanvas(1,1),addEventListener:(n,fn)=>events[n]=fn};
+ let clock=Date.UTC(2026,11,23,18),frame;
+ class D extends Date{static now(){return clock}}
+ const env={console,A,Date:D,document:doc,window:{addEventListener(){}},events,sprites,confirm:()=>true,matchMedia:()=>({matches:false}),setTimeout(){},clearTimeout(){},setInterval(){},requestAnimationFrame(fn){frame=fn},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},step:n=>clock+=n,shot:n=>{frame(clock);if(process.env.SHOTS)fs.writeFileSync("/tmp/"+n+".png",elements.scene.toBuffer("image/png"))}};
+ vm.runInNewContext(scripts+`
+ Object.assign(ART,sprites,{revision:1});
+ const act=act=>events.click({target:{closest:()=>({dataset:{act}})}});
+ el("company").value="Test";el("site").value="PEA";el("color").value="#6afada";el("logo").value="★";
+ el("setup").onsubmit({preventDefault(){}});
+ A.equal(game.cash,25000);shot("empty");
+ const base=field(game);
+ for(const k of basics){
+  act("build-"+k);A.equal(base.job.k,k);A(!build(game,base,"cafe",game.last));step(plans[k][3]*1000);refresh();
+ }
+ A.equal(game.cash,12000);A(!build(game,base,"run",game.last));
+ act("buy-c172");A.equal(game.cash,2000);A.equal(view,"Flights");A(shown.length);shot("built");
+ const dest=shown[0][1];act("fly-1-"+dest);const trip=base.planes[0].flight;A(trip.manual);
+ step(5000);refresh();shot("flying");step(trip.ms-5000);refresh();
+ A.equal(game.cash,2000+trip.pay);A.equal(base.visits[dest].count,1);refresh();A.equal(base.trips,1);
+ for(const page of pages)show(page);
+ save();A.equal(read(1).cash,game.cash);A.equal(localStorage.getItem("pixelport-v01"),"classic");
+ console.log("PASS startup, cash protection, construction, dispatch, single payout, all pages and save isolation");
+ for(let i=0;i<15;i++){
+  const p=base.planes[0],route=ranked(game,base,p,game.last).find(r=>!base.visits[r.code])||ranked(game,base,p,game.last)[0];
+  A(depart(game,base,p,route.code,game.last));step(p.flight.ms);refresh();
+ }
+ A(buy(game,base,modelBy.pa28,game.last));A(qualifies(base));
+ game.cash+=200000;A(acquire(game,"OOA"));const second=field(game);
+ A(!offers(game,base,base.planes[0],game.last).some(x=>x.code==="OOA"));
+ for(const k of basics){A(build(game,second,k,game.last));step(plans[k][3]*1000);refresh()}
+ A(buy(game,second,modelBy.c172,game.last));
+ const p2=second.planes[0];A(depart(game,second,p2,"PEA",game.last));A(p2.flight.network);
+ A(!depart(game,base,base.planes[0],"OOA",game.last));
+ A.equal(p2.flight.pay,quoteTrip(second,p2,{mi:p2.flight.mi},true,true).pay);
+ console.log("PASS site purchase, closed field restrictions, owned bonus and bidirectional route cap");
+ A(build(game,base,"tower",game.last));A(build(game,second,"cafe",game.last));
+ const copy=JSON.parse(JSON.stringify(game)),end=game.last+86400000;
+ advance(game,end);while(copy.last<end)advance(copy,Math.min(copy.last+13000,end));
+ A.deepEqual(game,copy);A(base.receipts[1]>0&&second.receipts[2]>0);
+ const snapshot=JSON.stringify(game);advance(game,end);A.equal(JSON.stringify(game),snapshot);
+ advance(game,end+180*86400000);A(Number.isFinite(game.cash));A(game.cash>copy.cash);
+ console.log("PASS online vs offline equality over 24 hours and 180-day catch-up");
+ game.active="PEA";for(const k of Object.keys(base.b))base.b[k]=3;
+ for(const id of ["c182","bonanza","baron","c208"])A(buy(game,base,modelBy[id],game.last));
+ A(!buy(game,base,modelBy.c172,game.last));
+ for(const p of base.planes)delete p.flight;
+ shot("full");A.equal(capacity(base),6);
+ console.log("PASS complete local field and all six aircraft");
+ `,env);
+})().catch(e=>{console.error(e);process.exit(1)});
