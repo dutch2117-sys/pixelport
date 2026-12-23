@@ -207,9 +207,19 @@ Exact thresholds, financial mechanism and prices remain open.
 3. A. Retain current aircraft timings. Proposed new round-trip bands by miles: under 250, 5–15 min; 250–500, 15–30 min; 500–1000, 30–60 min; 1000–2000, 1–2 h; 2000–3000, 2–4 h; 3000–4000, 4–6 h; 4000–5000, 6–9 h; 5000+, 9–12 h. Speed influences duration.
 4. C. Long flights can earn up to 35% more per hour.
 5. C. Unified Flight Board tailored to the selected aircraft, with category filters. Player wants a visual overhaul. Filters and controls ahead of opportunities are unappealing. Discuss the player's ideas soon before settling layout.
-6. C + D. Limited permanent scheduled routes unlocked by upgrades and prior visits. Exact visit tiers and rewards open. Player also proposes optional fixed-term passenger and cargo contracts with destinations for one assigned aircraft, running automatically for bonus income. Example: Denver for five days, possibly +50%. Duration, rates, overlap with scheduled routes, automation and bonus stacking are open.
+6. C + D. Limited permanent scheduled routes unlocked by upgrades and prior visits. Exact visit tiers and rewards open. Player also proposes optional fixed-term passenger and cargo contracts with destinations for one assigned aircraft, running automatically for bonus income. Example: Denver for five days, possibly +50%. Duration, rates, overlap with scheduled routes and bonus stacking are open.
 7. C. Groups support primary and secondary objectives, geography and flight duration preferences.
 8. B + E only. Aircraft resale and retirement to museum/static display. No special short-distance advantage contracts from option D.
+
+**Round 2B approved — Destination contracts (C, C, D, A, C, C, C)**
+
+1. Offer passenger and cargo contracts at familiar destinations with occasional unsolicited offers from new airports.
+2. Expiring contracts may offer renewal, sometimes with improved terms.
+3. Early cancellation carries a financial penalty. Formula and amount remain open.
+4. Accepting a contract authorizes automatic dispatch for its assigned aircraft even with airport-wide auto dispatch off.
+5. Refresh available offers every 12 hours.
+6. Reward increased flight income, a completion bonus, reputation and improved destination relationships.
+7. One aircraft per contract in 0.6. Larger contracts may be considered later.
 
 No 0.6 implementation authorized yet.
 
