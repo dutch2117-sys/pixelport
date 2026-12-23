@@ -223,7 +223,14 @@ Exact thresholds, financial mechanism and prices remain open.
 
 **Flight Board design direction — player request**
 
-Use the full screen for the Flight Board. Prioritize aircraft that have been idle longest. Each row has a small aircraft image on the left, then aircraft name, range and speed, then a flight opportunity dropdown for that plane. A compact sort control at the top orders opportunities across all dropdowns, including new destinations and highest AC/hour. Proposed interpretation for review is longest idle at the top of the vertical list. Dispatch interaction and portrait layout still open.
+Use the full screen for the Flight Board. Prioritize aircraft that have been idle longest. Each row has a small aircraft image on the left, then aircraft name, range and speed, then a flight opportunity dropdown for that plane. A compact sort control at the top orders opportunities across all dropdowns, including new destinations and highest AC/hour. Proposed interpretation for review is longest idle at the top of the vertical list. Portrait layout still open.
+
+**Flight Board dispatch decisions approved (B, B, B, five tabs, A)**
+
+- Preselect the best eligible opportunity under the shared sort. Changing the dropdown selects a destination. Tap Fly to dispatch individually with the existing 5% manual bonus.
+- Dispatch All uses the current sort preferences. Reserve the manual bonus for individual departures.
+- When targeting new destinations, prioritize different unvisited airports across the ready fleet.
+- Five compact tabs: Ready, Airborne, Holding, Contracts and Operations (groups, scheduled routes and automation).
 
 No 0.6 implementation authorized yet.
 
