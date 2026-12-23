@@ -252,6 +252,54 @@ Proceed with the revised six-row landscape mockup as the Flight Board design ref
 
 Example rates, durations, capacity thresholds, facility lists and bonus values remain subject to tuning.
 
+**Round 4 approved — B, C, E, C, C, E, D, D, E, C**
+
+- Permanent reputation unlocks opportunities. Advance through paid, timed certification after meeting facility and reputation requirements. Allow passenger, cargo or mixed qualification. Show missing requirements and time up front.
+- Tiered achievements award AC, reputation and exclusive cosmetics. Permanent challenges plus optional weekly and monthly goals. No streak requirements.
+- Resale at 75% of actual purchase cost, including duplicate premiums. Grounded, uncommitted aircraft only. Confirm bulk sales, preserve collection credit and history. Track paid cost and prevent arbitrage. For legacy purchases without cost records show a conservative base-price estimate before confirmation, protect starter offers and free awards.
+- Allow retirement and paid restoration. Museum earnings reflect exhibit count, historical significance/rarity, career and completed sets. Diminishing returns for duplicates. Preserve existing admissions and unlocks. Track registration, nickname, personal statistics, milestones and unique airports per aircraft. Archive records when sold.
+- Keep +8% special edition pay with museum and reputation benefits. Limited offers return. Award unique discovery credit once.
+- Credit all verifiable existing accomplishments and earned classifications on migration. Preserve every slot, AC, owned aircraft, facilities, active flights and construction. Never infer missing individual history from fleet totals. Mark new counters as tracked since update. Backfill once, including offline returns without duplicate payouts.
+
+**Rounds 5–6 — delegated design plan, December 23, 2026**
+
+Player chose Flight Board first and airport visuals second. Remaining sequencing and numerical targets below are design decisions for playtesting, not shipped values. This supersedes earlier tentative ordering. Planning only.
+
+### Round 5 — aircraft, network and pacing
+
+Expand 40 to 60 real models across four unlock groups. Unlock individually through reputation and the relevant facility, not purchase of every earlier model. Standard models stay available. New aircraft get distinct planforms, capacity, speed, range, delivery time and role. Numbers are game values.
+
+| Milestone | New models | Purpose |
+|---|---|---|
+| Commercial entry | A220-300, A319-100, 737-700, 737-800, 737-800BCF | Frequent passenger service and a cargo entry point |
+| Expanded service | A320-200, A320neo, 737-900ER, 737 MAX 8, 757-200PF | Capacity, faster turnaround or higher AC/hour |
+| International | A321neo, A321LR, A321XLR, 757-200, 767-300F, A300-600F | Longer passenger routes and heavy freight |
+| Specialist branch | Airbus A400M, Boeing C-17, Embraer C-390, Antonov An-124 | Noncombat relief, logistics and outsized loads |
+
+- Specialist unlocks run alongside commercial tiers. Keep widebody passenger aircraft for 0.7. Make each variant worth choosing through reachable routes, payload thresholds or purchase payback. Preserve specialty roles for old aircraft. Start new commercial deliveries at 15 min, scale to 6 h, run independently of construction, reserve parking and finish offline.
+- Expand 466 to 1,000 airports in two passes, first 700 then 1,000. Prioritize reachable regional gaps and underserved countries, then international passenger and freight hubs. Validate codes, coordinates, time zones, duplicate locations and range coverage. Preserve old IDs, home choices and earned completion awards. Show updated completion totals separately from earned badges.
+- Keep Round 2 timing bands. Interpolate within bands, adjust for speed, cap long-route efficiency at +35%. Keep existing model durations. Guarantee a reachable choice whenever a valid route exists. Keep exploration previews separate from dispatchable rows. Prioritize distinct reachable new destinations for shortest-range planes first without reordering the idle list.
+- Start scheduled service after five completed visits with two route slots and one contract slot at the first Route Office level. Scale to 20 routes and 8 contracts initially. A schedule repeats a known destination at regular rates. A contract reserves one plane exclusively. Familiarity improves offer quality, occasional invitations bypass visit thresholds.
+- Trial total contract premiums for 12h / 1d / 3d / 5d / 7d are 10 / 15 / 25 / 35 / 40% of normal route pay. Pay 80% of premium on completed flights, remaining 20% at successful completion. Denver five-day example gives +28% per flight and +7% deferred. No manual bonus. Quote cancellation fee before acceptance and cancellation: 10% of remaining projected base revenue capped at one day of base earnings. No negative balances. Flights launched before expiry finish at agreed rates. Respect FIFO holding, settle after landing, then release plane. Display estimates with congestion caveat.
+- Baseline progression targets for regular play: local at start, municipal within first hour, regional day 1, metropolitan days 2–4, commercial days 5–10, international weeks 2–3, major international weeks 4–6. Global hub months 2–3, aerospace months 4–5 and spaceport around month 6 are future goals. Avoid calendar locks. Price certification against benchmark airport income, never player cash. Start testing at 6h benchmark earnings and 2h construction for commercial, 24h and 8h for international. Preserve early costs.
+- Compare fresh and mature airports with active, offline, fleet-heavy, visitor-heavy and business-heavy runs. Use actual seven-day receipts to assess 65/25/10 at matched upgrades. Count owned contracts with owned flights, partners with visitors and concessions with businesses. Keep existing base earnings. Tune incremental gains and fixed upgrade prices before touching the 0.5.6 economy.
+
+### Round 6 — release order and acceptance criteria
+
+| Build | Playable change | Acceptance check |
+|---|---|---|
+| 0.6.0 Flight Board | Approved compact Ready view and five tabs. Implement existing manual, group and bulk actions first. Contracts shows unlock preview until available. Full names on expand, shared sort and secondary filters tucked away. | Aim for six landscape rows with comfortable taps. Portrait stacks range/speed under name, keeps route and Fly visible. Test 100+ aircraft, no lost selections, stale departures or double taps. Preserve 5% individual bonus only. |
+| 0.6.1 Airport visuals | Refresh current airport immediately from existing levels. Larger aircraft favor outer stands and long runway visually. Add distinct terminal wings, marked aprons, gate equipment, service roads, construction cranes, night lighting and moving ground vehicles. | Compare same save before/after. No change to income, timings, queues or capacity. Test pan, zoom, rotation, weather and reduced motion. |
+| 0.6.2 Progression | Save migration, career tracking, reputation, certification, construction slots 4–5, predetermined expansion and initial commercial facilities. | Old saves get verified credit once. Passenger and cargo paths qualify independently. |
+| 0.6.3 Commercial fleets | First 10 commercial models, deliveries, 700 airports, timed long routes and specialized cargo. | Old flight payouts preserved. Compare payback by model and reachable offers across starting regions. |
+| 0.6.4 International service | Remaining 10 models, 1,000 airports, Route Office, schedules, contracts and group preferences. | Test renewal, cancellation, offline expiry, range, auto-off and full stands. |
+| 0.6.5 Airline partners | Proposals, liveries, dedicated visitor capacity, renewals and passenger/cargo hub progression. | Visitor operations remain autonomous when player fleet is parked or holding. |
+| 0.6.6 Commercial district | Hotel, retail, lounge and freight warehouse. Passenger and cargo report. Test 60% base plus 40% activity at typical utilization for new businesses. | No double counting, offline parity, benefits for alternative strategies. |
+| 0.6.7 Careers and museum | Resale, restoration, exhibits, career records, tiered goals, returning specials and challenges. | Preserve unique histories and prevent duplicate rewards and resale exploits. |
+| 0.6.8 Balance and polish | Compare progression simulations and on-device feedback, tune fixed prices and test all three save slots. | Verify export/import, repeated migration, offline catch-up, large fleets, small-screen readability and animation performance. |
+
+Keep the slightly overhead pixel view and visible aircraft planforms. Anchor the original runway and terminal. Expand passenger concourses beside the terminal, cargo and logistics along the outer apron, and commercial buildings toward the access road. Extend land automatically, retain visible future plots and preserve camera focus. Each major facility gets distinct silhouettes at entry, expanded and major tiers. Introduce new assets with their corresponding playable facilities. Reduced animation removes incidental traffic while keeping status cues. No gameplay effect from runway artwork.
+
 No 0.6 implementation authorized yet.
 
 ### PT-16 — Large-aircraft stands and long-runway traffic
