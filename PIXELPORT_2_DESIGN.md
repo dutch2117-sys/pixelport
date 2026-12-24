@@ -1,5 +1,9 @@
 # Pixelport 2 · Airport Empire
 
+## 2.0.1 · Network status
+
+Every owned site shows ready aircraft out of total fleet, plus the current project and remaining time or an idle construction status. Timers update in place. Playtest feedback: the player enjoys the added involvement for now. Watch for repetitive checking and airport switching as more sites open. Prefer making status visible before adding more management chores.
+
 ## 2.0.0 · First playable build · December 23, 2026
 
 [Play Airport Empire](https://dutch2117-sys.github.io/pixelport/v2/) · [Play Classic](https://dutch2117-sys.github.io/pixelport/)

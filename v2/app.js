@@ -108,7 +108,10 @@ function flightBoard(f,t){
 function network(){
  let html="<p>Central US · "+game.fields.length+" / 3 local airfields · One shared treasury</p>";
  for(const f of game.fields){
-  html+=card(airportBy[f.code].city+" · "+f.code,f.planes.length+" aircraft · "+f.trips+" trips · "+money(f.receipts.reduce((a,b)=>a+b))+" earned",button("switch-"+f.code,f.code===game.active?"Viewing":"Visit",f.code===game.active));
+  const ready=f.planes.filter(p=>!p.flight).length;
+  const work=f.job?plans[f.job.k][0]+" · <strong data-job='"+f.code+"'>0:00</strong> left":"No construction";
+  const status='<b style="color:var(--green)">'+ready+' of '+f.planes.length+' ready</b><br>'+work;
+  html+=card(airportBy[f.code].city+" · "+f.code,status+"<br>"+f.trips+" trips · "+money(f.receipts.reduce((a,b)=>a+b))+" earned",button("switch-"+f.code,f.code===game.active?"Viewing":"Visit",f.code===game.active));
   if(!qualifies(f))html+='<p>For expansion at '+f.code+' · '+Math.min(12,f.trips)+'/12 trips · '+Math.min(5,Object.keys(f.visits).length)+'/5 destinations · '+Math.min(2,f.planes.length)+'/2 aircraft</p>';
  }
  for(const code of sites.filter(c=>!game.fields.some(f=>f.code===c))){
@@ -122,7 +125,7 @@ function office(f){
  for(const a of game.fields)for(const [code,v] of Object.entries(a.visits)){
   const row=visits[code]??={count:0,pay:0};row.count+=v.count;row.pay+=v.pay;
  }
- return card(escapeText(game.name),"Pixelport 2.0.0 · Company "+slot,button("slots","Saves",false,""))+
+ return card(escapeText(game.name),"Pixelport 2.0.1 · Company "+slot,button("slots","Saves",false,""))+
  card(f.code+" · Lifetime income",["Fleet","Visitors","Café"].map((n,i)=>n+" "+money(f.receipts[i])).join("<br>"))+
  '<div class="row">'+button("export","Export company",false,"")+button("go-Network","Network")+'</div><p>Network passport · '+Object.keys(visits).length+' destinations</p>'+
  Object.entries(visits).sort((a,b)=>b[1].pay-a[1].pay).map(([code,v])=>card(code+" · "+escapeText(airportBy[code].city),v.count+" flights",money(v.pay))).join("");
@@ -150,6 +153,11 @@ function drawUI(){
  if(view==="Network")html=network();
  if(view==="Company")html=office(f);
  update(el("tools"),tools);update(el("body"),html);
+ // Leave Visit buttons and scroll position intact between state changes.
+ if(view==="Network")for(const clock of el("body").querySelectorAll("[data-job]")){
+  const site=game.fields.find(f=>f.code===clock.dataset.job);
+  if(site?.job)clock.textContent=timer(site.job.end-game.last);
+ }
 }
 document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b||b.disabled)return;
