@@ -1,11 +1,15 @@
 # Pixelport — Living Game Memory
 
-**Last updated:** 2026-12-23  
+**Last updated:** 2026-12-24  
 **Current release:** 0.6.1 Airport Transformation  
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
 
 This is Pixelport's durable design record. Consult this document and the current repository before planning or changing the game. It records user-approved decisions, the current prototype, and unimplemented feedback separately. Update it when a decision is made or an authorized change ships. Do not treat an idea, balancing example, or playtest note as permission to implement it.
+
+## Current development direction — December 24, 2026
+
+The player prefers the original single-airport game after playtesting Airport Empire 2.0.5. Resume development of the original 0.6.1 game at the repository root, with 0.6.2 Progression next in the approved Round 6 sequence. Pause development of the separate /v2/ network game and retain it and its separate saves. The network proposal below is historical for that separate branch of the design; it no longer supersedes the original game's single-airport progression. Preserve the original saves, independent development branches, unlimited ownership and tested income balance. No playable code changes authorized by this planning decision alone.
 
 ## 1. Game identity and goals
 
