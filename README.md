@@ -1,5 +1,5 @@
-# Pixelport 0.6.8 — Careers & Museum
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.6.8 single-airport prototype. No build dependencies.
+# Pixelport 0.6.8.1 — Proportional Airport Camera
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.6.8.1 single-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling
@@ -152,6 +152,14 @@ Original single-airport development resumed after the player preferred 0.6.1 to 
 - Regression tests cover existing simulation and UI, dedicated capacity, signing, expiry, renewal, permanence, stopping, 12-day hourly vs offline equivalence, lease accrual, activity unlocks, revenue accounting, gate visuals, business report and V2 separation. Physical iPhone test and six-month pacing validation pending.
 - Next recommended 0.6.7 Careers & Museum: aircraft resale/restoration, exhibits, career records, goals and recurring collector challenges. 0.6.8 global progression and 0.7 research follow. Preserve the single-airport core.
 
+
+## 0.6.8.1 implemented — Proportional airport camera
+
+- User reported that expanded campuses appeared stretched, especially on landscape iPhone. Root cause: every growing campus was compressed into a fixed 1536×720 backing canvas, followed by a second non-uniform CSS fill on compact landscape screens. Aircraft-only aspect compensation did not address the rest of the airport.
+- Classic now sizes the backing canvas to the actual safe-area-aware viewport (density capped at 2× and 2048×1600 for rendering cost). Buildings, aircraft, taxi paths, terrain, weather and hit testing share a single uniform world-to-screen scale. The original overhead artwork is retained; expanded grass/tree borders are tiled at native proportions rather than stretched.
+- Local airports and portrait screens initially fit the entire campus. Expanded campuses on wide landscape screens initially use a width-filling, proportion-preserving view centered on the original terminal area; drag to explore the runway and newer districts. Fit switches to the complete campus without clipping; Explore, pinch or wheel zoom allow closer inspection. Explicit player zoom choices override adaptive framing until the airport is switched or the page is reloaded.
+- Renderer regression tests cover local, regional, hub and commercial district at five viewport sizes, proportional camera dimensions, pinch/pan, rotation, fit, transformed taps, airport state unchanged and existing airport/weather/aircraft rendering. Canvas snapshots reviewed for wide landscape and portrait. Automated UI regression passed. Physical iPhone testing remains outstanding.
+- Visual-only update; no changes to airport economy, save schema, construction, aircraft progression or Version 2.
 
 ## 0.6.7–0.6.8 implemented — Careers, museum and balance polish
 

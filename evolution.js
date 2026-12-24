@@ -112,7 +112,7 @@ function expansionStand(i){
  return {x:768+side*(850+col*160),y:130+row*88,angle:(col?-side:side)*Math.PI/2,size:77,alt:0,parked:true};
 }
 function campusGround(c,b,cl,k){
- c.save();c.translate(-k.edge,0);c.scale(k.w/ART_W,k.h/ART_H);backScene(c,cl);c.restore();
+ c.save();c.translate(-k.edge,0);backScene(c,cl,k.w,k.h);c.restore();
  if(!k.stage)return;
  const left=50-k.edge,right=ART_W-left;
  for(const side of [-1,1]){
@@ -154,21 +154,51 @@ function campusGround(c,b,cl,k){
   lightsAlong(c,g,false);fence(c,left,1022,right);
  }
 }
+// One scale for both axes, in actual canvas pixels. Camera center uses original airport coordinates.
+function airportCameraLayout(k,w,h,zoom=1,cx=768,cy=k.h/2){
+ const fit=Math.min(w/k.w,h/k.h),scale=fit*zoom,sw=k.w*scale,sh=k.h*scale;
+ const x=sw<=w?(w-sw)/2:clamp(w/2-(cx+k.edge)*scale,w-sw,0);
+ const y=sh<=h?(h-sh)/2:clamp(h/2-cy*scale,h-sh,0);
+ return {w,h,fit,scale,sw,sh,x,y,cx:(w/2-x)/scale-k.edge,cy:(h/2-y)/scale};
+}
 function bindMapCamera(canvas){
- const points=new Map(),cam={zoom:1,x:0,y:0,block:false};
- const limit=()=>{cam.x=clamp(cam.x,1-cam.zoom,0);cam.y=clamp(cam.y,1-cam.zoom,0)};
- function point(e){
-  const r=canvas.getBoundingClientRect(),fit=typeof getComputedStyle==="function"&&getComputedStyle(canvas).objectFit==="fill",scale=Math.min(r.width/ART_W,r.height/ART_H),w=fit?r.width:scale*ART_W,h=fit?r.height:scale*ART_H;
-  return [(e.clientX-r.left-(r.width-w)/2)/w,(e.clientY-r.top-(r.height-h)/2)/h];
- }
+ const points=new Map(),cam={zoom:1,cx:768,cy:360,block:false};
+ const initialRect=canvas.getBoundingClientRect?.()||{};
+ let auto=true,lastLayout="",k={w:ART_W,h:ART_H,edge:0},w=canvas.width||initialRect.width||ART_W,h=canvas.height||initialRect.height||ART_H;
  const button=document.getElementById("viewZoom");
- function zoom(f,x,y){
-  const z=clamp(f,1,3),ratio=z/cam.zoom;
-  cam.x=x-(x-cam.x)*ratio;cam.y=y-(y-cam.y)*ratio;cam.zoom=z;limit();
-  if(button)button.textContent=z>1?"Fit":"Zoom";
+ function update(){
+  if(cam.zoom===1){cam.cx=ART_W/2;cam.cy=k.h/2}
+  const v=airportCameraLayout(k,w,h,cam.zoom,cam.cx,cam.cy);
+  Object.assign(cam,v);if(button){const label=cam.zoom>1.001?"Fit":"Explore";if(button.textContent!==label){button.textContent=label;button.setAttribute?.("aria-label",cam.zoom>1.001?"Fit whole airport":"Zoom into airport and drag to explore")}}
+  return cam;
  }
- if(button)button.onclick=()=>zoom(cam.zoom>1?1:1.75,.5,.5);
- const stats=()=>{const [a,b]=[...points.values()];return b?[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot((b[0]-a[0])*ART_W,(b[1]-a[1])*ART_H)]:[...a,0]};
+ cam.resetAuto=()=>{auto=true;lastLayout=""};
+ cam.setViewport=(bounds,width,height,adaptive=false)=>{
+  k=bounds;w=width;h=height;const key=[k.w,k.h,w,h].join(":");
+  if(adaptive&&auto&&key!==lastLayout){
+   // Wide phone screens have limited vertical room. Start enlarged on expanded campuses;
+   // keep the original airfield in view and let the user drag down to new districts.
+   const fit=Math.min(w/k.w,h/k.h);
+   cam.zoom=k.w>ART_W&&w/h>2.3?Math.max(1,Math.min(3,w/k.w/fit)):1;
+   cam.cx=ART_W/2;cam.cy=ART_H/2;
+  }
+  lastLayout=key;return update()
+ };
+ function point(e){
+  const r=canvas.getBoundingClientRect?.()||{left:0,top:0,width:w,height:h};
+  return [(e.clientX-r.left)*w/(r.width||w),(e.clientY-r.top)*h/(r.height||h)];
+ }
+ function zoom(f,x=w/2,y=h/2){
+  auto=false;const z=clamp(f,1,Math.max(3,Math.min(6,Math.max(w/k.w,h/k.h)/cam.fit))),oldScale=cam.scale;
+  const ax=(x-cam.x)/oldScale-k.edge,ay=(y-cam.y)/oldScale;
+  cam.zoom=z;const scale=cam.fit*z;
+  cam.cx=ax+(w/2-x)/scale;cam.cy=ay+(h/2-y)/scale;update();
+ }
+ if(button)button.onclick=()=>{
+  if(cam.zoom>1.001)zoom(1);
+  else{zoom(Math.max(1.75,Math.max(w/k.w,h/k.h)/cam.fit));cam.cx=ART_W/2;cam.cy=ART_H/2;update()}
+ };
+ const stats=()=>{const [a,b]=[...points.values()];return b?[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(b[0]-a[0],b[1]-a[1])]:[...a,0]};
  let start;
  canvas.addEventListener("pointerdown",e=>{
   if(!points.size){cam.block=false;start=point(e)}else cam.block=true;
@@ -177,13 +207,14 @@ function bindMapCamera(canvas){
  canvas.addEventListener("pointermove",e=>{
   if(!points.has(e.pointerId))return;
   const [x,y,d]=stats(),p=point(e);points.set(e.pointerId,p);const [u,v,q]=stats();
-  if(Math.hypot(p[0]-start[0],p[1]-start[1])>.013)cam.block=true;
-  if(d>0)zoom(cam.zoom*q/d,x,y);cam.x+=u-x;cam.y+=v-y;limit();
+  if(Math.hypot(p[0]-start[0],p[1]-start[1])>Math.min(w,h)*.013){cam.block=true;auto=false;}
+  if(d>0)zoom(cam.zoom*q/d,x,y);
+  cam.cx-=(u-x)/cam.scale;cam.cy-=(v-y)/cam.scale;update();
  });
  for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,e=>points.delete(e.pointerId));
  canvas.addEventListener("wheel",e=>{e.preventDefault();zoom(cam.zoom*Math.exp(-e.deltaY*.0015),...point(e))},{passive:false});
- cam.local=(e,k)=>{const [u,v]=point(e);return [(u-cam.x)*k.w/cam.zoom-k.edge,(v-cam.y)*k.h/cam.zoom]};
- return cam;
+ cam.local=e=>{const [u,v]=point(e);return [(u-cam.x)/cam.scale-k.edge,(v-cam.y)/cam.scale]};
+ return update();
 }
 function remotePath(b,stand,departing){
  const k=campus(b),left=stand.x<0,dir=left?1:-1;

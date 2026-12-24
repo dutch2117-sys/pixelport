@@ -1,11 +1,19 @@
 # Pixelport — Living Game Memory
 
 **Last updated:** 2026-12-24  
-**Current release:** 0.6.8 Careers & Museum / Balance Polish
+**Current release:** 0.6.8.1 Proportional Airport Camera
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
 
 This is Pixelport's durable design record. Consult this document and the current repository before planning or changing the game. It records user-approved decisions, the current prototype, and unimplemented feedback separately. Update it when a decision is made or an authorized change ships. Do not treat an idea, balancing example, or playtest note as permission to implement it.
+
+## 0.6.8.1 implemented — Proportional airport camera
+
+- User reported that expanded campuses appeared stretched, especially on landscape iPhone. Root cause: every growing campus was compressed into a fixed 1536×720 backing canvas, followed by a second non-uniform CSS fill on compact landscape screens. Aircraft-only aspect compensation did not address the rest of the airport.
+- Classic now sizes the backing canvas to the actual safe-area-aware viewport (density capped at 2× and 2048×1600 for rendering cost). Buildings, aircraft, taxi paths, terrain, weather and hit testing share a single uniform world-to-screen scale. The original overhead artwork is retained; expanded grass/tree borders are tiled at native proportions rather than stretched.
+- Local airports and portrait screens initially fit the entire campus. Expanded campuses on wide landscape screens initially use a width-filling, proportion-preserving view centered on the original terminal area; drag to explore the runway and newer districts. Fit switches to the complete campus without clipping; Explore, pinch or wheel zoom allow closer inspection. Explicit player zoom choices override adaptive framing until the airport is switched or the page is reloaded.
+- Renderer regression tests cover local, regional, hub and commercial district at five viewport sizes, proportional camera dimensions, pinch/pan, rotation, fit, transformed taps, airport state unchanged and existing airport/weather/aircraft rendering. Canvas snapshots reviewed for wide landscape and portrait. Automated UI regression passed. Physical iPhone testing remains outstanding.
+- Visual-only update; no changes to airport economy, save schema, construction, aircraft progression or Version 2.
 
 ## 0.6.7–0.6.8 implemented — Careers, museum and balance polish
 

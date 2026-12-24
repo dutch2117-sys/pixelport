@@ -1,5 +1,5 @@
 const {createCanvas,loadImage}=require('@napi-rs/canvas'),fs=require("fs"),vm=require("vm"),assert=require("assert");
-(async()=>{let world=createCanvas(1536,720);world.events={};world.addEventListener=(e,fn)=>{world.events[e]=fn;if(e==="click")world.listener=fn};world.getBoundingClientRect=()=>({left:0,top:0,width:1536,height:720});let callbacks=[],clock=Date.UTC(2026,11,19,18);
+(async()=>{let world=createCanvas(1536,720);world.events={};world.addEventListener=(e,fn)=>{world.events[e]=fn;if(e==="click")world.listener=fn};let viewport={left:0,top:0,width:1536,height:720};world.getBoundingClientRect=()=>viewport;let callbacks=[],clock=Date.UTC(2026,11,19,18);
 const FakeDate=class extends Date{constructor(...args){super(...(args.length?args:[clock]))}static now(){return clock}};
 const assets=Object.fromEntries(await Promise.all(['landscape','facilities','aircraft','regional'].map(async id=>[id,await loadImage(id==='regional'?'assets/regional-aircraft.webp':'assets/overhead-'+id+'.webp')])));
 const code=['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js','careers.js','art-assets.js','evolution.js','airport-art.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
@@ -25,10 +25,13 @@ for(const b of BUILDINGS)s.build[b.id]=b.max;
 s.planes=Array.from({length:48},(_,i)=>({model:MODELS[i%24].id,id:i+1,phase:"ready",due:due+DAY_MS}));
 frameAt(due+3600300,800);shot("hub.png");assert.equal(campus(s.build).stage,2);
 const k=campus(s.build),p=FRONT_PLOTS.terminal;
-const probe={clientX:(p.x+p.w/2+k.edge)*ART_W/k.w,clientY:(p.y+p.h-20)*ART_H/k.h};
+const fit=airportCameraLayout(k,ART_W,ART_H);
+const probe={clientX:fit.x+(p.x+p.w/2+k.edge)*fit.scale,clientY:fit.y+(p.y+p.h-20)*fit.scale};
 world.events.wheel({...probe,deltaY:-350,preventDefault(){}});
 frameAt(due+3600400,900);shot("zoom.png");
-world.listener(probe);assert.equal(selectedTab,"build");
+const zoomFactor=Math.exp(350*.0015),newScale=fit.fit*zoomFactor;
+const focus=airportCameraLayout(k,ART_W,ART_H,zoomFactor,p.x+p.w/2+(ART_W/2-probe.clientX)/newScale,p.y+p.h-20+(ART_H/2-probe.clientY)/newScale);
+world.listener({clientX:focus.x+(p.x+p.w/2+k.edge)*focus.scale,clientY:focus.y+(p.y+p.h-20)*focus.scale});assert.equal(selectedTab,"build");
 const thumb=document.createElement("canvas");thumb.width=100;thumb.height=60;drawPlane(thumb.getContext("2d"),50,30,modelBy.a220,0,1.8,true);saveThumb(thumb);
 const held={model:"c172",id:100,edition:false,phase:"holding",holdReason:"arrival",holdSince:Date.now()};
 const c1=renderHolding(held,Date.now(),0,s.build,runwayGeometry(s.build)),c2=renderHolding(held,Date.now()+5000,0,s.build,runwayGeometry(s.build));
@@ -90,7 +93,7 @@ const closed={...s.build,commercial:0,freight:0,passengerhub:0,cargohub:0,hotel:
 assert(campus({...closed,commercial:1}).w>campus(closed).w);
 assert(largeAirframe(modelBy.a223));
 const drawBuild={...closed,commercial:2,freight:2,certification:1};
-const scene=campus(drawBuild);art.save();art.scale(1536/scene.w,720/scene.h);art.translate(scene.edge,0);sceneBase(art,drawBuild,{season:"summer"},false,[]);for(let i=0;i<10;i++){const stand=expansionStand(i+10);paintPlane(art,stand.x,stand.y,COMMERCIAL[i],95,stand.angle)}art.restore();
+const scene=campus(drawBuild);art.save();const commercialFit=airportCameraLayout(scene,1536,720);art.translate(commercialFit.x,commercialFit.y);art.scale(commercialFit.scale,commercialFit.scale);art.translate(scene.edge,0);sceneBase(art,drawBuild,{season:"summer"},false,[]);for(let i=0;i<10;i++){const stand=expansionStand(i+10);paintPlane(art,stand.x,stand.y,COMMERCIAL[i],95,stand.angle)}art.restore();
 shot("commercial063.png");
 console.log("PASS 0.6.3 twenty distinct commercial and international planforms and expanded campus");
 const partnerState=initial("PEA",Date.now());partnerState.seed=42;for(const b of BUILDINGS)partnerState.build[b.id]=b.max;partnerState.operations.autoDispatch=false;
@@ -98,7 +101,7 @@ for(const kind of ["passenger","cargo"])for(let i=0;i<4;i++){const o=partnerOffe
 advance(partnerState,partnerState.last+40000);
 assert.equal(partnerState.partners.active.length,8);
 const district=campus(partnerState.build);assert(district.h>scene.h);
-art.save();art.scale(1536/district.w,720/district.h);art.translate(district.edge,0);sceneBase(art,partnerState.build,{season:"summer"},false,[]);
+art.save();const districtFit=airportCameraLayout(district,1536,720);art.translate(districtFit.x,districtFit.y);art.scale(districtFit.scale,districtFit.scale);art.translate(district.edge,0);sceneBase(art,partnerState.build,{season:"summer"},false,[]);
 const partnerActors=partnerState.partners.active.map(v=>renderPartner(v,partnerState.last,partnerState.build));assert.equal(new Set(partnerActors.map(p=>p.x)).size,8);
 for(const item of partnerActors){assert(item.parked&&item.y===1300&&Number.isFinite(item.x));drawActor(art,item,runwayGeometry(partnerState.build))}
 art.restore();shot("commercial066.png");
@@ -106,7 +109,40 @@ console.log("PASS 0.6.5–0.6.6 expanded partner gates, eight distinct aircraft 
 const exhibitTest=initial("PEA",Date.now());exhibitTest.build.museum=1;exhibitTest.credits=5000;exhibitTest.operations.autoDispatch=false;assert(buy(exhibitTest,"pa28",false,exhibitTest.last));assert(retirePlane(exhibitTest,2,exhibitTest.last));
 const frameBefore=hash(art.getImageData(13,92,53,106).data.join(","));drawMuseumExhibits(art,exhibitTest.careers.museum);const frameAfter=hash(art.getImageData(13,92,53,106).data.join(","));assert.notEqual(frameBefore,frameAfter);assert.equal(exhibitTest.planes.length,1);
 console.log("PASS 0.6.7 static museum display and no active-stand occupancy");
+
+{
+ // Wide landscape phone, narrow portrait, tablet and desktop — scale and taps share one transform.
+ for(const dims of [[844,295],[932,310],[390,183],[768,440],[1366,650]]){
+  const [w,h]=dims;
+  for(const b of [initial("PEA",t).build,{...initial("PEA",t).build,run:4,apron:5},{...s.build},{...partnerState.build}]){
+   const k=campus(b),v=airportCameraLayout(k,w,h);
+   assert(v.sw<=w+1e-6&&v.sh<=h+1e-6);
+   assert(Math.abs(v.sw/k.w-v.sh/k.h)<1e-9);
+   assert(Math.abs(v.x*2+v.sw-w)<1e-6&&Math.abs(v.y*2+v.sh-h)<1e-6);
+   const button={textContent:"",setAttribute(){}},mock={width:w,height:h,events:{},getBoundingClientRect(){return {left:13,top:53,width:this.width,height:this.height}},addEventListener(type,f){this.events[type]=f}};
+   const cam=bindMapCamera(mock);cam.setViewport(k,w,h);
+   const evt=(x,y)=>({clientX:13+cam.x+(x+k.edge)*cam.scale,clientY:53+cam.y+y*cam.scale});
+   const testPoint=()=>{const [x,y]=cam.local(evt(768,k.h/2));assert(Math.abs(x-768)<1e-6&&Math.abs(y-k.h/2)<1e-6)};
+   testPoint();mock.events.wheel({...evt(768,k.h/2),deltaY:-970,preventDefault(){}});testPoint();
+   assert(cam.zoom>1);assert(Math.abs(cam.sw/k.w-cam.sh/k.h)<1e-9);
+   mock.width=h;mock.height=w;cam.setViewport(k,h,w);testPoint();assert(cam.zoom>1);
+   mock.events.wheel({...evt(768,k.h/2),deltaY:5000,preventDefault(){}});assert.equal(cam.zoom,1);testPoint();
+   cam.resetAuto();mock.width=w;mock.height=h;cam.setViewport(k,w,h,true);assert.equal(cam.zoom>1,k.w>ART_W&&w/h>2.3);
+   mock.events.wheel({...evt(768,k.h/2),deltaY:5000,preventDefault(){}});cam.setViewport(k,w,h,true);assert.equal(cam.zoom,1);
+  }
+ }
+ // Actual rendered phone-sized snapshots. Reset the frame camera to Fit, then change the viewport.
+ world.events.wheel({clientX:world.width/2,clientY:world.height/2,deltaY:5000,preventDefault(){}});
+ setViewport(932,310);s=initial("PEA",Date.now());s.operations.autoDispatch=false;cb.shift()(2100);shot("mobile-local.png");
+ s=partnerState;setTime(s.last);cb.shift()(2400);shot("mobile-hub-default.png");
+ world.events.wheel({clientX:466,clientY:155,deltaY:5000,preventDefault(){}});cb.shift()(2500);shot("mobile-hub-fit.png");
+ const before=JSON.stringify(s);world.events.wheel({clientX:466,clientY:155,deltaY:-650,preventDefault(){}});cb.shift()(2700);shot("mobile-hub-explore.png");assert.equal(JSON.stringify(s),before);
+ world.events.wheel({clientX:466,clientY:155,deltaY:5000,preventDefault(){}});setViewport(390,183);cb.shift()(3000);shot("mobile-portrait.png");
+ assert.equal(world.width,390);assert.equal(world.height,183);
+ console.log("PASS 0.6.8.1 uniform overview, zoom, rotation and plot transforms at five viewport sizes for four airport development stages");
+}
+
 console.log("PASS overhead renderer: starting, visitor approach/stand/departure, upgraded airport, snowy night, plot click, aircraft thumbnail");
 `;
-vm.runInNewContext(code,{assert,assets,world,console,Math,Date:FakeDate,Map,Set,Intl,document:{getElementById:id=>id==="world"?world:null,createElement:()=>createCanvas(1,1)},requestAnimationFrame:f=>callbacks.push(f),cb:callbacks,setTime:t=>clock=t,shot:f=>fs.writeFileSync(f,world.toBuffer('image/png')),saveThumb:c=>fs.writeFileSync('thumb.png',c.toBuffer('image/png'))});
+vm.runInNewContext(code,{assert,assets,world,console,Math,Date:FakeDate,Map,Set,Intl,document:{getElementById:id=>id==="world"?world:null,createElement:()=>createCanvas(1,1)},requestAnimationFrame:f=>callbacks.push(f),cb:callbacks,setTime:t=>clock=t,setViewport:(width,height)=>viewport={left:0,top:0,width,height},shot:f=>fs.writeFileSync(f,world.toBuffer('image/png')),saveThumb:c=>fs.writeFileSync('thumb.png',c.toBuffer('image/png'))});
 })().catch(e=>{console.error(e);process.exit(1)});
