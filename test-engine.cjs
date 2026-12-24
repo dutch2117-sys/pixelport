@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const code=['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+const code=['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js','careers.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 const assert=globalThis.A;
 const t=Date.UTC(2026,11,18,18,0);
 let s=initial("PEA",t),p=s.planes[0];
@@ -346,6 +346,22 @@ console.log("PASS "+AIRPORTS.length+" airports; manual bonus, range, offline sim
  const expired=initial("PEA",t);Object.assign(expired.build,h.build);expired.seed=42;expired.operations.autoDispatch=false;
  assert(startPartner(expired,o.id,t));const expiry=expired.partners.agreements[0].end;advance(expired,expiry+HOUR_MS);assert.equal(expired.partners.agreements.length,0);assert.equal(expired.partners.history[o.airline].terms,1);const renewal=partnerOffers(expired,expired.last).find(x=>x.airline===o.airline);assert.equal(renewal.terms,1);assert(startPartner(expired,renewal.id,expired.last));
  console.log("PASS 0.6.5–0.6.6 dedicated airline gates, lease & activity income, 12-day offline parity, auto-renew, manual renewal, cancellation, unlock activity, accounting");
+ }
+
+ {
+ const c=quiet(initial("PEA",t));c.operations.autoDispatch=false;c.credits=1e9;c.build.museum=2;c.build.apron=4;c.build.run=4;c.build.ops=1;
+ assert(buy(c,"pa28",false,t));assert.equal(c.planes[1].purchaseCost,200);assert.equal(resaleQuote(c.planes[1]).pay,150);
+ assert(buy(c,"c172",false,t));const p=c.planes[2],paid=p.purchaseCost;assert.equal(resaleQuote(p).pay,Math.floor(paid*.75));
+ assert(!sellPlanes(c,c.planes.map(x=>x.id),t));const cv=c.credits,earn=c.earned;assert(sellPlanes(c,[2],t));assert.equal(c.credits,cv+150);assert.equal(c.earned,earn);assert(c.owned.pa28);assert.equal(c.careers.archive[0].id,2);assert(!sellPlanes(c,[2],t));
+ const booked=options(c,p,t)[0];assert(manualDispatch(c,p.id,booked.code,t));assert(!sellPlanes(c,[p.id],t));assert(!retirePlane(c,p.id,t));advance(c,p.due);assert.equal(p.career.flights,1);assert(p.career.durationMs>0);assert(p.career.miles>0);assert(renameAircraft(c,p.id,"Cloud Hopper"));const record=JSON.stringify(p.career),base=baseRate(c,buildingBy.museum,c.build.museum);
+ assert(retirePlane(c,p.id,c.last));assert.equal(c.planes.length,1);assert.equal(c.careers.museum[0].nickname,"Cloud Hopper");assert(baseRate(c,buildingBy.museum,c.build.museum)>base);assert(!retirePlane(c,1,c.last));
+ const rv=c.credits,fee=restorationCost(p);assert(restorePlane(c,p.id,c.last));assert.equal(c.credits,rv-fee);assert.equal(JSON.stringify(c.planes.find(x=>x.id===p.id).career),record);assert.equal(c.planes.find(x=>x.id===p.id).purchaseCost,paid);assert.equal(baseRate(c,buildingBy.museum,c.build.museum),base);assert(!restorePlane(c,p.id,c.last));
+ assert(validCareerSave(JSON.parse(JSON.stringify(c))));const bad=JSON.parse(JSON.stringify(c));bad.careers.archive.push({...bad.planes[0],soldAt:t,salePay:0});assert(!validCareerSave(bad));
+ const legacy=quiet(initial("PEA",t));delete legacy.careers;delete legacy.planes[0].purchaseCost;legacy.flights=250;legacy.owned["pa28:heritage"]=true;const old=legacy.credits;advance(legacy,t);assert.equal(legacy.credits,old);assert(legacy.owned.pa28);assert.equal(resaleQuote(legacy.planes[0]).pay,0);assert(legacy.careers.eligible.trips250);assert(claimCareerGoal(legacy,"trips250",t));assert.equal(legacy.credits,old+15000);assert.equal(legacy.earned,0);assert(!claimCareerGoal(legacy,"trips250",t));
+ const reloaded=JSON.parse(JSON.stringify(legacy));advance(reloaded,t);assert(!claimCareerGoal(reloaded,"trips250",t));assert.equal(reloaded.credits,legacy.credits);
+ const a=initial("PEA",t);a.seed=42;const b=JSON.parse(JSON.stringify(a));advance(a,t+35*DAY_MS);for(let i=1;i<=35;i++)advance(b,t+i*DAY_MS);assert.equal(a.earned,b.earned);assert.deepEqual(a.careers,b.careers);assert.deepEqual(a.planes[0].career,b.planes[0].career);const pending=Object.keys(a.careers.pending);assert(pending.some(k=>k.startsWith("week:")));assert(pending.some(k=>k.startsWith("month:")));const key=pending[0];assert(claimCareerGoal(a,key,a.last));assert(!claimCareerGoal(a,key,a.last));assert.equal(revenueSummary(a,a.last).reduce((n,r)=>n+r.earned,0),a.earned);
+ assert.equal(new Set(Array.from({length:20},(_,i)=>specialOffers(t+i*SPECIAL_MS)[3])).size,20);
+ console.log("PASS 0.6.7 resale paid cost, starter protection, archive/restore, museum income, immutable identity, goals claim once, 35-day period parity, save validation");
  }
 
 }

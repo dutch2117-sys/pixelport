@@ -1,11 +1,24 @@
 # Pixelport — Living Game Memory
 
 **Last updated:** 2026-12-24  
-**Current release:** 0.6.6.1 Construction Board
+**Current release:** 0.6.8 Careers & Museum / Balance Polish
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
 
 This is Pixelport's durable design record. Consult this document and the current repository before planning or changing the game. It records user-approved decisions, the current prototype, and unimplemented feedback separately. Update it when a decision is made or an authorized change ships. Do not treat an idea, balancing example, or playtest note as permission to implement it.
+
+## 0.6.7–0.6.8 implemented — Careers, museum and balance polish
+
+- Classic remains the single-airport main game. Version 2 remains preserved separately at `/v2/`; nothing in its saves or simulation changed.
+- Fleet > My fleet > individual aircraft opens Career: permanent PP registration, optional nickname, original acquisition details where available, completed flights, income, visited airports, flight time and miles tracked from this release as applicable. Historic unknown values are not backfilled. Fleet > Records preserves sold aircraft histories.
+- Sell grounded, uncommitted aircraft individually or in a confirmed bulk selection; 75% of actual original purchase price including duplicate premium, excluding free starter value. Old saves lacking purchase details use a clearly labeled conservative estimate. At least one operational aircraft must remain. Selling does not inflate flight earnings.
+- Retire parked uncommitted aircraft to Collection > Museum (three exhibition spaces per museum level, maximum 18); exhibits do not occupy active stands, historical/military/special editions and accomplished careers contribute more to admissions, duplicate exhibits have diminishing returns and historical sets provide a small bonus. The additional admissions increase is capped at 75% of existing museum income. Restoration costs 20% of current standard/special base model price, minimum 100 AC, preserving registration/history; aircraft join the normal ground queue if necessary.
+- Passport > Goals offers permanent milestones for trips, new destinations, unique models, editions and distinct exhibits, with claim-once AC, reputation and selectable titles. Optional UTC weekly 40 flights (12,000 AC / 5 reputation) and monthly 200 flights (75,000 AC / 15 reputation) goals count completed online/offline flights from this release. Earned but unclaimed recurring rewards remain available after a period ends; no streaks or punishment. Revenue report separates sales, restoration charges and goal awards from operations.
+- Standard 72-hour special rotation expanded to include commercial/international variants; existing +8% special flight bonus and owned aircraft are unchanged.
+- Fleet list has registration/model/ready/trips/lifetime-income sorting, 20-row pages, sale selection and individual records. Airport displays static museum aircraft, independent of flight traffic. Construction Board from 0.6.6.1 stays intact.
+- Economy checks using deterministic Pella simulations: full-upgrade 60-aircraft fleet with eight agreements, seven days, 62.3% owned / 27.0% visitors and partner income / 10.7% airport businesses. Three-day from-start simulations at half-hour spending intervals, claiming earned goal rewards, with fleet-first and business-first priorities both reached runway 5 and 18 active aircraft; day-one income shares respectively 70.6/26.2/3.2 and 57.3/35.5/7.2. This is not a six-month progression forecast. No global income/price multipliers changed; continue to calibrate with real playtesting.
+- Automated engine, UI, renderer and Version 2 regressions passed, including legacy migration, 35-day recurring goals and offline equivalence, three slots, sale protections, museum history, 46-plane pagination and existing 120-plane Flight Board. Physical iPhone readability/performance and actual long-term pacing still require playtesting.
+- Next substantive release: 0.7 Global hub and research (widebodies, long-haul routes, advanced facilities and spaceport preparation). Keep this single-airport core and preserve saves. Do not add new requirements without defining their progression balance.
 
 ## 0.6.6.1 implemented — Construction Board
 

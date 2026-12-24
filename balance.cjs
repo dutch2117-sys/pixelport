@@ -1,5 +1,5 @@
 const fs=require("fs"),vm=require("vm");
-vm.runInNewContext(['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+vm.runInNewContext(['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js','careers.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 const t=Date.UTC(2026,11,22);
 for(let run=1;run<=8;run++){
  let s=initial("PEA",t);s.seed=42;s.credits=1e12;
@@ -14,7 +14,7 @@ for(let run=1;run<=8;run++){
 }
 `,{console})
 // Optional longer tests use fixed development levels, with no artificial purchases during the run.
-if(process.argv.includes("--long"))vm.runInNewContext(['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+if(process.argv.includes("--long"))vm.runInNewContext(['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js','careers.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 const t=Date.UTC(2026,11,22);
 for(const mode of ["hub","small","manual"]){
  const s=initial("PEA",t);s.seed=42;s.credits=1e12;
@@ -32,7 +32,7 @@ for(const mode of ["hub","small","manual"]){
 `,{console})
 
 // Matched upgrade scenarios for the new commercial fleet, seven days at normal idle rates.
-if(process.argv.includes("--commercial"))vm.runInNewContext(['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+if(process.argv.includes("--commercial"))vm.runInNewContext(['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js','careers.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 for(const stage of [0,1,2]){
  const t=Date.UTC(2026,11,24),s=initial("PEA",t);s.seed=42;s.credits=1e12;s.flights=800;s.strategy="efficiency";
  for(const b of BUILDINGS)s.build[b.id]=(["passengerhub","cargohub","hotel","mall","premium","logistics"].includes(b.id)||stage===0&&["commercial","freight","certification","projects"].includes(b.id)||stage<2&&["internationalcert","intlservices"].includes(b.id))?0:b.max;
@@ -43,7 +43,7 @@ for(const stage of [0,1,2]){
 `,{console})
 
 // All four passenger and four freight airline agreements with a 60-model fleet.
-if(process.argv.includes("--partners"))vm.runInNewContext(['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+if(process.argv.includes("--partners"))vm.runInNewContext(['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js','careers.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 const t=Date.UTC(2026,11,24),s=initial("PEA",t);s.seed=42;s.credits=1e12;s.flights=800;s.strategy="efficiency";
 for(const b of BUILDINGS)s.build[b.id]=b.max;
 for(const m of MODELS.slice(1))buy(s,m.id,false,t);
@@ -55,3 +55,32 @@ const sales=salesForecast(s,s.last);console.log("BUSINESSES",["hotel","mall","pr
 console.log("PARTNERS", s.partners.agreements.map(a=>[a.airline,a.model,a.units,Math.round(a.lease+a.pay*HOUR_MS/a.interval)]));
 `,{console})
 
+
+// Real starting cash, earned-only progression with two deterministic spending priorities.
+if(process.argv.includes("--progression"))vm.runInNewContext(['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js','careers.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+const t=Date.UTC(2026,11,24);
+for(const mode of ["fleet","business"]){
+ const s=initial("PEA",t);s.seed=42;
+ const order=mode==="fleet"?["run","ops","apron","tower","ground","hangar","terminal","museum","military","cargo","parking","fuel","cafe","rental","regional","jetmaint"]:["parking","fuel","terminal","cafe","hangar","rental","tower","apron","run","ops","ground","museum","military","cargo","regional","jetmaint"];
+ for(let step=0;step<=144;step++){
+  const at=t+step*30*60000;advance(s,at);
+  if(s.build.ops)s.strategy="efficiency";
+  for(const goal of CAREER_GOALS)if(s.careers.eligible[goal.id]&&!s.careers.claimed[goal.id])claimCareerGoal(s,goal.id,at);
+  for(const key of Object.keys(s.careers.pending))claimCareerGoal(s,key,at);
+  if(s.starterDeal&&s.credits>=200)buy(s,"pa28",false,at);
+  const candidates=order.map(id=>buildingBy[id]).filter(b=>s.build[b.id]<Math.min(b.max,b.start+2+Math.floor(step/48))&&!buildRequirement(s,b)&&!s.jobs.some(j=>j.id===b.id));
+  const upgrades=candidates.filter(b=>buildCost(s,b)<=s.credits);
+  if(upgrades.length&&s.jobs.length<slots(s))startBuild(s,upgrades[0].id,at);
+  if(s.planes.length<18&&!s.starterDeal){
+   const affordable=MODELS.filter(m=>!m.commercial&&!s.owned[m.id]&&!requirement(s,m)&&m.price<=s.credits);
+   affordable.sort((a,b)=>a.price-b.price);
+   if(affordable.length&&(mode==="fleet"||!upgrades.length))buy(s,affordable[0].id,false,at);
+  }
+  if(step===48||step===144){
+   const v=s.traffic.earned,f=facilityEarned(s),totals=[s.earned-v-f,v,f];
+   console.log("PROGRESSION",mode,step/48,"days","runway",s.build.run,"fleet",s.planes.length,"earned",s.earned,"credits",s.credits,"mix",totals.map(x=>Math.round(x/s.earned*1000)/10));
+   if(!Number.isSafeInteger(s.earned)||s.credits<0||s.earned!==totals.reduce((a,b)=>a+b)||s.planes.length<1)throw Error("progression integrity");
+  }
+ }
+}
+`,{console})

@@ -3,7 +3,7 @@ const elements={};const mk=id=>({id,hidden:false,textContent:'',innerHTML:'',val
 for(const [,id] of fs.readFileSync('index.html','utf8').matchAll(/id="([^"]+)"/g))elements[id]=mk(id);
 elements.world=createCanvas(768,360);elements.world.addEventListener=()=>{};let clock=Date.UTC(2026,11,19,18);
 const FakeDate=class extends Date{constructor(...args){super(...(args.length?args:[clock]))}static now(){return clock}};
-const local=new Map();let code=['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js','art-assets.js','evolution.js','airport-art.js','slots.js','app.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+const local=new Map();let code=['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js','careers.js','art-assets.js','evolution.js','airport-art.js','slots.js','app.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 const A=assert;
 A.equal($("welcome").hidden,false);
 $("startButton").onclick();A.equal(s.home,"PEA");A.equal(tab,"board");A.equal($("readyCount").textContent,"1");A.equal($("visitorBadge").textContent,"Visitors 0/1");
@@ -29,7 +29,7 @@ $("portraitDashboard").listeners.click({target:{closest:()=>({dataset:{dash:"reg
 Object.assign(s.build,{run:4,terminal:2});s.credits=1000000;renderPanel();
 $("panelBody").listeners.click({target:{closest:()=>({dataset:{buy:"kingair",edition:"false"},disabled:false})}});A(s.owned.kingair);
 $("panelBody").listeners.change({target:{id:"marketFilter",value:"jet"}});A.equal(marketFilter,"jet");A($( "panelBody").innerHTML.includes('data-buy="erj145"'));A(!$( "panelBody").innerHTML.includes('data-buy="kingair"'));
-fleetTab="special";renderPanel();A($( "panelBody").innerHTML.includes("Three limited liveries"));A(( $("panelBody").innerHTML.match(/data-buy=/g)||[]).length===3);
+fleetTab="special";renderPanel();A($( "panelBody").innerHTML.includes("Four limited liveries"));A(( $("panelBody").innerHTML.match(/data-buy=/g)||[]).length===4);
 setTab("collection");A($( "panelBody").innerHTML.includes("/60"));$("panelBody").listeners.change({target:{id:"collectionFilter",value:"regional"}});A($( "panelBody").innerHTML.includes("Saab 340"));A(!$( "panelBody").innerHTML.includes("Cessna 172"));
 setTab("passport");passportTab="achievements";renderPanel();A($( "panelBody").innerHTML.includes("Regional collection"));
 console.log("PASS 0.3.0 interface: portrait dashboard and links, regional market, purchase, categories, second rotating special, Collection and achievements");
@@ -38,7 +38,7 @@ console.log("PASS 0.3.0 interface: portrait dashboard and links, regional market
 s.credits=1e8;
 A(buy(s,"c172",false,Date.now()));
 A(buy(s,"pa28",false,Date.now()));
-const fleetOrder=s.planes.map(p=>p.id);
+const originalFleetOrder=s.planes.map(p=>p.id);
 const first=s.planes[0],second=s.planes[1],third=s.planes[2];
 s.planes.forEach(p=>{p.phase="flying";p.due=Date.now()+HOUR_MS;p.dest="DSM";p.pay=100;p.started=Date.now()});
 second.phase="ready";third.phase="ready";second.due=third.due=Date.now()+600000;
@@ -49,7 +49,7 @@ let picker=$("panelBody").innerHTML;
 A(picker.includes("AC/hr")); A(picker.includes("Fly +5%"));
 A(picker.indexOf('id="plane-'+second.id+'"')<picker.indexOf('id="plane-'+third.id+'"'));
 A(!picker.includes('id="plane-'+first.id+'"'));
-A.deepEqual(s.planes.map(p=>p.id),fleetOrder);
+A.deepEqual(s.planes.map(p=>p.id),originalFleetOrder);
 $("panelBody").listeners.click({target:{closest:()=>({dataset:{expand:String(second.id)}})}});
 A($("panelBody").innerHTML.includes("Best rate"));A($("panelBody").innerHTML.includes("data-pick"));
 setTab("fleet");$("panelBody").listeners.click({target:{closest:()=>({dataset:{choosePlane:String(first.id)},disabled:false})}});
@@ -101,7 +101,7 @@ $("fleetBadge").onclick();A.equal(tab,"board");A.equal(flightView,"queue");A($("
 move(started+120000+HOUR_MS);tick();A(holdingEarned(s)>0);
 setTab("income");A($("panelBody").innerHTML.includes("Holding aircraft"));A(!$("panelBody").innerHTML.includes("NaN"));
 setTab("fleet");click({fleetTab:"groups"});newGroupDraft="Manual fleet";click({createGroup:""});change("groupAuto","off");A.equal(s.groups[0].autoDispatch,false);
-setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.6.6.1"));
+setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.6.8"));
 const oldMotion=reducedGroundMotion;click({groundMotion:""});A.equal(reducedGroundMotion,!oldMotion);click({groundMotion:""});A.equal(reducedGroundMotion,oldMotion);
 setTab("board",s.planes[0].id);const firstRoute=options(s,s.planes[0],Date.now())[0];click({dispatch:firstRoute.code});A.equal(waitingPlane.phase,"ready");A.equal(s.flights,1);A.equal(groundStatus(s).queued,0);
 setTab("board");click({flightView:"queue"});A($("panelBody").innerHTML.includes("No aircraft waiting"));
@@ -117,7 +117,7 @@ setTab("fleet");click({fleetTab:"market"});click({aviation:""});A.equal(marketFi
 change("marketFilter","classic");A.equal(($("panelBody").innerHTML.match(/data-buy=/g)||[]).length,12);
 setTab("collection");change("collectionFilter","aviation");A($("panelBody").innerHTML.includes("Kawasaki C-2"));
 change("collectionFilter","cat:Cargo");A($("panelBody").innerHTML.includes("BelugaXL"));A(!$("panelBody").innerHTML.includes("Tucano"));
-click({museum:""});A($("panelBody").innerHTML.includes("Tiger Moth"));A.equal(collectionFilter,"cat:Historical");
+click({museum:""});A($("panelBody").innerHTML.includes("Museum admissions"));A.equal(collectionView,"museum");click({collectionView:"catalog"});change("collectionFilter","cat:Historical");A($("panelBody").innerHTML.includes("Tiger Moth"));
 collectionQuery="mustang";renderPanel();A(!$("panelBody").innerHTML.includes("Tiger Moth"));A($("panelBody").innerHTML.includes("P-51"));
 click({airClear:""});A($("panelBody").innerHTML.includes("Tiger Moth"));
 console.log("PASS 0.5 market, museum, collection, search and filtering");
@@ -197,6 +197,15 @@ openConstructionFor("parking");A.equal(buildStatus,"completed");A($("panelBody")
 click({closeBoard:""});A.equal(tab,"airport");setTab("build");A.equal(buildStatus,"unfinished");A(!$("panelBody").innerHTML.includes('id="build-parking"'));
 click({buildMilestones:""});A($("panelBody").innerHTML.includes("reputation points")||$("panelBody").innerHTML.includes("reputation"));click({buildMilestones:""});A(!buildMilestones);
 console.log("PASS 0.6.6.1 Construction Board: hidden maxed, six sort directions, persistent sort, active projects pinned, details, purchases, completion, deep links and milestones");
+
+s=initial("PEA",Date.now());s.operations.autoDispatch=false;s.credits=1e10;s.build.museum=1;s.build.apron=3;A(buy(s,"pa28",false,Date.now()));A(buy(s,"c172",false,Date.now()));
+setTab("fleet");fleetTab="owned";renderPanel();click({career:"2",careerOrigin:"owned"});A.equal(tab,"career");A($("panelBody").innerHTML.includes("PP-00002"));careerNameDraft="Sky Scout";click({renamePlane:""});A.equal(s.planes.find(p=>p.id===2).nickname,"Sky Scout");
+click({retirePlane:"2"});A.equal(s.careers.museum.length,1);A($("panelBody").innerHTML.includes("Restore to fleet"));click({careerBack:""});A.equal(collectionView,"museum");A($("panelBody").innerHTML.includes("Sky Scout"));click({career:"2",careerOrigin:"museum"});click({restorePlane:"2"});A(s.planes.some(p=>p.id===2));A.equal(s.careers.museum.length,0);click({careerBack:""});A.equal(fleetTab,"owned");
+click({saleMode:""});click({salePick:"2"});click({salePick:"3"});click({sellBulk:""});A.equal(s.planes.length,1);A.equal(s.careers.archive.length,2);click({fleetTab:"archive"});A($("panelBody").innerHTML.includes("Sky Scout"));click({career:"2",careerOrigin:"archive"});A($("panelBody").innerHTML.includes("Sold for"));A(!$("panelBody").innerHTML.includes("data-restore-plane"));
+s.flights=250;advance(s,Date.now());setTab("passport");click({pass:"achievements"});A($("panelBody").innerHTML.includes("Weekly flight log"));const oldCredits=s.credits;click({claimGoal:"trips250"});A.equal(s.credits,oldCredits+15000);click({claimGoal:"trips250"});A.equal(s.credits,oldCredits+15000);
+s=initial("PEA",Date.now());s.operations.autoDispatch=false;s.credits=1e10;for(let i=0;i<45;i++)A(buy(s,"c172",false,Date.now()));setTab("fleet");fleetTab="owned";ownedFilter="all";ownedGroup="all";renderPanel();A.equal(($("panelBody").innerHTML.match(/data-career=/g)||[]).length,20);click({fleetPage:"1"});A($("panelBody").innerHTML.includes("Page 2 / 3"));change("fleetOrder","earned");A.equal(fleetPage,0);
+persist();const serialized=JSON.parse(localStorage.getItem(slotKey(currentSlot)));A(validCareerSave(serialized));A.equal(serialized.planes.length,46);
+console.log("PASS 0.6.7–0.6.8 careers UI, rename/retire/restore/sell, archive, reward once, 46-plane pagination, saved record");
 
 `;
 const context={assert,console,Math,Date:FakeDate,Map,Set,Intl,document:{getElementById:id=>elements[id],createElement:tag=>tag==='canvas'?createCanvas(1,1):mk(tag),querySelectorAll:()=>[],addEventListener(){},activeElement:null,documentElement:mk('html')},window:{addEventListener(){}},requestAnimationFrame(){},setInterval(){},setTimeout(){},clearTimeout(){},localStorage:{setItem:(k,v)=>local.set(k,v),getItem:k=>local.get(k)||null,removeItem:k=>local.delete(k)},move:t=>clock=t,AbortSignal:{},URLSearchParams,fetch:async()=>({ok:false}),navigator:{},matchMedia:q=>({matches:q.includes("orientation: portrait")}),confirm:()=>true};

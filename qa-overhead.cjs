@@ -2,7 +2,7 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas'),fs=require("fs"),vm=re
 (async()=>{let world=createCanvas(1536,720);world.events={};world.addEventListener=(e,fn)=>{world.events[e]=fn;if(e==="click")world.listener=fn};world.getBoundingClientRect=()=>({left:0,top:0,width:1536,height:720});let callbacks=[],clock=Date.UTC(2026,11,19,18);
 const FakeDate=class extends Date{constructor(...args){super(...(args.length?args:[clock]))}static now(){return clock}};
 const assets=Object.fromEntries(await Promise.all(['landscape','facilities','aircraft','regional'].map(async id=>[id,await loadImage(id==='regional'?'assets/regional-aircraft.webp':'assets/overhead-'+id+'.webp')])));
-const code=['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js','art-assets.js','evolution.js','airport-art.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+const code=['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js','careers.js','art-assets.js','evolution.js','airport-art.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 Object.assign(ART,assets,{revision:1});
 let s=initial("PEA",Date.now()),weather={code:0,temp:5,sunrise:null,sunset:null},dark=false;s.seed=42;
 function weatherName(code){return {type:code===73?"snow":code===61?"rain":code===3?"cloud":"clear"}}
@@ -103,6 +103,9 @@ const partnerActors=partnerState.partners.active.map(v=>renderPartner(v,partnerS
 for(const item of partnerActors){assert(item.parked&&item.y===1300&&Number.isFinite(item.x));drawActor(art,item,runwayGeometry(partnerState.build))}
 art.restore();shot("commercial066.png");
 console.log("PASS 0.6.5–0.6.6 expanded partner gates, eight distinct aircraft and commercial district");
+const exhibitTest=initial("PEA",Date.now());exhibitTest.build.museum=1;exhibitTest.credits=5000;exhibitTest.operations.autoDispatch=false;assert(buy(exhibitTest,"pa28",false,exhibitTest.last));assert(retirePlane(exhibitTest,2,exhibitTest.last));
+const frameBefore=hash(art.getImageData(13,92,53,106).data.join(","));drawMuseumExhibits(art,exhibitTest.careers.museum);const frameAfter=hash(art.getImageData(13,92,53,106).data.join(","));assert.notEqual(frameBefore,frameAfter);assert.equal(exhibitTest.planes.length,1);
+console.log("PASS 0.6.7 static museum display and no active-stand occupancy");
 console.log("PASS overhead renderer: starting, visitor approach/stand/departure, upgraded airport, snowy night, plot click, aircraft thumbnail");
 `;
 vm.runInNewContext(code,{assert,assets,world,console,Math,Date:FakeDate,Map,Set,Intl,document:{getElementById:id=>id==="world"?world:null,createElement:()=>createCanvas(1,1)},requestAnimationFrame:f=>callbacks.push(f),cb:callbacks,setTime:t=>clock=t,shot:f=>fs.writeFileSync(f,world.toBuffer('image/png')),saveThumb:c=>fs.writeFileSync('thumb.png',c.toBuffer('image/png'))});

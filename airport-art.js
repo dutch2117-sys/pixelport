@@ -344,6 +344,12 @@ function weatherOverlay(c,wt,ts,light,b,g,cl){
  if(wt==="fog")fill(c,-k.edge,0,k.w,k.h,gradient(c,0,720,[[0,"#dde7e955"],[.52,"#e2eceab0"],[1,"#e2ecea38"]]));
 }
 
+function drawMuseumExhibits(c,exhibits){
+ if(!exhibits?.length)return;
+ rectangle(c,13,92,53,106,4,"#a2a9a7","#517267",2);
+ for(let i=0;i<Math.min(3,exhibits.length);i++){const p=exhibits[i],x=39,y=108+i*30;rectangle(c,20,y-13,38,28,2,"#bac0b7","#e6e3bf",1);paintPlane(c,x,y,modelFor(p),30,0,p.edition)}
+ label(c,"EXHIBITS "+exhibits.length,47,202);
+}
 function startAirportArt(){
  const canvas=document.getElementById("world"),ctx=canvas.getContext("2d");canvas.width=ART_W;canvas.height=ART_H;ctx.imageSmoothingEnabled=true;
  const base=document.createElement("canvas");base.width=ART_W;base.height=ART_H;const bg=base.getContext("2d");bg.imageSmoothingEnabled=true;
@@ -355,9 +361,9 @@ function startAirportArt(){
   const t=Date.now(),b=s?s.build:Object.fromEntries(BUILDINGS.map(x=>[x.id,x.start])),home=s?s.home:"PEA",wt=weatherName(weather.code).type,jobs=s?s.jobs:[];
   const nextClimate=[home,Math.floor(t/15000),weather.code,weather.temp,weather.sunrise,weather.sunset].join("|");
   if(nextClimate!==climateKey||!climate){climateKey=nextClimate;climate=localClimate(home,t,weather.code);light=dayLighting(t)}
-  const nextKey=[ART.revision,home,JSON.stringify(b),JSON.stringify(climate),JSON.stringify(jobs.map(j=>[j.id,j.level]))].join("|");
+  const nextKey=[ART.revision,home,JSON.stringify(b),JSON.stringify(climate),JSON.stringify(jobs.map(j=>[j.id,j.level])),JSON.stringify(s?.careers?.museum.map(p=>[p.id,p.model,p.edition])||[])].join("|");
   const k=campus(b);
-  if(nextKey!==baseKey){base.width=k.w;base.height=k.h;bg.translate(k.edge,0);sceneBase(bg,b,climate,light.night,jobs);baseKey=nextKey}
+  if(nextKey!==baseKey){base.width=k.w;base.height=k.h;bg.translate(k.edge,0);sceneBase(bg,b,climate,light.night,jobs);drawMuseumExhibits(bg,s?.careers?.museum);baseKey=nextKey}
   ctx.clearRect(0,0,ART_W,ART_H);ctx.save();ctx.translate(cam.x*ART_W,cam.y*ART_H);ctx.scale(cam.zoom*ART_W/k.w,cam.zoom*ART_H/k.h);ctx.drawImage(base,0,0);ctx.translate(k.edge,0);
   const g=runwayGeometry(b),actors=[],fleet=s?s.planes:[];
   const standCount=ownedStandCount(b);
@@ -393,6 +399,7 @@ function startAirportArt(){
   const g=runwayGeometry(s.build),a=apronGeometry(s.build);
   if(!id&&x>=g.left-10&&x<=g.right+10&&y>=g.top-10&&y<=g.bottom+10)id="run";
   if(!id&&x>=a.left&&x<=a.right&&y>=a.top&&y<=a.bottom+20)id="apron";
+  if(!id&&s.careers?.museum.length&&x>=13&&x<=66&&y>=92&&y<=202&&typeof collectionView!=="undefined"){collectionView="museum";setTab("collection");return}
   if(id&&typeof openConstructionFor==="function"){openConstructionFor(id)}else if(id){if(typeof buildView!=="undefined")buildView="all";setTab("build");requestAnimationFrame(()=>document.getElementById("build-"+id)?.scrollIntoView({block:"center"}))}
  });
 }

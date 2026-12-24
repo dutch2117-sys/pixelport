@@ -27,7 +27,7 @@ BUILDINGS.push(
 );
 function cargoLoad(m){return m.cat==="Cargo"?Math.round(350*m.run*m.run*(m.commercial?3:1)):0}
 function ensureActivity(s){if(s.activity?.version!==1)s.activity={version:1,since:s.last,passengers:s.study?.passengers||0,guestPassengers:s.study?.guests||0,cargo:0,guestCargo:0,partnerPassengers:0,partnerCargo:0}}
-function reputation(s){return Math.max(0,s.flights||0)+5*Object.keys(s.visits||{}).length+(s.serviceStats?.reputation||0)}
+function reputation(s){return Math.max(0,s.flights||0)+5*Object.keys(s.visits||{}).length+(s.serviceStats?.reputation||0)+(s.careers?.rep||0)}
 function newStudy(s,t){return {since:t,active:0,aircraft:0,construction:0,purchases:0,passengers:0,guests:0,flights:s.flights,visits:s.traffic?.completed||0,earned:s.earned,visitor:s.traffic?.earned||0,business:facilityEarned(s),holding:holdingEarned(s),milestones:{},sales:0}}
 function markStudy(s,name,t){if(s.study&&s.study.milestones[name]==null)s.study.milestones[name]=t}
 function serviceRate(b){return [0,1,4.6,8.5,10.5,12,15.5,15.5,19.5][b.run]*(1+.38*(b.authority||0))}
@@ -68,7 +68,7 @@ function processMovement(s,m,t,guest,firstDay,partner=false){
 function baseRate(s,b,l){
  const base=facilityRate(b,l);if(!base||!s.study)return base;
  const factor=[0,1,2.2,4.5,7,10,10,14,17][s.build.run];
- return Math.round(base*factor*(1+.20*((s.build.commercial||0)+(s.build.freight||0)))*(1+.54*(s.build.intlservices||0))*(b.id==="museum"?1+.08*collectionCount(s,"Historical"):1));
+ return Math.round(base*factor*(1+.20*((s.build.commercial||0)+(s.build.freight||0)))*(1+.54*(s.build.intlservices||0))*(b.id==="museum"?(1+.08*collectionCount(s,"Historical"))*(1+museumBonus(s)):1));
 }
 function salesForecast(s,t){
  const sales=Object.fromEntries(SHOP_IDS.map(id=>[id,0]));

@@ -225,3 +225,10 @@
  .cbWorking{font-size:11px}.fullBuild #panelBody{scroll-padding-top:105px}
 }
 @media(max-width:365px){.cbTop>b{flex-basis:100%}.cbBalance{margin-left:auto}}
+
+/* Career cards stay compact on phones. */
+.career-pages{padding:5px 0;font-size:12px}
+.career-pages button{min-height:38px;padding:5px 8px}
+#aircraftNickname{flex:1;min-width:0;margin:0}
+button[data-sale-pick][aria-pressed=true],button[data-sale-mode][aria-pressed=true]{background:#456f64;color:#fff1c8;border-color:#93bd9c}
+@media(max-width:450px){#panelBody .tabs:has([data-fleet-tab]){gap:3px}#panelBody .tabs:has([data-fleet-tab]) button{padding:5px 2px;font-size:10px}}

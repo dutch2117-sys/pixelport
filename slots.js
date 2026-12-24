@@ -5,7 +5,7 @@ let currentSlot=rememberedSlot(),pendingSlot=0,activityAt=Date.now();
 function slotData(i){
  const raw=localStorage.getItem(slotKey(i));if(!raw)return null;
  const a=JSON.parse(raw);
- if(a?.version!==1||!airportBy[a.home]||!a.planes?.length||!a.build||!Array.isArray(a.jobs)||!a.planes.every(p=>modelBy[p.model])||!Number.isFinite(a.last))throw Error("Unreadable airport");
+ if(a?.version!==1||!airportBy[a.home]||!a.planes?.length||!a.build||!Array.isArray(a.jobs)||!a.planes.every(p=>modelBy[p.model])||!Number.isFinite(a.last)||!validCareerSave(a))throw Error("Unreadable airport");
  return a;
 }
 function writeAirport(a,i){
@@ -36,7 +36,7 @@ function selectAirport(i,a){
  if(!writeAirport(a,i)){toast("Storage full. Export your airport to keep a copy.");return false}
  try{localStorage.setItem(SLOT_PREF,String(i))}catch{toast("Could not remember the active slot");return false}
  s=a;currentSlot=i;pendingSlot=0;activityAt=t;saveOK=true;
- homePick=a.home;selection=null;groupEdit="";groupNameDraft="";newGroupDraft="";groupPage=0;groupType=groupMemberFilter=ownedGroup=batchScope="all";batchStrategy="group";flightView="individual";fleetTab="owned";marketFilter=ownedFilter=buildView=collectionFilter=boardRegion=boardFilter=passportRegion=mapStatus=mapRegion=mapCountry=passportCountry="all";previewId=collectionQuery=passportSearch=mapAirport="";passportTab="regions";lastPanelHtml="";estimateCache={key:"",values:new Map()};
+ homePick=a.home;selection=null;groupEdit="";groupNameDraft="";newGroupDraft="";groupPage=0;groupType=groupMemberFilter=ownedGroup=batchScope="all";batchStrategy="group";flightView="individual";fleetTab="owned";marketFilter=ownedFilter=buildView=collectionFilter=boardRegion=boardFilter=passportRegion=mapStatus=mapRegion=mapCountry=passportCountry="all";previewId=collectionQuery=passportSearch=mapAirport="";fleetPage=archivePage=0;saleMode=false;saleSelection.clear();careerPick=0;collectionView="catalog";passportTab="regions";lastPanelHtml="";estimateCache={key:"",values:new Map()};
  weather={code:null,temp:null,checked:0,sunrise:null,sunset:null};
  $("welcome").hidden=true;$("cancelAirport").hidden=true;setTab("airport");updateHud(t);fetchWeather();toast("Slot "+i+" · "+a.home+" · +"+money(a.earned-old)+" while away");return true;
 }
