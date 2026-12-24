@@ -12,7 +12,12 @@ BUILDINGS.push(
  {id:"certification",name:"Commercial certification",info:"Qualify via passenger or cargo infrastructure, permanent reputation and a paid inspection.",start:0,max:1,price:25000000,secs:7200,growth:1,requires:{run:8},host:"ops"},
  {id:"projects",name:"Construction office",info:"Adds one independent construction slot per level (up to five total).",start:0,max:2,price:12000000,secs:1800,growth:3,requires:{certification:1,tower:4},host:"ground"}
 );
-function reputation(s){return Math.max(0,s.flights||0)+5*Object.keys(s.visits||{}).length}
+BUILDINGS.push(
+ {id:"routeoffice",name:"Route Office",info:"Unlock permanent routes and fixed-term contracts. Levels increase slots to 20 schedules and 8 contracts.",start:0,max:5,price:1200000,secs:600,growth:4,requires:{ops:1,regional:1},host:"ops"},
+ {id:"intlservices",name:"International services office",info:"Upgrade airport services. Each level adds 23% visitor fees and 54% business base income to commercial rates.",start:0,max:2,price:100000000,secs:7200,growth:3.5,requires:{internationalcert:1},host:"ops"},
+ {id:"internationalcert",name:"International certification",info:"Qualify via passenger or cargo level 2, reputation 500 and an eight-hour inspection.",start:0,max:1,price:180000000,secs:28800,growth:1,requires:{certification:1,run:8},host:"ops"}
+);
+function reputation(s){return Math.max(0,s.flights||0)+5*Object.keys(s.visits||{}).length+(s.serviceStats?.reputation||0)}
 function newStudy(s,t){return {since:t,active:0,aircraft:0,construction:0,purchases:0,passengers:0,guests:0,flights:s.flights,visits:s.traffic?.completed||0,earned:s.earned,visitor:s.traffic?.earned||0,business:facilityEarned(s),holding:holdingEarned(s),milestones:{},sales:0}}
 function markStudy(s,name,t){if(s.study&&s.study.milestones[name]==null)s.study.milestones[name]=t}
 function serviceRate(b){return [0,1,4.6,8.5,10.5,12,15.5,15.5,19.5][b.run]*(1+.38*(b.authority||0))}
@@ -48,7 +53,7 @@ function processMovement(s,m,t,guest,firstDay){
 function baseRate(s,b,l){
  const base=facilityRate(b,l);if(!base||!s.study)return base;
  const factor=[0,1,2.2,4.5,7,10,10,14,17][s.build.run];
- return Math.round(base*factor*(1+.20*((s.build.commercial||0)+(s.build.freight||0)))*(b.id==="museum"?1+.08*collectionCount(s,"Historical"):1));
+ return Math.round(base*factor*(1+.20*((s.build.commercial||0)+(s.build.freight||0)))*(1+.54*(s.build.intlservices||0))*(b.id==="museum"?1+.08*collectionCount(s,"Historical"):1));
 }
 function salesForecast(s,t){
  const sales=Object.fromEntries(SHOP_IDS.map(id=>[id,0]));
@@ -58,8 +63,8 @@ function salesForecast(s,t){
  for(const e of policy.entries)add(e.model,rate*e.weight/policy.total);
  for(const p of s.planes){
   if(!autoEnabled(s,p)||(p.phase==="holding"||p.phase==="delivering"))continue;
-  const opts=effectiveStrategy(s,p)==="random"?options(s,p,t):[autoChoose(s,p,t)];
-  const ms=opts.reduce((n,a)=>n+quote(s,p,a).ms,0)/opts.length;
+  const opts=p.service?[serviceRoute(s,p)]:effectiveStrategy(s,p)==="random"?preferredOptions(s,p,t):[autoChoose(s,p,t)];
+  const ms=p.service?.type==="contract"?p.service.ms:opts.reduce((n,a)=>n+quote(s,p,a).ms,0)/opts.length;
   add(modelFor(p),HOUR_MS/(ms+waiting(s)));
  }
  return sales;

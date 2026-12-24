@@ -8,7 +8,7 @@ function visitorCapacity(b){return Math.max(1,Math.min(12,2*(b.run||1)-1,(b.apro
 function visitorInterval(b){return Math.max((b.run||1)>=7?30000:50000,Math.round(VISITOR_INTERVALS[Math.max(0,Math.min(7,(b.run||1)-1))]*1000*.88**(b.tower||0)*.97**Math.max(0,(b.terminal||1)-1)*.93**(b.regional||0)))}
 function visitorDuration(s,m){return Math.max(90000,(140+(m.run-1)*35-6*Math.max(0,s.build.ground-1))*1000)}
 function visitorPay(s,m){const b=s.build,branch=m.cat==="Cargo"?b.cargo:m.cat==="Historical"?b.museum:m.cat==="Military"?b.military:0;
- return Math.round((s.study?serviceRate(b):1)*(1+.16*((b.commercial||0)+(b.freight||0)))*(50+22*(m.run-1)+20*(m.mult-1))*(1+.1*Math.max(0,b.terminal-1)+.06*branch)*(m.cat==="Historical"||m.cat==="Military"?1.4:1))}
+ return Math.round((s.study?serviceRate(b):1)*(1+.16*((b.commercial||0)+(b.freight||0)))*(1+.23*(b.intlservices||0))*(50+22*(m.run-1)+20*(m.mult-1))*(1+.1*Math.max(0,b.terminal-1)+.06*branch)*(m.cat==="Historical"||m.cat==="Military"?1.4:1))}
 function visitorPool(s){return MODELS.filter(m=>!requirement(s,m,true)).map(m=>({model:m,weight:m.cat==="General"?6+2*(m.run-1):m.cat==="Regional"?5+2*(m.run-4):m.cat==="Cargo"?5:1}))}
 function visitorPolicy(s){let entries=visitorPool(s);if(!entries.length)entries=[{model:modelBy.c172,weight:1}];let total=0,weightedPay=0,weightedDuration=0;
  for(const e of entries){e.pay=visitorPay(s,e.model);e.duration=visitorDuration(s,e.model);total+=e.weight;weightedPay+=e.pay*e.weight;weightedDuration+=e.duration*e.weight}

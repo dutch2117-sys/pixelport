@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const code=['data.js','destinations.js','aviation.js','economy.js','engine.js','traffic.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+const code=['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 const assert=globalThis.A;
 const t=Date.UTC(2026,11,18,18,0);
 let s=initial("PEA",t),p=s.planes[0];
@@ -105,7 +105,7 @@ let ledgerTest=initial("PEA",t);ledgerTest.build.parking=1;ledgerTest.seed=42;ad
 
 // 0.3.0 progression: existing legacy state, new models, original edition rotation,
 // extended board, airport prerequisites, 12 visitor stands and future offline earnings.
-assert.equal(MODELS.length,50);assert.equal(MODELS.filter(m=>m.tier==="turboprop").length,6);assert.equal(MODELS.filter(m=>m.tier==="jet").length,6);
+assert.equal(MODELS.length,60);assert.equal(MODELS.filter(m=>m.tier==="turboprop").length,6);assert.equal(MODELS.filter(m=>m.tier==="jet").length,6);
 let established=initial("PEA",t);established.seed=22;established.credits=100000000;established.earned=500000;
 Object.assign(established.build,{run:6,terminal:5,apron:6,hangar:5,tower:4,ground:5,museum:2,military:2,cargo:2,ops:1,parking:2});
 established.planes=MODELS.filter(m=>!m.tier&&!m.aviation&&!m.commercial).map((m,i)=>({id:i+1,model:m.id,edition:false,phase:"ready",due:t+WAIT[0]*60000}));established.nextId=13;established.owned=Object.fromEntries(established.planes.map(p=>[p.model,true]));
@@ -127,7 +127,7 @@ full.traffic.nextArrival=full.last+20000;let oldJetIncome=full.facilities.earned
 
 // 0.4.0: expanded catalog and durable fleet group/dispatch preferences.
 {
-assert.equal(AIRPORTS.length,700);assert.equal(new Set(AIRPORTS.map(a=>a.code)).size,AIRPORTS.length);
+assert.equal(AIRPORTS.length,1000);assert.equal(new Set(AIRPORTS.map(a=>a.code)).size,AIRPORTS.length);
 assert.equal(COUNTRIES.length,104);assert(airportBy.AMW&&airportBy.IOW&&airportBy.BRL);
 assert(AIRPORTS.every(a=>Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&Math.abs(a.lat)<=90&&Math.abs(a.lon)<=180&&COUNTRY_NAMES[a.country]));
 for(const a of AIRPORTS)assert.doesNotThrow(()=>new Intl.DateTimeFormat("en-US",{timeZone:a.tz}).format(t),a.code);
@@ -218,7 +218,7 @@ reserve.visits.YYZ={count:1,earned:1000,first:t};achieve(reserve,t);assert(reser
 }
 {
  const v=initial("PEA",t);v.credits=1e11;v.seed=12;
- assert.equal(new Set(MODELS.map(m=>m.id)).size,50);
+ assert.equal(new Set(MODELS.map(m=>m.id)).size,60);
  for(const m of AVIATION)assert(!buy(v,m.id,false,t));
  for(const b of BUILDINGS)v.build[b.id]=b.max;
  setAirportAuto(v,false,t);
@@ -259,7 +259,7 @@ reserve.visits.YYZ={count:1,earned:1000,first:t};achieve(reserve,t);assert(reser
  console.log("PASS 0.5.6 legacy boundary, airport authority, spending, business sales, passengers and offline equivalence");
 }
 console.log("PASS 0.4.1: FIFO landing & delivery queue, reduced exact offline holding income, arrival payout and Passport exactly once, batch snapshot, master/group switches, construction capacity, over-cap legacy migration, independent visitor/business revenue.");
-console.log("PASS 0.4.0: 700 unique real airport records, valid time zones, country progress, group CRUD/assignments, per-group strategy and Operations gate, range-safe batch preview/dispatch, manual bonus/exact-once, legacy migration, in-flight deletion safety, offline equivalence and unique exploration.");
+console.log("PASS 0.4.0: 1000 unique real airport records, valid time zones, country progress, group CRUD/assignments, per-group strategy and Operations gate, range-safe batch preview/dispatch, manual bonus/exact-once, legacy migration, in-flight deletion safety, offline equivalence and unique exploration.");
 }
 console.log("PASS 0.3.0: 24 aircraft, legacy save, tier unlocks, regional construction, expanded board, rotating editions, high-level visitor capacity, and new jet income.");
 console.log("PASS 0.2.2: exact facility accrual, upgrade boundaries, prerequisites, legacy save, offline equivalence, seven-day ledger, route rankings, Passport metrics.");
@@ -286,5 +286,42 @@ console.log("PASS "+AIRPORTS.length+" airports; manual bonus, range, offline sim
  const cargo=quiet(initial("PEA",t));cargo.credits=1e9;cargo.flights=250;Object.assign(cargo.build,{run:8,cargo:5,jetmaint:3,freight:1});assert(startBuild(cargo,"certification",t));advance(cargo,cargo.jobs[0].end);assert.equal(requirement(cargo,modelBy.b738f),"");assert(requirement(cargo,modelBy.a223));assert.equal(cargo.build.commercial,0);
  const crowded=quiet(initial("PEA",t));crowded.credits=1e9;crowded.flights=350;Object.assign(crowded.build,{run:8,certification:1,jetmaint:2,commercial:1});crowded.operations.autoDispatch=false;while(crowded.planes.length<ownedCapacity(crowded.build))assert(buy(crowded,"c172",false,t));assert(buy(crowded,"a223",false,t));const arriving=crowded.planes.at(-1);advance(crowded,arriving.due);assert.equal(arriving.phase,"holding");assert.equal(arriving.holdRate,0);assert(manualDispatch(crowded,1,options(crowded,crowded.planes[0],crowded.last)[0].code,crowded.last));assert.equal(arriving.phase,"ready");
  console.log("PASS 0.6.3 commercial certification, both branches, five slots, delivery, career, longer routes, offline parity, full-stand FIFO");
+{
+ const r=quiet(initial("PEA",t));r.credits=1e10;r.build.ops=1;r.build.regional=1;r.operations.autoDispatch=false;
+ r.visits.DSM={count:4,earned:0,first:t};assert(!startSchedule(r,1,"DSM",t));assert(startBuild(r,"routeoffice",t));advance(r,r.jobs[0].end);
+ assert.equal(serviceCaps(r).schedule,2);assert.equal(serviceCaps(r).contract,1);
+ assert(!startSchedule(r,1,"DSM",r.last));r.visits.DSM.count=5;
+ assert(startSchedule(r,1,"DSM",r.last));const p=r.planes[0];assert.equal(p.phase,"flying");assert.equal(p.dest,"DSM");
+ const finish=p.due;advance(r,finish);assert(!manualReady(p));assert.equal(batchPlan(r,r.last).length,0);assert(!manualDispatch(r,1,"DSM",r.last));
+ advance(r,finish+waiting(r));assert.equal(p.phase,"flying");assert.equal(p.dest,"DSM");assert(stopSchedule(r,1,r.last));advance(r,p.due);assert(manualReady(p));assert(!p.service);
+ // Contracts: one assignment per slot, fixed quote, offline and stepped simulation equal.
+ const c=quiet(initial("PEA",t));c.credits=1e10;c.build.routeoffice=1;c.operations.autoDispatch=false;c.visits.DSM={count:12,earned:0,first:t};c.visits.OMA={count:12,earned:0,first:t};
+ const offer=contractOffers(c,c.planes[0],t).find(x=>x.code==="DSM");assert(offer);assert(acceptContract(c,1,offer.id,t));const book=c.planes[0].service;assert.equal(c.planes[0].pay,offer.base+offer.upfront);
+ assert(buy(c,"c172",false,t));assert(!acceptContract(c,2,contractOffers(c,c.planes[1],t)[0]?.id,t));assert(!startSchedule(c,1,"DSM",t));
+ const clone=JSON.parse(JSON.stringify(c)),end=book.end+offer.ms+HOUR_MS;
+ for(let at=t+HOUR_MS;at<end;at+=HOUR_MS)advance(c,at);advance(c,end);advance(clone,end);
+ assert.equal(c.credits,clone.credits);assert.equal(c.earned,clone.earned);assert.equal(JSON.stringify(c.planes),JSON.stringify(clone.planes));assert.equal(JSON.stringify(c.serviceStats),JSON.stringify(clone.serviceStats));
+ assert.equal(c.serviceStats.completed,1);assert(c.serviceStats.bonus>0);assert.equal(c.serviceStats.reputation,10);assert(!c.planes[0].service);assert(manualReady(c.planes[0]));
+ const done=c.credits;advance(c,end);assert.equal(c.credits,done);
+ assert(contractOffers(c,c.planes[0],c.last).some(x=>x.renewal));
+ // Cancellation keeps booked payout but forfeits deferred earnings; cannot spend below zero.
+ const x=quiet(initial("PEA",t));x.credits=1e8;x.build.routeoffice=1;x.operations.autoDispatch=false;x.visits.DSM={count:15,earned:0,first:t};
+ const q=contractOffers(x,x.planes[0],t).find(y=>y.code==="DSM");assert(acceptContract(x,1,q.id,t));
+ const a=x.planes[0],fee=cancelFee(x,a,t),pay=a.pay;assert(fee>0);x.credits=fee-1;assert(!cancelContract(x,1,t));x.credits=fee;assert(cancelContract(x,1,t));assert.equal(x.credits,0);assert.equal(x.serviceStats.fees,fee);
+ advance(x,a.due);assert.equal(x.credits,pay);assert.equal(x.serviceStats.bonus,0);assert.equal(x.serviceStats.canceled,1);
+ // Hold a returning contract aircraft with every stand occupied until after expiry.
+ const y=quiet(initial("PEA",t));y.credits=1e10;y.operations.autoDispatch=false;y.build.routeoffice=1;y.visits.DSM={count:20,earned:0,first:t};
+ const o=contractOffers(y,y.planes[0],t).find(z=>z.code==="DSM");assert(acceptContract(y,1,o.id,t));
+ while(y.planes.length<=ownedCapacity(y.build))assert(buy(y,"c172",false,t));
+ const held=y.planes[0],expire=held.service.end;advance(y,held.due);assert.equal(held.phase,"holding");advance(y,expire+HOUR_MS);assert.equal(y.serviceStats.completed,0);
+ const unbusy=y.planes.find(manualReady);assert(manualDispatch(y,unbusy.id,options(y,unbusy,y.last)[0].code,y.last));assert.equal(held.phase,"ready");assert.equal(y.serviceStats.completed,1);assert.equal(y.serviceStats.bonus,o.deferred);assert(!held.service);
+ // Additional fleet, certification and group preferences.
+ const z=quiet(initial("PEA",t));z.credits=1e12;z.flights=550;Object.assign(z.build,{certification:1,run:8,commercial:2,freight:2,jetmaint:3,military:5,cargo:4,ops:1});
+ assert(startBuild(z,"internationalcert",t));assert(!buy(z,"a321n",false,t));advance(z,z.jobs[0].end);assert(buy(z,"a321n",false,z.last));assert.equal(z.planes.at(-1).phase,"delivering");
+ assert(buy(z,"a400m",false,z.last));assert(requirement(z,modelBy.a321xlr));z.flights=700;z.build.commercial=3;assert(buy(z,"a321xlr",false,z.last));
+ const gr=createGroup(z,"Regional preferences","explore");gr.region="North America";gr.duration="short";gr.secondary="income";assignGroup(z,[1],gr.id);
+ const opts=preferredOptions(z,z.planes[0],z.last,true);assert(opts.every(a=>a.region==="North America"));assert(chooseRoute(z,z.planes[0],z.last,"explore",true));
+ console.log("PASS 0.6.4 routes, auto-off, exclusive dispatch, offline contract expiry, renewal, cancellation, holding settlement, certification and groups");
+}
 }
 `;vm.runInNewContext(code,{A:assert,console,Math,Date,Map,Set});

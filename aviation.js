@@ -89,6 +89,7 @@ const COMMERCIAL=[
 ].map(([id,name,cat,range,speed,mult,price,level,minutes,pax,length,span,color])=>({id,name,cat,range,speed,mult,price,run:8,commercial:true,shape:"airliner",color,level,delivery:minutes*60000,pax,length,span,engines:2,mission:cat==="Cargo"?"Priority commercial freight":"Commercial passenger service",requires:{certification:1,[cat==="Cargo"?"freight":"commercial"]:level,jetmaint:2}}));
 MODELS.push(...COMMERCIAL);
 function commercialPaint(c,m,w,h,edition){
+ if(m.shape!=="airliner"){aviationPaint(c,m,w*.98,h*Math.min(1.15,m.length),edition);return}
  const accent=edition?"#eab754":m.color;
  c.save();c.scale(w/125,h/125);c.scale(m.span,m.length);
  const skin="#f4f1df",edge="#263d52";
@@ -108,3 +109,18 @@ function commercialPaint(c,m,w,h,edition){
  path(c,[[-3,24],[3,29],[2,46],[-2,46]],accent,edge,1);
  c.restore();
 }
+
+// International and specialist fleet. All figures are game-balanced abstractions.
+const INTERNATIONAL=[
+ ["a321n","Airbus A321neo","Passenger",4200,530,45,285000000,1,360,206,1.13,.82,"#2e8aaf","airliner",2],
+ ["a321lr","Airbus A321LR","Passenger",4600,530,49,340000000,1,420,200,1.15,.84,"#b95578","airliner",2],
+ ["a321xlr","Airbus A321XLR","Passenger",5400,535,54,420000000,2,480,196,1.18,.86,"#27869b","airliner",2],
+ ["b752","Boeing 757-200","Passenger",4550,535,51,365000000,1,420,218,1.22,.90,"#c97c33","airliner",2],
+ ["b763f","Boeing 767-300F","Cargo",5500,540,57,480000000,1,540,0,1.18,1.08,"#456faa","heavy",2],
+ ["a306f","Airbus A300-600F","Cargo",4100,535,55,435000000,1,480,0,1.13,1.07,"#9265bd","heavy",2],
+ ["a400m","Airbus A400M Atlas","Military",3800,400,44,285000000,1,360,0,1.00,1.0,"#73988b","transport",4],
+ ["c17","Boeing C-17 Globemaster III","Military",5100,510,58,510000000,2,600,0,1.10,1.1,"#839fb7","heavy",4],
+ ["c390","Embraer C-390 Millennium","Military",3450,540,46,310000000,1,420,0,1.02,.87,"#487b79","heavy",2],
+ ["an124","Antonov An-124 Ruslan","Cargo",6200,520,68,680000000,2,720,0,1.25,1.17,"#3d78a9","jumbo",4]
+].map(([id,name,cat,range,speed,mult,price,level,minutes,pax,length,span,color,shape,engines])=>({id,name,cat,range,speed,mult,price,run:8,commercial:true,international:true,shape,color,level,delivery:minutes*60000,pax,length,span,engines,mission:cat==="Military"?"Noncombat logistics":cat==="Cargo"?"Priority commercial freight":"International passenger service",requires:{internationalcert:1,jetmaint:3,...(cat==="Military"?{military:level+3,cargo:3}:{[cat==="Cargo"?"freight":"commercial"]:level+1})}}));
+MODELS.push(...INTERNATIONAL);

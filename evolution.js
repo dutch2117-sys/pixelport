@@ -272,6 +272,7 @@ function terminalPier(c,side,stage,b){
 }
 function commercialDistrict(c,b,k){
  if(b.commercial){const x=-k.edge+18,y=112;for(let i=0;i<b.commercial;i++){glassHall(c,x,y+i*142,132,109,2,"#168da7");label(c,"C"+(i+1),x+66,y+i*142+100)}}
+ if(b.internationalcert){const road=-k.edge+20;pavement(c,road,55,24,1135,"#777f84","#535e68");pavement(c,road,1170,1160-road,22,"#777f84","#535e68");pavement(c,380,1050,778,130,"#8f9b9f","#526779");glassHall(c,405,1060,290,96,2,"#2d91ae");label(c,"INTERNATIONAL TERMINAL",550,1148);shed(c,824,1063,292,89,"#4d7e96");label(c,"GLOBAL FREIGHT",970,1148);if(b.intlservices)for(let i=0;i<b.intlservices;i++)glassHall(c,710+i*50,1073,44,74,2,"#e1ad54")}
  if(b.freight){const x=ART_W+k.edge-151,y=112;for(let i=0;i<b.freight;i++){shed(c,x,y+i*142,132,108,"#c57843");label(c,"FREIGHT "+(i+1),x+66,y+i*142+100)}}
 }
 function accessRoad(c,b,k){
