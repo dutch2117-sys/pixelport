@@ -150,7 +150,7 @@ function facilityEarned(s){return Object.values(s.facilities?.earned||{}).reduce
 function newFacilities(t){return {version:1,since:t,earned:Object.fromEntries(PASSIVE_BUILDINGS.map(b=>[b.id,0])),carry:Object.fromEntries(PASSIVE_BUILDINGS.map(b=>[b.id,0]))}}
 function newLedger(t){return {version:1,since:t,days:{}}}
 function ensureEconomy(s,t){
- ensureServices(s);
+ ensureServices(s);ensurePartners(s);ensureActivity(s);
  ensureFleetGroups(s);
  if(hasOperations(s)){const o=s.operations;o.autoDispatch=o.autoDispatch!==false;if(!Number.isFinite(o.holdingEarned)||o.holdingEarned<0)o.holdingEarned=0;if(!Number.isSafeInteger(o.nextQueueId)||o.nextQueueId<1)o.nextQueueId=1;}
  for(const p of s.planes)if(!p.career)p.career={flights:0,earned:0,since:s.last,places:{}};
@@ -201,6 +201,7 @@ function buildRequirement(s,b){
  if(b.id==="certification"){if(!s.build.commercial&&!s.build.freight)return "Passenger concourse or freight center 1";if(reputation(s)<200)return "Reputation 200";}
  if(b.id==="authority"&&s.build.run<s.build.authority+2)return "Runway "+(s.build.authority+2);
  for(const [id,level] of Object.entries(b.requires||{}))if((s.build[id]||0)<level)return buildingBy[id].name+" "+level;
+ for(const [key,amount] of Object.entries(b.activity||{}))if((s.activity?.[key]||0)<amount)return amount.toLocaleString("en-US")+" "+(key==="cargo"?"kg cargo handled":"passengers served");
  return "";
 }
 function destinationEfficiency(v){return v.timedCount>0&&v.durationMs>0?v.timedEarned*60000/v.durationMs:null}
@@ -224,7 +225,7 @@ function sortedDestinations(s,sort,region="all",query=""){
  return rows.sort((a,b)=>cmp(a,b)||a.a.code.localeCompare(b.a.code));
 }
 
-function initial(home,now=Date.now()){const state={version:1,home,credits:50,earned:0,flights:0,nextId:2,planes:[{id:1,model:"c172",edition:false,phase:"ready",readySince:now,due:now+WAIT[0]*60000}],build:Object.fromEntries(BUILDINGS.map(b=>[b.id,b.start])),jobs:[],starterDeal:true,strategy:"random",groups:[],nextGroupId:1,visits:{},owned:{c172:true},achievements:{},last:now,created:now,seed:Math.floor(Math.random()*1e9),traffic:newTraffic(now),facilities:newFacilities(now),ledger:newLedger(now),operations:newOperations()};state.study=newStudy(state,now);ensureServices(state);return state}
+function initial(home,now=Date.now()){const state={version:1,home,credits:50,earned:0,flights:0,nextId:2,planes:[{id:1,model:"c172",edition:false,phase:"ready",readySince:now,due:now+WAIT[0]*60000}],build:Object.fromEntries(BUILDINGS.map(b=>[b.id,b.start])),jobs:[],starterDeal:true,strategy:"random",groups:[],nextGroupId:1,visits:{},owned:{c172:true},achievements:{},last:now,created:now,seed:Math.floor(Math.random()*1e9),traffic:newTraffic(now),facilities:newFacilities(now),ledger:newLedger(now),operations:newOperations()};state.study=newStudy(state,now);ensureServices(state);ensurePartners(state);ensureActivity(state);return state}
 function waiting(s){return WAIT[Math.max(0,Math.min(6,(s.build.ground||1)-1))]*60000}
 function price(s,m,edition=false){if(!edition&&s.starterDeal&&["c172","pa28"].includes(m.id))return 200;const n=s.planes.filter(p=>p.model===m.id&&p.edition===edition).length;return Math.round(m.price*(edition?1.6:1)*Math.min(2.5,1.08**n)/10)*10}
 function requirement(s,m,visitor=false){if(!visitor&&m.commercial&&reputation(s)<(m.international?500:200)+(m.level-1)*150)return "Reputation "+((m.international?500:200)+(m.level-1)*150);if(s.build.run<m.run)return "Runway "+m.run;if(m.museum&&s.build.museum<m.museum)return "Museum "+m.museum;if(m.military&&s.build.military<m.military)return "Military center "+m.military;if(m.cargo&&s.build.cargo<m.cargo)return "Cargo terminal "+m.cargo;for(const [id,level] of Object.entries(m.requires||{}))if((s.build[id]||0)<level)return buildingBy[id].name+" "+level;return ""}
@@ -310,7 +311,7 @@ function advance(s,now){ensureEconomy(s,now);const migration=!hasOperations(s);i
    else if(p.phase==="flying"){arriveOwned(s,p,t,firstDay,ctx);if(!ctx.enabled)schedule(p)}
    else if(p.phase==="ready"&&autoEnabled(s,p)){if(settleContract(s,p,t,firstDay)){p.due=t+waiting(s)}else takeoff(s,p,autoChoose(s,p,t),t,false,firstDay,ctx);schedule(p)}
   }
-  ctx.onPark=null;for(const p of s.planes)settleContract(s,p,lim,firstDay);advanceTraffic(s,lim,firstDay);accrueFacilities(s,cursor,lim,firstDay);cursor=lim;
+  ctx.onPark=null;for(const p of s.planes)settleContract(s,p,lim,firstDay);advanceTraffic(s,lim,firstDay);advancePartners(s,lim,firstDay,cursor);accrueFacilities(s,cursor,lim,firstDay);cursor=lim;
   const finishing=jobs.filter(j=>j.end===lim&&s.jobs.includes(j)),previousInterval=visitorInterval(s.build);
   for(const j of finishing){s.build[j.id]=j.level;markStudy(s,"First upgrade",lim);if(j.id==="run")markStudy(s,"Runway "+j.level,lim);if(buildingBy[j.id]?.passive)markStudy(s,"First business",lim);s.jobs=s.jobs.filter(x=>x!==j)}
   if(s.traffic&&finishing.length&&visitorInterval(s.build)<previousInterval)s.traffic.nextArrival=Math.min(s.traffic.nextArrival,lim+visitorDelay(s,visitorInterval(s.build),s.traffic.serial));

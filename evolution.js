@@ -3,7 +3,7 @@
 function campus(b){
  const stage=b.run>=7||b.apron>=8||b.regional>=3?2:b.run>=4||b.apron>=4||b.regional>=1?1:0;
  const edge=192*stage+(b.commercial||b.freight?160:0);
- return {stage,edge,w:1536+edge*2,h:720+180*stage+(b.commercial||b.freight?150:0)};
+ return {stage,edge,w:1536+edge*2,h:720+180*stage+(b.commercial||b.freight?150:0)+(b.passengerhub||b.cargohub||b.hotel||b.mall||b.premium||b.logistics?350:0)};
 }
 function glassHall(c,x,y,w,h,rows,accent="#369bb5"){
  const roof=Math.round(h*.34),floor=(h-roof)/rows;
@@ -202,13 +202,13 @@ let previewCache={key:"",urls:[]};
 function previewPair(b,id){
  const key=JSON.stringify([id,b,ART.revision]);
  if(previewCache.key===key)return previewCache.urls;
- const after={...b,[id]:b[id]+1},whole=["run","apron"].includes(id)||campus(b).stage!==campus(after).stage;
+ const after={...b,[id]:b[id]+1},whole=!FRONT_PLOTS[id]||["run","apron"].includes(id)||campus(b).stage!==campus(after).stage;
  const urls=[b,after].map(levels=>{
   const c=document.createElement("canvas");c.width=372;c.height=184;
   const g=c.getContext("2d"),k=campus(levels),cl={season:"summer"};
   fill(g,0,0,c.width,c.height,"#1d393e");
   if(whole){
-   g.translate(0,5);g.scale(372/k.w,372/k.w);g.translate(k.edge,0);sceneBase(g,levels,cl,false,[]);
+   const scale=Math.min(372/k.w,174/k.h);g.translate((372-k.w*scale)/2,5);g.scale(scale,scale);g.translate(k.edge,0);sceneBase(g,levels,cl,false,[]);
   }else{
    const p=FRONT_PLOTS[id],scale=Math.min(348/p.w,164/p.h);
    g.translate(186,92);g.scale(scale,scale);g.translate(-p.x-p.w/2,-p.y-p.h/2);
@@ -430,4 +430,35 @@ function landsideDetails(c,b){
    for(let y=80;y<360;y+=32){fill(c,x-3,y,5,5,"#fff1ad");fill(c,x+15,y,5,5,"#fff1ad")}
   }
  }
+}
+
+function partnerStand(b,v){
+ const k=campus(b),left=-k.edge+60+(v.kind==="cargo"?k.w/2:0),unit=(k.w/2-120)/12;
+ return {x:left+(v.stand+v.units/2)*unit,y:1300,angle:0,size:Math.min(166,unit*v.units-10)};
+}
+function partnerDistrict(c,b,k){
+ if(k.h<1500)return;
+ for(const kind of ["passenger","cargo"]){
+  const level=b[kind==="cargo"?"cargohub":"passengerhub"]||0;if(!level)continue;
+  const left=-k.edge+60+(kind==="cargo"?k.w/2:0),w=k.w/2-120,unit=w/12;
+  pavement(c,left,1220,w,170,"#9398a1","#737783");
+  const outer=kind==="cargo"?1536+k.edge-86:86-k.edge; pavement(c,outer-19,980,38,256,"#9398a1","#737783");line(c,outer,980,outer,1236,"#f2cb56",4);
+  line(c,left+10,1236,left+w-10,1236,"#f2cb56",4);
+  for(let i=0;i<level*3;i++){const x=left+i*unit;c.strokeStyle="#f9df87";c.lineWidth=3;c.strokeRect(x+3,1260,unit-6,94);line(c,x+unit/2,1236,x+unit/2,1260,"#e9c455",2)}
+  label(c,kind==="cargo"?"CARGO PARTNER GATES":"PASSENGER PARTNER GATES",left+w/2,1374,"");
+ }
+ const ids=["hotel","mall","premium","logistics"],names=["HOTEL","RETAIL","PREMIUM","LOGISTICS"],colors=["#4090ae","#b77753","#597eb1","#557f68"];
+ for(let i=0;i<ids.length;i++){const l=b[ids[i]]||0;const x=-k.edge+100+i*(k.w-200)/4,w=(k.w-200)/4-35;
+  if(!l){c.strokeStyle="#f0f5c8";c.lineWidth=3;c.strokeRect(x,1440,w,95);label(c,names[i]+" +",x+w/2,1487,"empty");continue}
+  pavement(c,x-10,1432,w+20,115,"#9b9d9e","#80838a");
+  if(i===3)shed(c,x,1440,w,82,colors[i]);else glassHall(c,x,1440,w,68+7*l,l,colors[i]);
+  label(c,names[i]+" "+l,x+w/2,1535,"");
+ }
+}
+function renderPartner(v,t,b){
+ const stand=partnerStand(b,v),elapsed=t-v.arrival,left=v.due-t;
+ const k=campus(b),outer=v.kind==="cargo"?1536+k.edge-86:86-k.edge,far=v.kind==="cargo"?-k.edge:1536+k.edge;
+ const nodes=[[stand.x,stand.y],[stand.x,1236],[outer,1236],[outer,929],[far,929],[far,820,110]];
+ let q=elapsed<VISIT_TAXI_MS?pointAlong([...nodes].reverse(),elapsed/VISIT_TAXI_MS):left<VISIT_TAXI_MS?pointAlong(nodes,1-left/VISIT_TAXI_MS):{...stand,parked:true,alt:0};
+ return {...q,p:v,m:visitorModel(v),guest:true,size:stand.size};
 }

@@ -226,7 +226,7 @@ function drawCar(c,x,y,col="#e7b74d",w=25,angle=0){
 function sceneBase(c,b,cl,night,jobs){
  const k=campus(b);
  campusGround(c,b,cl,k);drawAirfield(c,b,cl);
- accessRoad(c,b,k);freightDistrict(c,b,k);landsideDetails(c,b);
+ accessRoad(c,b,k);freightDistrict(c,b,k);landsideDetails(c,b);partnerDistrict(c,b,k);
  for(let i=0;i<Math.min(7,b.terminal+1);i++)drawCar(c,468+i*47,104,["#d95946","#4c9ac4","#f2d46c","#e5e9e7"][i%4],28,Math.PI/2);
  for(const [id,p] of Object.entries(FRONT_PLOTS))drawStructure(c,id,p,b[id]||0,jobs.find(j=>j.id===id),cl);
  const g=runwayGeometry(b),a=apronGeometry(b);
@@ -377,6 +377,7 @@ function startAirportArt(){
   }
   let circles=0;for(const p of fleet){if(p.phase==="holding"&&p.holdReason==="arrival"){actors.push(renderHolding(p,t,circles++,b,g));if(circles>=4)break}}
   if(s?.traffic)for(const v of s.traffic.active){const slot=guestSlots.get(v.id);const a=renderVisitor(v,t,b,g,slot>=standCount?expansionStand(slot-standCount):null);if(a)actors.push(a)}
+  if(s?.partners)for(const v of s.partners.active)actors.push(renderPartner(v,t,b));
   if(!s){const p={model:"c172",edition:false};actors.push({...ownedStand(b,2),p,m:modelFor(p),angle:0,parked:true,alt:0})}
   if(!reducedGroundMotion)groundTraffic(ctx,b,k,ts,actors);
   actors.sort((a,b)=>(a.y+(a.alt||0))-(b.y+(b.alt||0)));for(const item of actors)drawActor(ctx,item,g,aspect);

@@ -3,7 +3,7 @@ const elements={};const mk=id=>({id,hidden:false,textContent:'',innerHTML:'',val
 for(const [,id] of fs.readFileSync('index.html','utf8').matchAll(/id="([^"]+)"/g))elements[id]=mk(id);
 elements.world=createCanvas(768,360);elements.world.addEventListener=()=>{};let clock=Date.UTC(2026,11,19,18);
 const FakeDate=class extends Date{constructor(...args){super(...(args.length?args:[clock]))}static now(){return clock}};
-const local=new Map();let code=['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','art-assets.js','evolution.js','airport-art.js','slots.js','app.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+const local=new Map();let code=['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js','art-assets.js','evolution.js','airport-art.js','slots.js','app.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 const A=assert;
 A.equal($("welcome").hidden,false);
 $("startButton").onclick();A.equal(s.home,"PEA");A.equal(tab,"board");A.equal($("readyCount").textContent,"1");A.equal($("visitorBadge").textContent,"Visitors 0/1");
@@ -101,7 +101,7 @@ $("fleetBadge").onclick();A.equal(tab,"board");A.equal(flightView,"queue");A($("
 move(started+120000+HOUR_MS);tick();A(holdingEarned(s)>0);
 setTab("income");A($("panelBody").innerHTML.includes("Holding aircraft"));A(!$("panelBody").innerHTML.includes("NaN"));
 setTab("fleet");click({fleetTab:"groups"});newGroupDraft="Manual fleet";click({createGroup:""});change("groupAuto","off");A.equal(s.groups[0].autoDispatch,false);
-setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.6.4"));
+setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.6.6"));
 const oldMotion=reducedGroundMotion;click({groundMotion:""});A.equal(reducedGroundMotion,!oldMotion);click({groundMotion:""});A.equal(reducedGroundMotion,oldMotion);
 setTab("board",s.planes[0].id);const firstRoute=options(s,s.planes[0],Date.now())[0];click({dispatch:firstRoute.code});A.equal(waitingPlane.phase,"ready");A.equal(s.flights,1);A.equal(groundStatus(s).queued,0);
 setTab("board");click({flightView:"queue"});A($("panelBody").innerHTML.includes("No aircraft waiting"));
@@ -174,6 +174,13 @@ setTab("board",null,"contracts");A($("panelBody").innerHTML.includes("Accept con
 move(s.planes[0].due);tick();click({serviceMode:"contract"});const co=contractOffers(s,s.planes[0],Date.now())[0];A(co);click({acceptContract:"1",offer:co.id});A(s.planes[0].service);A($("panelBody").innerHTML.includes("Cancel ·"));click({cancelContract:"1"});A(!s.planes[0].service);
 setTab("fleet");click({international:""});A($("panelBody").innerHTML.includes("Airbus A321XLR"));A($("panelBody").innerHTML.includes("Antonov An-124"));
 console.log("PASS 0.6.4 UI contracts, schedules, cancellation and international aircraft market");
+s=initial("PEA",Date.now());s.seed=42;s.credits=1e10;for(const b of BUILDINGS)s.build[b.id]=b.max;
+setTab("traffic");click({trafficView:"partners"});A($("panelBody").innerHTML.includes("Airline proposals"));
+const po=partnerOffers(s,Date.now()).find(x=>x.kind==="passenger");click({partnerSign:po.id});A.equal(s.partners.agreements.length,1);A($("panelBody").innerHTML.includes("Auto-renew off"));click({partnerAuto:po.airline});A(s.partners.agreements[0].auto);
+setTab("income");A($("panelBody").innerHTML.includes("Including airline partnerships"));click({activity:""});A($("panelBody").innerHTML.includes("Passengers served"));setTab("build");change("buildView","commercial");A($("panelBody").innerHTML.includes("Logistics district"));
+setTab("traffic");click({partnerStop:po.airline});A.equal(s.partners.agreements.length,0);
+console.log("PASS 0.6.5–0.6.6 UI airline offers, signing, renewal, ending, activity report and district construction");
+
 `;
 const context={assert,console,Math,Date:FakeDate,Map,Set,Intl,document:{getElementById:id=>elements[id],createElement:tag=>tag==='canvas'?createCanvas(1,1):mk(tag),querySelectorAll:()=>[],addEventListener(){},activeElement:null,documentElement:mk('html')},window:{addEventListener(){}},requestAnimationFrame(){},setInterval(){},setTimeout(){},clearTimeout(){},localStorage:{setItem:(k,v)=>local.set(k,v),getItem:k=>local.get(k)||null,removeItem:k=>local.delete(k)},move:t=>clock=t,AbortSignal:{},URLSearchParams,fetch:async()=>({ok:false}),navigator:{},matchMedia:q=>({matches:q.includes("orientation: portrait")}),confirm:()=>true};
 vm.runInNewContext(code,context)

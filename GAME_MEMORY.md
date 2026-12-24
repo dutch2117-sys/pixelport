@@ -1,11 +1,22 @@
 # Pixelport — Living Game Memory
 
 **Last updated:** 2026-12-24  
-**Current release:** 0.6.4 International Service  
+**Current release:** 0.6.6 Airline Partnerships & Commercial District  
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
 
 This is Pixelport's durable design record. Consult this document and the current repository before planning or changing the game. It records user-approved decisions, the current prototype, and unimplemented feedback separately. Update it when a decision is made or an authorized change ships. Do not treat an idea, balancing example, or playtest note as permission to implement it.
+
+## 0.6.5–0.6.6 implemented — Airline Partnerships & Commercial District (December 24, 2026)
+
+- User authorized continuing the original game and building the next part, with questions only for substantive decisions. Root Classic progresses; separate /v2/ remains paused and retains its saves.
+- 0.6.5: twelve fictional regional carriers (six passenger, six cargo) offer compatible real aircraft and real reachable origins every 12 hours. Open Visitors > Airline partners. Passenger airline gates require commercial passenger concourse 1; cargo airline gates require commercial freight center 1. Each of four levels adds one agreement slot and three contiguous gate units. Aircraft reserve 1–3 units based on size and make autonomous visits every 8–15 minutes, allowing turnaround before the next arrival. Dedicated gate reservations never block independent visitors or owned stands. Initial gate construction is 18M AC and one hour; levels scale by 3× price and 2.32× duration.
+- Agreements last 2–5 days, with optional auto-renew off by default. Two completed successful terms qualify the next term for a permanent agreement. Manual renewals are available within 24 hours of expiry; stopping an agreement ends its lease and future arrivals, but an existing visitor finishes and pays normally before the gate is released. No cancellation fee. Prices and arrival intervals are locked for a term; renewal recalculates fees. Roughly 25% guaranteed hourly lease income and 75% completed movements at typical occupancy; overall partner fee is 36% of the independent fee for the same aircraft as a balancing choice. Partner revenue is a subset of visiting-aircraft revenue. The passive lease does not trigger per-tick notifications. Independent traffic remains unchanged.
+- 0.6.6: hotel, terminal retail district, premium services center and logistics district are distinct new four-level buildings with base lease rates and movement-dependent passenger/cargo sales. Initial costs 1.8M/3M/4M/3M AC and 30/40/60/40 minutes. Passenger unlocks require appropriate concourse and 1,000/5,000/15,000 recorded passenger movements; logistics requires commercial freight 1 and 100,000 kg of recorded cargo. Previous shops, lounges and warehouses remain. Income Report > Passenger & cargo report separates owned, independent visitor and airline-partner activity. Prior observed passengers carried forward, no fabricated historical cargo; cargo estimates begin on the saved timeline. All new income and agreements advance offline without a cap.
+- Newly built district expands the lower campus with separate marked passenger/cargo gate aprons, taxi lanes linked to the parallel runway, distinct carrier liveries, four fixed business plots, upgraded facades and empty future plots. Construction previews cover the district; no change to owned ground capacity.
+- Seven-day full-upgrade Pella benchmark (60 aircraft, efficiency strategy, eight agreements) yielded 62.3% owned flights, 27.0% visiting aircraft including partnerships, 10.7% businesses; new business forecast approximately 59% base and 41% activity. Prior rates left intact. No fixed revenue-share enforcement. The new economic parameters remain provisional for actual playtesting.
+- Regression tests cover existing simulation and UI, dedicated capacity, signing, expiry, renewal, permanence, stopping, 12-day hourly vs offline equivalence, lease accrual, activity unlocks, revenue accounting, gate visuals, business report and V2 separation. Physical iPhone test and six-month pacing validation pending.
+- Next recommended 0.6.7 Careers & Museum: aircraft resale/restoration, exhibits, career records, goals and recurring collector challenges. 0.6.8 global progression and 0.7 research follow. Preserve the single-airport core.
 
 ## 0.6.4 implemented — International Service (December 24, 2026)
 
@@ -17,7 +28,7 @@ This is Pixelport's durable design record. Consult this document and the current
 - Group strategy enhancement: secondary objective as tie-break, preferred region and duration, fallbacks to available routes. These affect group manual batches and automated flights once Operations 1 is built. Contracts/schedules override group preferences until released.
 - International services office has two optional levels after certification, 100M AC then 350M AC; each adds 23% visitor fees and 54% base business revenue relative to commercial rates. This keeps previous-stage rates unchanged and preserves alternate income strategies. Seven-day matched maximum-facility Pella benchmark: 40-plane regional 64.9/25.1/10.0, 50-plane commercial 65.4/25.4/9.1, 60-plane international 65.7/24.8/9.5 (owned/visitors/business; one of every standard model with efficiency strategy; normal offline). Actual shares depend on investments and fleet. Rates, prices, terms and pacing are provisional; six-month goal not yet validated.
 - Full regression engine, UI, renderer, 1,000 unique codes/timezones, 20 commercial/international sprites, and V2 separate tests pass. New tests cover route prerequisites and slots, exclusive assignments, auto-off, contract offline equivalence, renewal, cancellation cash protection, exactly-once settlement after expiry/holding, international certification and group preferences. Physical iPhone playtesting remains pending.
-- Next: 0.6.5 Airline partnerships (independent visiting-airline proposals, dedicated visitor capacity, renewals), then 0.6.6 Commercial district. No changes authorized beyond 0.6.4.
+- Historical next steps 0.6.5 and 0.6.6 have since been implemented above.
 
 ## 0.6.2–0.6.3 implemented — December 24, 2026
 
@@ -33,7 +44,7 @@ Original single-airport development resumed after the player preferred 0.6.1 to 
 
 ## Current development direction — December 24, 2026
 
-The player prefers the original single-airport game after playtesting Airport Empire 2.0.5. Resume development of the original 0.6.1 game at the repository root, with 0.6.2 and 0.6.3 now implemented and 0.6.4 International Service now implemented and 0.6.5 Airline Partnerships next in the approved Round 6 sequence. Pause development of the separate /v2/ network game and retain it and its separate saves. The network proposal below is historical for that separate branch of the design; it no longer supersedes the original game's single-airport progression. Preserve the original saves, independent development branches, unlimited ownership and tested income balance. The player subsequently authorized 0.6.2, 0.6.3 and 0.6.4.
+The player prefers the original single-airport game after playtesting Airport Empire 2.0.5. Resume development of the original 0.6.1 game at the repository root, with 0.6.2 and 0.6.3 now implemented and 0.6.4 International Service and 0.6.5–0.6.6 Airline Partnerships & Commercial District now implemented. Pause development of the separate /v2/ network game and retain it and its separate saves. The network proposal below is historical for that separate branch of the design; it no longer supersedes the original game's single-airport progression. Preserve the original saves, independent development branches, unlimited ownership and tested income balance. The player subsequently authorized 0.6.2, 0.6.3 and 0.6.4.
 
 ## 1. Game identity and goals
 
@@ -321,8 +332,8 @@ Expand 40 to 60 real models across four unlock groups. Unlock individually throu
 | 0.6.2 Progression (implemented) | Save migration, career tracking, reputation, certification, construction slots 4–5, predetermined expansion and initial commercial facilities. | Old saves get verified credit once. Passenger and cargo paths qualify independently. |
 | 0.6.3 Commercial fleets (implemented) | First 10 commercial models, deliveries, 700 airports, timed long routes and specialized cargo. | Old flight payouts preserved. Compare payback by model and reachable offers across starting regions. |
 | 0.6.4 International service (implemented) | Remaining 10 models, 1,000 airports, Route Office, schedules, contracts and group preferences. | Test renewal, cancellation, offline expiry, range, auto-off and full stands. |
-| 0.6.5 Airline partners | Proposals, liveries, dedicated visitor capacity, renewals and passenger/cargo hub progression. | Visitor operations remain autonomous when player fleet is parked or holding. |
-| 0.6.6 Commercial district | Hotel, retail, lounge and freight warehouse. Passenger and cargo report. Test 60% base plus 40% activity at typical utilization for new businesses. | No double counting, offline parity, benefits for alternative strategies. |
+| 0.6.5 Airline partners | Implemented: proposals, liveries, dedicated visitor capacity, renewals and passenger/cargo hub progression. | Visitor operations remain autonomous when player fleet is parked or holding. |
+| 0.6.6 Commercial district | Implemented: hotel, retail district, premium services center, logistics district and passenger/cargo report. Tested 59% base / 41% activity in the full-upgrade benchmark. | No double counting, offline parity, benefits for alternative strategies. |
 | 0.6.7 Careers and museum | Resale, restoration, exhibits, career records, tiered goals, returning specials and challenges. | Preserve unique histories and prevent duplicate rewards and resale exploits. |
 | 0.6.8 Balance and polish | Compare progression simulations and on-device feedback, tune fixed prices and test all three save slots. | Verify export/import, repeated migration, offline catch-up, large fleets, small-screen readability and animation performance. |
 

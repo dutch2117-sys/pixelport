@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const code=['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+const code=['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 const assert=globalThis.A;
 const t=Date.UTC(2026,11,18,18,0);
 let s=initial("PEA",t),p=s.planes[0];
@@ -323,5 +323,30 @@ console.log("PASS "+AIRPORTS.length+" airports; manual bonus, range, offline sim
  const opts=preferredOptions(z,z.planes[0],z.last,true);assert(opts.every(a=>a.region==="North America"));assert(chooseRoute(z,z.planes[0],z.last,"explore",true));
  console.log("PASS 0.6.4 routes, auto-off, exclusive dispatch, offline contract expiry, renewal, cancellation, holding settlement, certification and groups");
 }
+ {
+ const h=initial("PEA",t);h.seed=42;h.credits=1e12;h.operations.autoDispatch=false;
+ for(const b of BUILDINGS)h.build[b.id]=b.max;
+ h.build.passengerhub=0;h.build.cargohub=0;h.build.hotel=0;h.build.logistics=0;
+ const offer=partnerOffers(h,t).find(x=>x.kind==="passenger");assert(offer);assert(!startPartner(h,offer.id,t));assert(buildRequirement(h,buildingBy.hotel));
+ const standCount=ownedCapacity(h.build),guestCount=visitorCapacity(h.build);
+ h.build.passengerhub=1;h.build.cargohub=1;assert(startPartner(h,offer.id,t));
+ assert(!startPartner(h,partnerOffers(h,t).find(x=>x.kind==="passenger").id,t));
+ const freight=partnerOffers(h,t).find(x=>x.kind==="cargo");assert(startPartner(h,freight.id,t));
+ assert.equal(ownedCapacity(h.build),standCount);assert.equal(visitorCapacity(h.build),guestCount);
+ assert(togglePartner(h,offer.airline,t));assert(togglePartner(h,freight.airline,t));
+ const copy=JSON.parse(JSON.stringify(h));advance(h,t+12*DAY_MS);
+ for(let i=1;i<=12*24;i++)advance(copy,t+i*HOUR_MS);
+ assert.equal(h.credits,copy.credits);assert.equal(h.earned,copy.earned);assert.deepEqual(h.partners,copy.partners);assert.deepEqual(h.activity,copy.activity);assert.deepEqual(h.traffic,copy.traffic);assert.deepEqual(h.facilities,copy.facilities);assert.deepEqual(h.ledger,copy.ledger);
+ assert(h.partners.agreements.every(a=>a.permanent));assert(h.partners.completed>0&&h.partners.earned>0);assert(h.activity.partnerPassengers>0&&h.activity.partnerCargo>0);
+ assert.equal(revenueSummary(h,h.last).reduce((n,a)=>n+a.earned,0),h.earned);
+ assert(!buildRequirement(h,buildingBy.hotel));assert(!buildRequirement(h,buildingBy.logistics));
+ const end=initial("PEA",t);Object.assign(end.build,h.build);end.build.hotel=1;end.seed=42;end.operations.autoDispatch=false;
+ const o=partnerOffers(end,t).find(x=>x.kind==="passenger");assert(startPartner(end,o.id,t));advance(end,t+20000);assert.equal(end.partners.active.length,1);
+ const prior=end.partners.earned,due=end.partners.active[0].due,pay=end.partners.active[0].pay;assert(stopPartner(end,o.airline,end.last));assert.equal(partnerUsage(end,"passenger").slots,1);advance(end,due);assert.equal(end.partners.earned,prior+pay);assert.equal(partnerUsage(end,"passenger").slots,0);
+ const expired=initial("PEA",t);Object.assign(expired.build,h.build);expired.seed=42;expired.operations.autoDispatch=false;
+ assert(startPartner(expired,o.id,t));const expiry=expired.partners.agreements[0].end;advance(expired,expiry+HOUR_MS);assert.equal(expired.partners.agreements.length,0);assert.equal(expired.partners.history[o.airline].terms,1);const renewal=partnerOffers(expired,expired.last).find(x=>x.airline===o.airline);assert.equal(renewal.terms,1);assert(startPartner(expired,renewal.id,expired.last));
+ console.log("PASS 0.6.5–0.6.6 dedicated airline gates, lease & activity income, 12-day offline parity, auto-renew, manual renewal, cancellation, unlock activity, accounting");
+ }
+
 }
 `;vm.runInNewContext(code,{A:assert,console,Math,Date,Map,Set});

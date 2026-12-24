@@ -1,5 +1,5 @@
-# Pixelport 0.6.4 — International Service
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.6.4 single-airport prototype. No build dependencies.
+# Pixelport 0.6.6 — Airline Partnerships & Commercial District
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.6.6 single-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling
@@ -8,6 +8,7 @@ Original browser-based idle airport tycoon. This GitHub repository contains the 
 * `aviation.js`: historical, military, cargo, specialty and commercial aircraft; 60 total standard models.
 * `service.js`: permanent scheduled flights, fixed-term destination contracts, deterministic offers and settlement.
 * `engine.js`: deterministic timestamp-based flight and construction simulation
+* `partners.js`: separate passenger/cargo airline leases, gate reservations, renewals and offline income
 * `traffic.js`: autonomous visitor arrivals, turnaround, departure fees, offline catch-up and traffic statistics
 * `app.js`: UI, Open-Meteo weather, local timezone lighting and local saves
 * `airport-art.js`: overhead illustrated airport, building upgrades, taxiing aircraft, seasonal scenery and night lighting
@@ -137,4 +138,16 @@ Original single-airport development resumed after the player preferred 0.6.1 to 
 - International services office has two optional levels after certification, 100M AC then 350M AC; each adds 23% visitor fees and 54% base business revenue relative to commercial rates. This keeps previous-stage rates unchanged and preserves alternate income strategies. Seven-day matched maximum-facility Pella benchmark: 40-plane regional 64.9/25.1/10.0, 50-plane commercial 65.4/25.4/9.1, 60-plane international 65.7/24.8/9.5 (owned/visitors/business; one of every standard model with efficiency strategy; normal offline). Actual shares depend on investments and fleet. Rates, prices, terms and pacing are provisional; six-month goal not yet validated.
 - Full regression engine, UI, renderer, 1,000 unique codes/timezones, 20 commercial/international sprites, and V2 separate tests pass. New tests cover route prerequisites and slots, exclusive assignments, auto-off, contract offline equivalence, renewal, cancellation cash protection, exactly-once settlement after expiry/holding, international certification and group preferences. Physical iPhone playtesting remains pending.
 - Next: 0.6.5 Airline partnerships (independent visiting-airline proposals, dedicated visitor capacity, renewals), then 0.6.6 Commercial district. No changes authorized beyond 0.6.4.
+
+
+## 0.6.5–0.6.6 — Airline Partnerships & Commercial District
+
+- User authorized continuing the original game and building the next part, with questions only for substantive decisions. Root Classic progresses; separate /v2/ remains paused and retains its saves.
+- 0.6.5: twelve fictional regional carriers (six passenger, six cargo) offer compatible real aircraft and real reachable origins every 12 hours. Open Visitors > Airline partners. Passenger airline gates require commercial passenger concourse 1; cargo airline gates require commercial freight center 1. Each of four levels adds one agreement slot and three contiguous gate units. Aircraft reserve 1–3 units based on size and make autonomous visits every 8–15 minutes, allowing turnaround before the next arrival. Dedicated gate reservations never block independent visitors or owned stands. Initial gate construction is 18M AC and one hour; levels scale by 3× price and 2.32× duration.
+- Agreements last 2–5 days, with optional auto-renew off by default. Two completed successful terms qualify the next term for a permanent agreement. Manual renewals are available within 24 hours of expiry; stopping an agreement ends its lease and future arrivals, but an existing visitor finishes and pays normally before the gate is released. No cancellation fee. Prices and arrival intervals are locked for a term; renewal recalculates fees. Roughly 25% guaranteed hourly lease income and 75% completed movements at typical occupancy; overall partner fee is 36% of the independent fee for the same aircraft as a balancing choice. Partner revenue is a subset of visiting-aircraft revenue. The passive lease does not trigger per-tick notifications. Independent traffic remains unchanged.
+- 0.6.6: hotel, terminal retail district, premium services center and logistics district are distinct new four-level buildings with base lease rates and movement-dependent passenger/cargo sales. Initial costs 1.8M/3M/4M/3M AC and 30/40/60/40 minutes. Passenger unlocks require appropriate concourse and 1,000/5,000/15,000 recorded passenger movements; logistics requires commercial freight 1 and 100,000 kg of recorded cargo. Previous shops, lounges and warehouses remain. Income Report > Passenger & cargo report separates owned, independent visitor and airline-partner activity. Prior observed passengers carried forward, no fabricated historical cargo; cargo estimates begin on the saved timeline. All new income and agreements advance offline without a cap.
+- Newly built district expands the lower campus with separate marked passenger/cargo gate aprons, taxi lanes linked to the parallel runway, distinct carrier liveries, four fixed business plots, upgraded facades and empty future plots. Construction previews cover the district; no change to owned ground capacity.
+- Seven-day full-upgrade Pella benchmark (60 aircraft, efficiency strategy, eight agreements) yielded 62.3% owned flights, 27.0% visiting aircraft including partnerships, 10.7% businesses; new business forecast approximately 59% base and 41% activity. Prior rates left intact. No fixed revenue-share enforcement. The new economic parameters remain provisional for actual playtesting.
+- Regression tests cover existing simulation and UI, dedicated capacity, signing, expiry, renewal, permanence, stopping, 12-day hourly vs offline equivalence, lease accrual, activity unlocks, revenue accounting, gate visuals, business report and V2 separation. Physical iPhone test and six-month pacing validation pending.
+- Next recommended 0.6.7 Careers & Museum: aircraft resale/restoration, exhibits, career records, goals and recurring collector challenges. 0.6.8 global progression and 0.7 research follow. Preserve the single-airport core.
 

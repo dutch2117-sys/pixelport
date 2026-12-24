@@ -17,6 +17,16 @@ BUILDINGS.push(
  {id:"intlservices",name:"International services office",info:"Upgrade airport services. Each level adds 23% visitor fees and 54% business base income to commercial rates.",start:0,max:2,price:100000000,secs:7200,growth:3.5,requires:{internationalcert:1},host:"ops"},
  {id:"internationalcert",name:"International certification",info:"Qualify via passenger or cargo level 2, reputation 500 and an eight-hour inspection.",start:0,max:1,price:180000000,secs:28800,growth:1,requires:{certification:1,run:8},host:"ops"}
 );
+BUILDINGS.push(
+ {id:"passengerhub",name:"Passenger airline gates",info:"Separate airline leases. Each level adds one partnership slot and three dedicated gate units.",start:0,max:4,price:18000000,secs:3600,growth:3,requires:{commercial:1},host:"commercial"},
+ {id:"cargohub",name:"Cargo airline gates",info:"Separate freight airline leases. Each level adds one partnership slot and three dedicated gate units.",start:0,max:4,price:18000000,secs:3600,growth:3,requires:{freight:1},host:"freight"},
+ {id:"hotel",name:"Airport hotel",info:"Room leases and visitor stays.",start:0,max:4,price:1800000,secs:1800,growth:2.5,passive:160,passiveGrowth:2.15,requires:{commercial:1},activity:{passengers:1000}},
+ {id:"mall",name:"Terminal retail district",info:"Commercial leases and passenger shopping.",start:0,max:4,price:3000000,secs:2400,growth:2.5,passive:260,passiveGrowth:2.15,requires:{commercial:2},activity:{passengers:5000}},
+ {id:"premium",name:"Premium services center",info:"Business traveler services and passenger admissions.",start:0,max:4,price:4000000,secs:3600,growth:2.5,passive:360,passiveGrowth:2.15,requires:{commercial:2},activity:{passengers:15000}},
+ {id:"logistics",name:"Logistics district",info:"Freight leases and cargo handling.",start:0,max:4,price:3000000,secs:2400,growth:2.5,passive:300,passiveGrowth:2.2,requires:{freight:1},activity:{cargo:100000}}
+);
+function cargoLoad(m){return m.cat==="Cargo"?Math.round(350*m.run*m.run*(m.commercial?3:1)):0}
+function ensureActivity(s){if(s.activity?.version!==1)s.activity={version:1,since:s.last,passengers:s.study?.passengers||0,guestPassengers:s.study?.guests||0,cargo:0,guestCargo:0,partnerPassengers:0,partnerCargo:0}}
 function reputation(s){return Math.max(0,s.flights||0)+5*Object.keys(s.visits||{}).length+(s.serviceStats?.reputation||0)}
 function newStudy(s,t){return {since:t,active:0,aircraft:0,construction:0,purchases:0,passengers:0,guests:0,flights:s.flights,visits:s.traffic?.completed||0,earned:s.earned,visitor:s.traffic?.earned||0,business:facilityEarned(s),holding:holdingEarned(s),milestones:{},sales:0}}
 function markStudy(s,name,t){if(s.study&&s.study.milestones[name]==null)s.study.milestones[name]=t}
@@ -30,6 +40,10 @@ function passengerLoad(m){
 function shopSale(id,l,m,pax){
  if(!l)return 0;
  switch(id){
+  case "hotel":return Math.round(pax*l*1.1);
+  case "mall":return Math.round(pax*l*2.2);
+  case "premium":return Math.round(pax*l*3.3);
+  case "logistics":return Math.round(cargoLoad(m)*l*.055);
   case "retail":return pax*l*2;
   case "lounge":return pax*l*3;
   case "warehouse":return m.cat==="Cargo"?l*m.run*95:0;
@@ -39,10 +53,11 @@ function shopSale(id,l,m,pax){
   default:return 0;
  }
 }
-const SHOP_IDS=["retail","lounge","warehouse","fuel","cafe","parking"];
-function processMovement(s,m,t,guest,firstDay){
+const SHOP_IDS=["retail","lounge","warehouse","fuel","cafe","parking","hotel","mall","premium","logistics"];
+function processMovement(s,m,t,guest,firstDay,partner=false){
+ ensureActivity(s);const pax=passengerLoad(m),cargo=cargoLoad(m),activity=s.activity;activity.passengers+=pax;activity.cargo+=cargo;if(guest){activity.guestPassengers+=pax;activity.guestCargo+=cargo}if(partner){activity.partnerPassengers+=pax;activity.partnerCargo+=cargo}
  const a=s.study;if(!a)return;
- const pax=passengerLoad(m);a.passengers+=pax;if(guest)a.guests+=pax;
+ a.passengers+=pax;if(guest)a.guests+=pax;
  let total=0;for(const id of SHOP_IDS){
   const credit=shopSale(id,s.build[id],m,pax);if(!credit)continue;
   s.facilities.earned[id]+=credit;total+=credit;
@@ -58,9 +73,10 @@ function baseRate(s,b,l){
 function salesForecast(s,t){
  const sales=Object.fromEntries(SHOP_IDS.map(id=>[id,0]));
  if(!s.study)return sales;
- const policy=visitorPolicy(s),rate=visitorHourly(s)/policy.meanPay;
+ const policy=visitorPolicy(s),rate=independentVisitorHourly(s)/policy.meanPay;
  function add(m,n){const pax=passengerLoad(m);for(const id of SHOP_IDS)sales[id]+=n*shopSale(id,s.build[id],m,pax)}
  for(const e of policy.entries)add(e.model,rate*e.weight/policy.total);
+ for(const a of s.partners?.agreements||[])if(!a.ended)add(modelBy[a.model],HOUR_MS/a.interval);
  for(const p of s.planes){
   if(!autoEnabled(s,p)||(p.phase==="holding"||p.phase==="delivering"))continue;
   const opts=p.service?[serviceRoute(s,p)]:effectiveStrategy(s,p)==="random"?preferredOptions(s,p,t):[autoChoose(s,p,t)];
