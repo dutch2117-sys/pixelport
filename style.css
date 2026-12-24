@@ -177,3 +177,51 @@
  .fbRow .fbPick{font-size:clamp(10px,1.44vw,14px)}
  .fbName{font-size:clamp(11px,1.5vw,14px)}
 }
+
+/* 0.6.6.1 — compact Construction Board, matching the Flight Board. */
+.fullBuild #panelBody{scroll-padding-top:126px}
+.cbSticky{position:sticky;top:0;z-index:2;background:#062b30}
+.cbTop{display:flex;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid #488482}
+.cbTop>b{font-size:1.24em;white-space:nowrap}
+.cbSlots{color:#a7d8cb;white-space:nowrap;font-size:.9em}
+.cbBalance{margin-left:auto;color:#ffdc81;font-weight:800;white-space:nowrap}
+.cbTop button{font:inherit;font-weight:bold;padding:3px 8px;min-height:36px;background:transparent;border:0;box-shadow:none;white-space:nowrap}
+.cbTop .cbClose{font-size:25px;min-width:38px}
+.cbControls{display:grid;grid-template-columns:1fr 1.15fr 1.15fr;gap:6px;padding:5px 0;border-bottom:1px solid #488482}
+.cbControls label{display:none}
+.cbControls select{min-width:0;width:100%;margin:0;padding:7px 5px;min-height:37px;background:#103c40;color:#d9f1e9;border:1px solid #488482;font-size:inherit}
+.cbRow{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,12fr) minmax(0,22fr) minmax(0,16fr) minmax(0,16fr);align-items:center;gap:6px;min-height:50px;padding:3px 4px;border-bottom:1px solid #386b6c}
+.cbRow>*{min-width:0}
+.cbRow>span{text-align:center;font-size:.93em;white-space:nowrap}
+.cbRow.cbColumns{min-height:25px;color:#b4d4cf;font-size:.84em;padding-top:3px;padding-bottom:3px}
+.cbColumns>span:first-child{text-align:left}
+.cbName{display:flex;text-align:left;align-items:center;justify-content:space-between;gap:6px;line-height:1.18;border:0;background:none;padding:3px 0;box-shadow:none;font:inherit;min-height:42px;white-space:normal;overflow-wrap:anywhere}
+.cbName small{display:block;font-size:.77em;font-weight:normal;color:#bad0c8;margin-top:3px}
+.cbName i{font-style:normal;color:#8fc9c1;flex:none}
+.cbCost{color:#ffdc81;font-weight:700}
+.cbTime{font-variant-numeric:tabular-nums}
+.cbAction{min-height:42px;font:inherit;font-weight:bold;padding:3px;white-space:nowrap;box-shadow:none;border-radius:5px}
+.cbAction.cbReady{background:#8ef6b5;color:#052e2a;border:1px solid #b1f8cc;box-shadow:inset 0 -3px #49bf97}
+.cbActive{background:#133e42;border-left:3px solid #67d7d1}
+.cbActive .cbTime,.cbWorking{color:#a8f0ed;font-weight:700}
+.cbWorking .bar{display:block;margin:0 0 4px;height:5px}
+.cbLocked .cbName,.cbMax{color:#b4c8c5}
+.cbDone{color:#a8df9c;font-weight:bold}
+.cbSection{background:#143940;color:#b6d7d1;font-size:.78em;font-weight:bold;padding:6px 5px;letter-spacing:.04em}
+.cbDetail{background:#102931;border-bottom:1px solid #488482;padding:9px 14px;font-size:.9em;line-height:1.4}
+.cbDetail p{margin:3px 0 7px}.cbDetail small{display:block;color:var(--muted)}
+.cbDetail button{font-size:inherit}.cbDetail .upgrade-pair{max-width:680px}
+.cbFacts{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0}
+.cbFacts span{background:#25494a;padding:4px 6px;border-radius:4px;color:#c4e9d5}
+.cbMilestones{padding:6px 0}.cbMilestones .card{margin:0}
+.cbEmpty{padding:12px 6px;color:var(--muted)}
+@media(orientation:landscape) and (max-height:440px){.cbRow:not(.cbColumns){min-height:47px}.cbTop{min-height:40px}.cbTop button{font-size:12px}.cbTop .cbClose{font-size:24px}.cbName{font-size:clamp(11px,1.55vw,15px)}.cbAction{font-size:clamp(11px,1.5vw,14px)}}
+@media(orientation:portrait),(max-width:645px){
+ .cbTop{gap:4px;flex-wrap:wrap;min-height:42px}.cbTop>b{font-size:1.07em}.cbTop button{padding:3px 4px;font-size:11px}.cbTop .cbClose{font-size:23px;min-width:30px}.cbSlots{font-size:.77em}.cbBalance{font-size:.88em}
+ .cbControls{gap:4px;grid-template-columns: .95fr 1fr 1.1fr}.cbControls select{font-size:11px;padding:5px 2px}
+ .cbRow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:3px 5px;padding:5px 3px;min-height:70px}
+ .cbName{grid-column:1/-1;min-height:29px;padding:0}.cbName small{display:inline;margin-left:6px}
+ .cbColumns{display:none}.cbRow>span{font-size:11px}.cbLevel:before{content:"Lv "}.cbAction{min-height:36px;font-size:11px}
+ .cbWorking{font-size:11px}.fullBuild #panelBody{scroll-padding-top:105px}
+}
+@media(max-width:365px){.cbTop>b{flex-basis:100%}.cbBalance{margin-left:auto}}

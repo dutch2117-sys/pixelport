@@ -1,5 +1,5 @@
-# Pixelport 0.6.6 — Airline Partnerships & Commercial District
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.6.6 single-airport prototype. No build dependencies.
+# Pixelport 0.6.6.1 — Construction Board
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.6.6.1 single-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling
@@ -150,4 +150,12 @@ Original single-airport development resumed after the player preferred 0.6.1 to 
 - Seven-day full-upgrade Pella benchmark (60 aircraft, efficiency strategy, eight agreements) yielded 62.3% owned flights, 27.0% visiting aircraft including partnerships, 10.7% businesses; new business forecast approximately 59% base and 41% activity. Prior rates left intact. No fixed revenue-share enforcement. The new economic parameters remain provisional for actual playtesting.
 - Regression tests cover existing simulation and UI, dedicated capacity, signing, expiry, renewal, permanence, stopping, 12-day hourly vs offline equivalence, lease accrual, activity unlocks, revenue accounting, gate visuals, business report and V2 separation. Physical iPhone test and six-month pacing validation pending.
 - Next recommended 0.6.7 Careers & Museum: aircraft resale/restoration, exhibits, career records, goals and recurring collector challenges. 0.6.8 global progression and 0.7 research follow. Preserve the single-airport core.
+
+
+## 0.6.6.1 implemented — Construction Board
+
+- User requested a construction redesign consistent with the Flight Board and the ability to hide fully upgraded facilities, then requested cost, duration and level sorting. Classic Build now opens a full-screen, safe-area-aware compact board in landscape and portrait. Rows show facility, current/max level, next cost, next duration and Build/Upgrade. Live projects are pinned in completion order across categories (except the completed-only view) with progress/countdown.
+- Default scope is Unfinished; fully upgraded facilities disappear after completion and can be reviewed with Completed or All including completed. Also Can build now and Locked filters. Preserve existing category filters and reserved research plot. Default Ready first, with cost, construction time and current level ascending/descending; sort preference persists locally. Only the requested facility's expandable details are rendered: prerequisites, exact cost/time, income/payback, owned stand effects, museum exhibit link and visual previews. Airport plot, apron, authority, partnership and route-office deep links reveal the targeted facility even when maxed. Certification milestones and Income Report are accessible from the header.
+- UI-only redesign: no changes to costs, build times, construction slots, income or save schema. All engine, UI (including sort and hiding on completion), renderer and separate V2 regression tests pass. A physical iPhone layout check remains pending; local Chromium binary was unavailable for screenshot review. 
+- Next substantive roadmap release remains 0.6.7 Careers & Museum.
 

@@ -15,7 +15,7 @@ persist();A.equal(JSON.parse(localStorage.getItem(SAVE_KEY)).traffic.earned,fee)
 // New income and dispatch controls.
 setTab("board");A($("panelBody").innerHTML.includes("No aircraft ready"));A($("panelBody").innerHTML.includes("Sort opportunities"));
 $("panelBody").listeners.change({target:{id:"boardSort",value:"rate"}});A.equal(boardSort,"rate");
-s.credits=100000;setTab("build");buildView="business";renderPanel();A($( "panelBody").innerHTML.includes("Passenger parking"));A($( "panelBody").innerHTML.includes("Rental hangars"));A($( "panelBody").innerHTML.includes("Pays back"));
+s.credits=100000;setTab("build");buildView="business";renderPanel();A($( "panelBody").innerHTML.includes("Passenger parking"));A($( "panelBody").innerHTML.includes("Rental hangars"));$("panelBody").listeners.click({target:{closest:()=>({dataset:{buildDetails:"parking"},disabled:false})}});A($( "panelBody").innerHTML.includes("Pays back"));
 $("panelBody").listeners.click({target:{closest:()=>({dataset:{build:"parking"},disabled:false})}});
 A(s.jobs.some(j=>j.id==="parking"));const parkingDue=s.jobs.find(j=>j.id==="parking").end;move(parkingDue+HOUR_MS);tick();A.equal(s.build.parking,1);A(facilityEarned(s)>=65);
 $("rate").onclick();A.equal(tab,"income");A($( "panelBody").innerHTML.includes("Income sources"));A($( "panelBody").innerHTML.includes("Airport businesses"));A($( "panelBody").innerHTML.includes("Daily earnings"));
@@ -101,14 +101,14 @@ $("fleetBadge").onclick();A.equal(tab,"board");A.equal(flightView,"queue");A($("
 move(started+120000+HOUR_MS);tick();A(holdingEarned(s)>0);
 setTab("income");A($("panelBody").innerHTML.includes("Holding aircraft"));A(!$("panelBody").innerHTML.includes("NaN"));
 setTab("fleet");click({fleetTab:"groups"});newGroupDraft="Manual fleet";click({createGroup:""});change("groupAuto","off");A.equal(s.groups[0].autoDispatch,false);
-setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.6.6"));
+setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.6.6.1"));
 const oldMotion=reducedGroundMotion;click({groundMotion:""});A.equal(reducedGroundMotion,!oldMotion);click({groundMotion:""});A.equal(reducedGroundMotion,oldMotion);
 setTab("board",s.planes[0].id);const firstRoute=options(s,s.planes[0],Date.now())[0];click({dispatch:firstRoute.code});A.equal(waitingPlane.phase,"ready");A.equal(s.flights,1);A.equal(groundStatus(s).queued,0);
 setTab("board");click({flightView:"queue"});A($("panelBody").innerHTML.includes("No aircraft waiting"));
 click({upgradeApron:""});A.equal(tab,"build");A($("panelBody").innerHTML.includes("Owned stands: 5"));A($("panelBody").innerHTML.includes("Next: 8 stands"));
 setTab("settings");click({autoToggle:""});A(s.operations.autoDispatch);persist();A(JSON.parse(localStorage.getItem(SAVE_KEY)).operations.autoDispatch);
 console.log("PASS 0.4.1 interface: global and per-group switches, visible queue, circling income report, release on dispatch, capacity upgrade preview and persistence");
-setTab("build");click({preview:"terminal"});A($("panelBody").innerHTML.includes("Next · Level 2"));A($("panelBody").innerHTML.includes("data:image/png"));click({preview:"terminal"});A.equal(previewId,"");
+setTab("build");click({buildDetails:"terminal"});click({preview:"terminal"});A($("panelBody").innerHTML.includes("Next · Level 2"));A($("panelBody").innerHTML.includes("data:image/png"));click({preview:"terminal"});A.equal(previewId,"");
 const priorBuild=JSON.stringify(s.build);
 for(const b of BUILDINGS)if(b.max>0&&!b.host){const pair=previewPair(s.build,b.id);A.equal(pair.length,2);A.notEqual(pair[0],pair[1])}
 A.equal(JSON.stringify(s.build),priorBuild);
@@ -163,7 +163,7 @@ click({closeBoard:""});A.equal(tab,"airport");
 s=initial("PEA",Date.now());setTab("board");boardPeriod--;click({sendAll:""});A.equal(s.planes[0].phase,"ready");
 console.log("PASS 0.6.0: 120 aircraft, idle order, distinct exploration, route selection, manual bonus, standard bulk pay, tabs, stale board guard");
 s=initial("PEA",Date.now());s.credits=1e10;s.flights=350;Object.assign(s.build,{run:8,commercial:1,freight:1,certification:1,jetmaint:2});
-setTab("build");change("buildView","commercial");A($("panelBody").innerHTML.includes("Commercial certification"));A($("panelBody").innerHTML.includes("Construction office"));
+setTab("build");change("buildView","commercial");A(!$("panelBody").innerHTML.includes('id="build-certification"'));A($("panelBody").innerHTML.includes("Construction office"));change("buildStatus","all");A($("panelBody").innerHTML.includes("Commercial certification"));
 setTab("fleet");click({commercial:""});A($("panelBody").innerHTML.includes("Boeing 737-800BCF"));A($("panelBody").innerHTML.includes("Delivery 15:00"));
 click({buy:"a223",edition:"false"});A.equal(s.planes.at(-1).phase,"delivering");click({fleetTab:"owned"});A($("panelBody").innerHTML.includes("Aircraft on order"));
 setTab("board",s.planes.at(-1).id);A.equal(flightView,"queue");A($("panelBody").innerHTML.includes("Aircraft on order"));
@@ -177,9 +177,26 @@ console.log("PASS 0.6.4 UI contracts, schedules, cancellation and international 
 s=initial("PEA",Date.now());s.seed=42;s.credits=1e10;for(const b of BUILDINGS)s.build[b.id]=b.max;
 setTab("traffic");click({trafficView:"partners"});A($("panelBody").innerHTML.includes("Airline proposals"));
 const po=partnerOffers(s,Date.now()).find(x=>x.kind==="passenger");click({partnerSign:po.id});A.equal(s.partners.agreements.length,1);A($("panelBody").innerHTML.includes("Auto-renew off"));click({partnerAuto:po.airline});A(s.partners.agreements[0].auto);
-setTab("income");A($("panelBody").innerHTML.includes("Including airline partnerships"));click({activity:""});A($("panelBody").innerHTML.includes("Passengers served"));setTab("build");change("buildView","commercial");A($("panelBody").innerHTML.includes("Logistics district"));
+setTab("income");A($("panelBody").innerHTML.includes("Including airline partnerships"));click({activity:""});A($("panelBody").innerHTML.includes("Passengers served"));setTab("build");change("buildView","commercial");A(!$("panelBody").innerHTML.includes('id="build-logistics"'));change("buildStatus","completed");A($("panelBody").innerHTML.includes("Logistics district"));
 setTab("traffic");click({partnerStop:po.airline});A.equal(s.partners.agreements.length,0);
 console.log("PASS 0.6.5–0.6.6 UI airline offers, signing, renewal, ending, activity report and district construction");
+
+// Construction Board: maxed facilities hidden, compact rows, sorting, active jobs, details and deep links.
+s=initial("PEA",Date.now());s.credits=1e12;for(const b of BUILDINGS)s.build[b.id]=b.max;
+Object.assign(s.build,{run:5,terminal:3,apron:2,parking:1,hotel:0});
+setTab("airport");setTab("build");change("buildView","all");A.equal(buildStatus,"unfinished");
+let html=$("panelBody").innerHTML;A(!html.includes('id="build-logistics"'));A(html.includes('id="build-terminal"'));A(!html.includes("Pays back"));
+const checkSort=(sort,key,dir)=>{change("buildSort",sort);const rows=sortConstruction(constructionRows().filter(r=>!r.max&&!r.future&&!r.j)),v=rows.map(r=>r[key]);A(v.every((n,i)=>i===0||dir*(n-v[i-1])>=0));A.equal(localStorage.getItem("pixelport-build-sort"),sort)};
+for(const [sort,key] of [["cost","cost"],["time","dur"],["level","l"]]){checkSort(sort,key,1);checkSort(sort+"-desc",key,-1)}
+change("buildStatus","completed");A($("panelBody").innerHTML.includes('id="build-logistics"'));A(!$("panelBody").innerHTML.includes('id="build-terminal"'));
+change("buildStatus","unfinished");click({buildDetails:"parking"});A($("panelBody").innerHTML.includes("Pays back"));click({buildDetails:"parking"});A(!$("panelBody").innerHTML.includes("Pays back"));
+const prev=s.credits;click({build:"parking"});A(s.jobs.some(j=>j.id==="parking"));A(s.credits<prev);html=$("panelBody").innerHTML;A(html.indexOf('id="build-parking"')<html.indexOf('id="build-terminal"'));A(html.includes("Building"));
+change("buildView","regional");A($("panelBody").innerHTML.includes('id="build-parking"')); // active jobs pinned across categories
+s.build.parking=buildingBy.parking.max-1;const job=s.jobs.find(j=>j.id==="parking");job.level=buildingBy.parking.max;move(job.end);tick();change("buildView","all");A(!$("panelBody").innerHTML.includes('id="build-parking"'));
+openConstructionFor("parking");A.equal(buildStatus,"completed");A($("panelBody").innerHTML.includes('id="build-parking"'));A.equal(buildDetailsId,"parking");
+click({closeBoard:""});A.equal(tab,"airport");setTab("build");A.equal(buildStatus,"unfinished");A(!$("panelBody").innerHTML.includes('id="build-parking"'));
+click({buildMilestones:""});A($("panelBody").innerHTML.includes("reputation points")||$("panelBody").innerHTML.includes("reputation"));click({buildMilestones:""});A(!buildMilestones);
+console.log("PASS 0.6.6.1 Construction Board: hidden maxed, six sort directions, persistent sort, active projects pinned, details, purchases, completion, deep links and milestones");
 
 `;
 const context={assert,console,Math,Date:FakeDate,Map,Set,Intl,document:{getElementById:id=>elements[id],createElement:tag=>tag==='canvas'?createCanvas(1,1):mk(tag),querySelectorAll:()=>[],addEventListener(){},activeElement:null,documentElement:mk('html')},window:{addEventListener(){}},requestAnimationFrame(){},setInterval(){},setTimeout(){},clearTimeout(){},localStorage:{setItem:(k,v)=>local.set(k,v),getItem:k=>local.get(k)||null,removeItem:k=>local.delete(k)},move:t=>clock=t,AbortSignal:{},URLSearchParams,fetch:async()=>({ok:false}),navigator:{},matchMedia:q=>({matches:q.includes("orientation: portrait")}),confirm:()=>true};

@@ -1,11 +1,18 @@
 # Pixelport — Living Game Memory
 
 **Last updated:** 2026-12-24  
-**Current release:** 0.6.6 Airline Partnerships & Commercial District  
+**Current release:** 0.6.6.1 Construction Board
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
 
 This is Pixelport's durable design record. Consult this document and the current repository before planning or changing the game. It records user-approved decisions, the current prototype, and unimplemented feedback separately. Update it when a decision is made or an authorized change ships. Do not treat an idea, balancing example, or playtest note as permission to implement it.
+
+## 0.6.6.1 implemented — Construction Board
+
+- User requested a construction redesign consistent with the Flight Board and the ability to hide fully upgraded facilities, then requested cost, duration and level sorting. Classic Build now opens a full-screen, safe-area-aware compact board in landscape and portrait. Rows show facility, current/max level, next cost, next duration and Build/Upgrade. Live projects are pinned in completion order across categories (except the completed-only view) with progress/countdown.
+- Default scope is Unfinished; fully upgraded facilities disappear after completion and can be reviewed with Completed or All including completed. Also Can build now and Locked filters. Preserve existing category filters and reserved research plot. Default Ready first, with cost, construction time and current level ascending/descending; sort preference persists locally. Only the requested facility's expandable details are rendered: prerequisites, exact cost/time, income/payback, owned stand effects, museum exhibit link and visual previews. Airport plot, apron, authority, partnership and route-office deep links reveal the targeted facility even when maxed. Certification milestones and Income Report are accessible from the header.
+- UI-only redesign: no changes to costs, build times, construction slots, income or save schema. All engine, UI (including sort and hiding on completion), renderer and separate V2 regression tests pass. A physical iPhone layout check remains pending; local Chromium binary was unavailable for screenshot review. 
+- Next substantive roadmap release remains 0.6.7 Careers & Museum.
 
 ## 0.6.5–0.6.6 implemented — Airline Partnerships & Commercial District (December 24, 2026)
 

@@ -393,6 +393,6 @@ function startAirportArt(){
   const g=runwayGeometry(s.build),a=apronGeometry(s.build);
   if(!id&&x>=g.left-10&&x<=g.right+10&&y>=g.top-10&&y<=g.bottom+10)id="run";
   if(!id&&x>=a.left&&x<=a.right&&y>=a.top&&y<=a.bottom+20)id="apron";
-  if(id){if(typeof buildView!=="undefined")buildView="all";setTab("build");requestAnimationFrame(()=>document.getElementById("build-"+id)?.scrollIntoView({block:"center"}))}
+  if(id&&typeof openConstructionFor==="function"){openConstructionFor(id)}else if(id){if(typeof buildView!=="undefined")buildView="all";setTab("build");requestAnimationFrame(()=>document.getElementById("build-"+id)?.scrollIntoView({block:"center"}))}
  });
 }
