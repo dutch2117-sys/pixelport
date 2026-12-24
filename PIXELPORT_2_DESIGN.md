@@ -1,5 +1,9 @@
 # Pixelport 2 · Airport Empire
 
+## 2.0.2 · Iowa expansion
+
+Network → Market lists unowned local properties with distances, price and treasury shortfall. All 12 are starter choices. Pella, Newton and Oskaloosa retain list prices. The additions are Fairfield, Marshalltown, Monticello, Muscatine, Clinton, Keokuk, Iowa City, Spencer and Davenport. These are local-tier game sites. One unsold addition receives 15% off, recalculated after purchases and at midnight UTC. The player must retain 23,000 AC after purchase. Existing per-field qualification and six-plane capacity remain unchanged. The Network view keeps live builder timers, per-field automation and ready counts, plus total ready across all airports. Coverage includes a 12-field save, 72 aircraft, all 132 directed connections and 24-hour simulation parity.
+
 ## 2.0.1.1 · Local Aviation
 
 The Network status release already used 2.0.1. This follow-up covers the original Local Aviation milestone. Eight aircraft are available including the Piper J-3 Cub and DHC-6 Twin Otter. Local capacity remains six. A three-level fuel station earns 450 AC per level per completed visitor and requires a tower. Visiting models vary by runway. Company shows the local visitor countdown and payment breakdown. Each field independently targets highest AC/hr, new network-wide destinations, owned fields or shortest trips. Choose at the bottom of Flights and check the setting in Network. Existing saves default to highest AC/hr with no fuel station. No changes to existing flight payouts.

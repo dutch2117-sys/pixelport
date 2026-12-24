@@ -109,19 +109,35 @@ function flightBoard(f,t){
 
 }
 function network(){
- let html="<p>Central US · "+game.fields.length+" / 3 local airfields · One shared treasury</p>";
+ let html='<div class="row"><b>Iowa · '+game.fields.length+' / '+sites.length+' owned</b>'+button("go-Market","Market · "+(sites.length-game.fields.length))+'</div><p>One treasury · '+game.fields.reduce((n,a)=>n+a.planes.filter(p=>!p.flight).length,0)+' ready across all fields</p>';
  for(const f of game.fields){
   const ready=f.planes.filter(p=>!p.flight).length;
   const work=f.job?plans[f.job.k][0]+" · <strong data-job='"+f.code+"'>0:00</strong> left":"No construction";
   const status='<b style="color:var(--green)">'+ready+' of '+f.planes.length+' ready</b><br>'+work+'<br>Auto · '+(f.auto?strategies[f.strategy]:'Off');
   html+=card(airportBy[f.code].city+" · "+f.code,status+"<br>"+f.trips+" trips · "+money(f.receipts.reduce((a,b)=>a+b))+" earned",button("switch-"+f.code,f.code===game.active?"Viewing":"Visit",f.code===game.active));
-  if(!qualifies(f))html+='<p>For expansion at '+f.code+' · '+Math.min(12,f.trips)+'/12 trips · '+Math.min(5,Object.keys(f.visits).length)+'/5 destinations · '+Math.min(2,f.planes.length)+'/2 aircraft</p>';
+  if(game.fields.length<sites.length&&!qualifies(f))html+='<p>For expansion at '+f.code+' · '+Math.min(12,f.trips)+'/12 trips · '+Math.min(5,Object.keys(f.visits).length)+'/5 destinations · '+Math.min(2,f.planes.length)+'/2 aircraft</p>';
  }
- for(const code of sites.filter(c=>!game.fields.some(f=>f.code===c))){
-  const cost=priceSite(game);
-  html+=card(airportBy[code].city+" · "+code,"Empty property · Keep 23,000 AC for opening costs.",button("acquire-"+code,money(cost),!game.fields.every(qualifies)||game.cash<cost+23000));
+ return html+'<p>Open the market to buy another airfield. Each operating link supports one round trip at a time with a 20% bonus.</p>';
+}
+function market(){
+ const left=sites.filter(code=>!game.fields.some(f=>f.code===code));
+ if(!left.length)return card("Iowa network complete","All "+sites.length+" local properties acquired.",button("go-Network","Network"));
+ const qualified=game.fields.every(qualifies);
+ const active=field(game),sale=saleSite(game);
+ const listings=left.map(code=>{
+  const mi=miles(airportBy[active.code],airportBy[code]);
+  const nearest=Math.min(...game.fields.map(f=>miles(airportBy[f.code],airportBy[code])));
+  return {code,mi,nearest};
+ }).sort((a,b)=>Number(b.code===sale)-Number(a.code===sale)||a.mi-b.mi);
+ let html='<p>Local airfields · '+left.length+' available · '+money(priceSite(game))+' list price</p>';
+ html+='<p>When available, one of the nine new sites is 15% off. Offers refresh at midnight UTC and after purchase. Each purchase starts with empty land. Keep 23,000 AC after purchase to open the field.</p>';
+ if(!qualified)html+=card("Expansion goals","Finish the goals at "+game.fields.filter(f=>!qualifies(f)).map(f=>f.code).join(", ")+".",button("go-Network","Goals",false,""));
+ for(const {code,mi,nearest} of listings){
+  const cost=priceSite(game,code),shortfall=cost+23000-game.cash;
+  const info=mi+" mi from "+active.code+" · "+nearest+" mi to nearest owned field<br>"+(shortfall>0?money(shortfall)+" more needed":money(game.cash-cost)+" left after purchase");
+  html+=card(airportBy[code].city+" · "+code+(code===sale?' <mark>−15%</mark>':""),info,button("acquire-"+code+"-"+cost,money(cost),!qualified||shortfall>0));
  }
- return html+'<p>Meet the goals at each field to acquire another. Owned airports appear on every compatible board once both fields open.</p>';
+ return html;
 }
 function office(f){
  const visitors=f.b.tower?card("Visitor services · "+f.guests+" completed",modelBy[visitorType(f,game.last)].name+" · "+timer(180000-game.last%180000)+" until payment<br>"+money(2100*f.b.tower)+" service + "+money(450*f.b.fuel)+" fuel per visit"):"";
@@ -129,7 +145,7 @@ function office(f){
  for(const a of game.fields)for(const [code,v] of Object.entries(a.visits)){
   const row=visits[code]??={count:0,pay:0};row.count+=v.count;row.pay+=v.pay;
  }
- return card(escapeText(game.name),"Pixelport 2.0.1.1 · Company "+slot,button("slots","Saves",false,""))+
+ return card(escapeText(game.name),"Pixelport 2.0.2 · Company "+slot,button("slots","Saves",false,""))+
  visitors+card(f.code+" · Lifetime income",["Fleet","Visitors","Café","Fuel"].map((n,i)=>n+" "+money(f.receipts[i])).join("<br>"))+
  '<div class="row">'+button("export","Export company",false,"")+button("go-Network","Network")+'</div><p>Network passport · '+Object.keys(visits).length+' destinations</p>'+
  Object.entries(visits).sort((a,b)=>b[1].pay-a[1].pay).map(([code,v])=>card(code+" · "+escapeText(airportBy[code].city),v.count+" flights",money(v.pay))).join("");
@@ -155,6 +171,7 @@ function drawUI(){
   tools='<select id="sort" aria-label="Sort flights">'+Object.entries({rate:"Highest AC/hr",fresh:"New destinations",pay:"Highest payout",short:"Shortest trip",owned:"Owned first"}).map(([v,n])=>'<option value="'+v+'" '+(game.sort===v?"selected":"")+'>'+n+'</option>').join("")+'</select>'+button("all","Dispatch All",!shown.length,"");
  }
  if(view==="Network")html=network();
+ if(view==="Market"){html=market();tools=button("go-Network","← Network",false,"")}
  if(view==="Company")html=office(f);
  update(el("tools"),tools);update(el("body"),html);
  // Leave Visit buttons and scroll position intact between state changes.
@@ -205,7 +222,14 @@ document.addEventListener("click",e=>{
  }
  if(action==="auto")f.auto=!f.auto;
  if(action==="switch"&&game.fields.some(x=>x.code===arg)){game.active=arg;show("Airport")}
- if(action==="acquire"&&confirm("Buy "+airportBy[arg].city+" for "+money(priceSite(game))+"?")&&acquire(game,arg))show("Airport");
+ if(action==="acquire"){
+  const price=priceSite(game,arg);
+  if(+code!==price)notify("Price changed. Check the current offer.");
+  else if(confirm("Purchase "+airportBy[arg].city+" ("+arg+") for "+money(price)+"? You will have "+money(game.cash-price)+" left. The field starts empty.")){
+   if(acquire(game,arg))show("Airport");
+   else notify("Check your balance and expansion goals.");
+  }
+ }
  save();drawUI();
 });
 document.addEventListener("change",e=>{

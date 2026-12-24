@@ -2,7 +2,7 @@
 // Company time is absolute. A single ledger settles every airport, including inactive ones.
 const airportBy=Object.fromEntries(AIRPORTS.map(a=>[a.code,a]));
 const modelBy=Object.fromEntries(MODELS.map(m=>[m.id,m]));
-const sites=["PEA","OOA","TNU"];
+const sites=["PEA","OOA","TNU","FFL","MIW","MXO","MUT","CWI","EOK","IOW","SPW","DVN"];
 const catalog=["c172","pa28","cub","c182","bonanza","baron","c208","twinotter"].map(id=>modelBy[id]);
 const plans={
  run:["Grass strip","Open the runway",5000,15,3],
@@ -28,7 +28,12 @@ const waitMs=f=>[15,8,4,1][f.b.ground]*60000;
 const purchaseCost=(f,m)=>Math.round(m.price*(1+Math.min(5,f.planes.filter(p=>p.model===m.id).length)*.08));
 const need=m=>m.run;
 const qualifies=f=>openField(f)&&f.trips>=12&&Object.keys(f.visits).length>=5&&f.planes.length>=2;
-const priceSite=g=>65000*g.fields.length;
+// Only new properties rotate through the sale. Existing pilot prices stay intact.
+function saleSite(g){
+ const left=sites.slice(3).filter(c=>!g.fields.some(f=>f.code===c));
+ return left.length?left[Math.floor(g.last/86400000)%left.length]:null;
+}
+const priceSite=(g,code)=>Math.round(65000*g.fields.length*(code===saleSite(g)?0.85:1));
 const miles=(a,b)=>{
  const r=Math.PI/180;
  return Math.round(7917.6*Math.asin(Math.min(1,Math.sqrt(Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2))));
@@ -77,8 +82,8 @@ function buy(g,f,m,t){
  g.cash-=cost;f.planes.push({id:g.next++,model:m.id,ready:t,trips:0,earned:0});return true;
 }
 function acquire(g,code){
- if(!sites.includes(code)||g.fields.some(f=>f.code===code)||!g.fields.every(qualifies)||g.cash<priceSite(g)+23000)return false;
- g.cash-=priceSite(g);g.fields.push(newField(code));g.active=code;return true;
+ if(!sites.includes(code)||g.fields.some(f=>f.code===code)||!g.fields.every(qualifies)||g.cash<priceSite(g,code)+23000)return false;
+ g.cash-=priceSite(g,code);g.fields.push(newField(code));g.active=code;return true;
 }
 function networkBusy(g,f,code){
  return [f,g.fields.find(x=>x.code===code)].some(x=>x.planes.some(p=>p.flight?.network&&p.flight.code===(x===f?code:f.code)));
@@ -89,10 +94,10 @@ function quoteTrip(f,p,d,network,manual){
  return {...d,ms,pay,network,rate:Math.round(pay*3600000/ms)};
 }
 function offers(g,f,p,t,manual=true){
- const m=modelBy[p.model],fixed=[],regular=[];
+ const m=modelBy[p.model],fixed=[],regular=[],owned=new Map(g.fields.map(x=>[x.code,x]));
  for(const d of nearby(f.code)){
   if(d.mi>m.range)break;
-  const other=g.fields.find(x=>x.code===d.code);
+  const other=owned.get(d.code);
   if(other){
    if(openField(other)&&other.b.run>=need(m)&&!networkBusy(g,f,d.code))fixed.push(quoteTrip(f,p,d,true,manual));
   }else regular.push(d);

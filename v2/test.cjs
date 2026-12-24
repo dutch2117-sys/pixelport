@@ -89,5 +89,38 @@ const fs=require("fs"),vm=require("vm"),A=require("node:assert/strict"),{createC
  while(snapshot2.last<legacy.last)advance(snapshot2,Math.min(legacy.last,snapshot2.last+37000));
  A.deepEqual(snapshot2,legacy);A.equal(airport.receipts[3],480*450);
  console.log("PASS legacy migration, new models, fuel fees, independent strategies and 24h offline equality");
+ A.equal(new Set(sites).size,12);
+ game=company("Market","PEA","#123456","★",Date.now());slot=2;field(game).b={...base.b};field(game).trips=15;field(game).visits=base.visits;field(game).planes=base.planes;game.cash=1e6;show("Network");act("go-Market");A.equal(view,"Market");const sale=saleSite(game);A(el("body").innerHTML.includes("acquire-"+sale+"-55250"));act("acquire-"+sale+"-65000");A.equal(game.fields.length,1);act("acquire-"+sale+"-55250");A.equal(game.active,sale);A.equal(view,"Airport");
+ for(const code of sites){
+  const start=company("Start",code,"#ffffff","★",0),home=field(start);
+  A(airportBy[code].tz);A(nearby(code).filter(x=>x.mi<=650).length>=5);
+  A(!acquire(start,"DSM"));A(!acquire(start,code));
+ }
+ const empire=company("Pilot","PEA","#ffffff","★",86400000);
+ function setupSite(f){
+  for(const k of basics)f.b[k]=3;
+  f.visits=Object.fromEntries(nearby(f.code).slice(0,5).map(x=>[x.code,{count:3,pay:100}]));
+  f.trips=15;empire.cash=1e8;
+  for(let i=0;i<6;i++)A(buy(empire,f,modelBy.c172,empire.last));
+ }
+ setupSite(field(empire));const special=saleSite(empire);
+ A.equal(priceSite(empire,special),55250);
+ A.equal(priceSite(empire,"TNU"),65000);
+ empire.cash=78249;A(!acquire(empire,special));empire.cash++;
+ A(acquire(empire,special));A.equal(empire.cash,23000);A(!openField(field(empire)));
+ A(!acquire(empire,"OOA"));setupSite(field(empire));
+ for(const code of sites.filter(c=>c!==special&&c!=="PEA")){
+  A(acquire(empire,code));A(!acquire(empire,code));setupSite(field(empire));
+ }
+ A.equal(empire.fields.length,12);
+ for(const f of empire.fields)A.equal(offers(empire,f,f.planes[0],empire.last).filter(x=>x.network).length,11);
+ const live=JSON.parse(JSON.stringify(empire)),until=empire.last+86400000;
+ advance(empire,until);while(live.last<until)advance(live,Math.min(until,live.last+60000));
+ A.deepEqual(live,empire);
+ game=empire;slot=3;show("Network");A(el("body").innerHTML.includes("12 / 12 owned"));
+ show("Market");A(el("body").innerHTML.includes("Iowa network complete"));
+ save();A.equal(read(3).fields.length,12);
+ A.equal(localStorage.getItem("pixelport-v01"), "classic");
+ console.log("PASS 12 sites, acquisition reserve, discount, 132 directed links, 72 planes, offline parity and save reload");
  `,env);
 })().catch(e=>{console.error(e);process.exit(1)});
