@@ -6,6 +6,7 @@ const plots={
  hangar:{x:1020,y:85,w:295,h:200,name:"HANGAR"},
  tower:{x:821,y:50,w:164,h:235,name:"TOWER"},
  ground:{x:93,y:137,w:300,h:144,name:"GROUND CREW"},
+ fuel:{x:1175,y:320,w:195,h:123,name:"FUEL"},
  cafe:{x:128,y:335,w:188,h:108,name:"CAFÉ"},
  apron:{x:420,y:309,w:696,h:132,name:"APRON"},
  run:{x:195,y:523,w:1146,h:84,name:"GRASS STRIP"}
@@ -52,7 +53,8 @@ function trafficFrame(c,f,g,t,night){
   if(q)drawActor(c,{...q,p,m:{...modelBy[p.model],color:guest?"#f39641":g.color},size:pos.size,guest},r);
  }
  f.planes.forEach((p,i)=>movement(p,ownedStand(b,i),p.flight?t-p.flight.start:Infinity,p.flight?p.flight.end-t:Infinity,false));
- if(b.tower)movement({model:"pa28"},guestStand(b,0),t%180000,180000-t%180000,true);
+ if(b.fuel)serviceVehicle(c,1140-t%40000/40000*440,299,"fuel",-1);
+ if(b.tower)movement({model:visitorType(f,t)},guestStand(b,0),t%180000,180000-t%180000,true);
  if(night){
   fill(c,0,0,1536,720,"#081b4859");
   if(b.run)lightsAlong(c,r,true);

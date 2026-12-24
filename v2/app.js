@@ -30,7 +30,7 @@ function welcome(){
  if(!el("welcome").open)el("welcome").showModal();
 }
 function start(g,i){
- game=g;slot=i;stopped=false;el("welcome").close();
+ upgradeLocal(g);game=g;slot=i;stopped=false;el("welcome").close();
  const before=g.cash;advance(g,Date.now());save();show("Airport");
  if(g.cash>before)notify("Welcome back · +"+money(g.cash-before));
 }
@@ -65,8 +65,9 @@ function construction(f,t){
  for(const [k,[name,desc,,sec,max]] of Object.entries(plans)){
   if(!f.planes.length&&!basics.includes(k))continue;
   const lv=f.b[k],cost=buildCost(f,k),done=lv===max||lv&&!f.planes.length;
+  const blocked=k==="fuel"&&!f.b.tower;
   const title=k==="run"&&lv?"Runway":name;
-  html+=card(title+(lv?" · L"+lv:""),desc+(done?"":" · "+timer(sec*1000*6**lv)),done?"✓":button("build-"+k,money(cost),!!f.job||game.cash<cost));
+  html+=card(title+(lv?" · L"+lv:""),(blocked?"Build a control tower first":desc)+(done?"":" · "+timer(sec*1000*6**lv)),done?"✓":button("build-"+k,money(cost),blocked||!!f.job||game.cash<cost));
  }
  return html;
 }
@@ -103,14 +104,16 @@ function flightBoard(f,t){
  for(const p of f.planes.filter(p=>p.flight).sort((a,b)=>a.flight.end-b.flight.end)){
   const r=p.flight;html+=card(modelBy[p.model].name+" #"+p.id+" → "+r.code,escapeText(airportBy[r.code].city)+" · "+money(r.pay)+" on return","<strong>"+timer(r.end-t)+"</strong>");
  }
- return html+button("auto","Auto departure · "+(f.auto?waitMs(f)/60000+" min":"Off"),false,"full");
+ return html+button("auto","Auto departure · "+(f.auto?waitMs(f)/60000+" min":"Off"),false,"full")+
+  '<label>Auto strategy · '+f.code+'<select id="strategy" class="full">'+Object.entries(strategies).map(([id,title])=>'<option value="'+id+'" '+(f.strategy===id?'selected':'')+'>'+title+'</option>').join("")+'</select></label><small>New and owned routes fall back to highest AC/hr when unavailable.</small>';
+
 }
 function network(){
  let html="<p>Central US · "+game.fields.length+" / 3 local airfields · One shared treasury</p>";
  for(const f of game.fields){
   const ready=f.planes.filter(p=>!p.flight).length;
   const work=f.job?plans[f.job.k][0]+" · <strong data-job='"+f.code+"'>0:00</strong> left":"No construction";
-  const status='<b style="color:var(--green)">'+ready+' of '+f.planes.length+' ready</b><br>'+work;
+  const status='<b style="color:var(--green)">'+ready+' of '+f.planes.length+' ready</b><br>'+work+'<br>Auto · '+(f.auto?strategies[f.strategy]:'Off');
   html+=card(airportBy[f.code].city+" · "+f.code,status+"<br>"+f.trips+" trips · "+money(f.receipts.reduce((a,b)=>a+b))+" earned",button("switch-"+f.code,f.code===game.active?"Viewing":"Visit",f.code===game.active));
   if(!qualifies(f))html+='<p>For expansion at '+f.code+' · '+Math.min(12,f.trips)+'/12 trips · '+Math.min(5,Object.keys(f.visits).length)+'/5 destinations · '+Math.min(2,f.planes.length)+'/2 aircraft</p>';
  }
@@ -121,12 +124,13 @@ function network(){
  return html+'<p>Meet the goals at each field to acquire another. Owned airports appear on every compatible board once both fields open.</p>';
 }
 function office(f){
+ const visitors=f.b.tower?card("Visitor services · "+f.guests+" completed",modelBy[visitorType(f,game.last)].name+" · "+timer(180000-game.last%180000)+" until payment<br>"+money(2100*f.b.tower)+" service + "+money(450*f.b.fuel)+" fuel per visit"):"";
  const visits={};
  for(const a of game.fields)for(const [code,v] of Object.entries(a.visits)){
   const row=visits[code]??={count:0,pay:0};row.count+=v.count;row.pay+=v.pay;
  }
- return card(escapeText(game.name),"Pixelport 2.0.1 · Company "+slot,button("slots","Saves",false,""))+
- card(f.code+" · Lifetime income",["Fleet","Visitors","Café"].map((n,i)=>n+" "+money(f.receipts[i])).join("<br>"))+
+ return card(escapeText(game.name),"Pixelport 2.0.1.1 · Company "+slot,button("slots","Saves",false,""))+
+ visitors+card(f.code+" · Lifetime income",["Fleet","Visitors","Café","Fuel"].map((n,i)=>n+" "+money(f.receipts[i])).join("<br>"))+
  '<div class="row">'+button("export","Export company",false,"")+button("go-Network","Network")+'</div><p>Network passport · '+Object.keys(visits).length+' destinations</p>'+
  Object.entries(visits).sort((a,b)=>b[1].pay-a[1].pay).map(([code,v])=>card(code+" · "+escapeText(airportBy[code].city),v.count+" flights",money(v.pay))).join("");
 }
@@ -205,6 +209,9 @@ document.addEventListener("click",e=>{
  save();drawUI();
 });
 document.addEventListener("change",e=>{
+ if(e.target.id==="strategy"&&Object.hasOwn(strategies,e.target.value)){
+  advance(game,Date.now());field(game).strategy=e.target.value;e.target.blur();save();drawUI();return;
+ }
  if(e.target.id==="sort"){game.sort=e.target.value;picks={};expanded=0;save();drawUI()}
 });
 el("scene").onclick=e=>{
@@ -222,7 +229,7 @@ function refresh(){
  if(old&&!field(game).job)notify(plans[old.k][0]+" complete");
  else if(game.cash>before)notify("+"+money(game.cash-before));
  if(old!==field(game).job||game.cash!==before)save();
- if(!el("body").matches(":active")&&!el("tools").matches(":active"))drawUI();
+ if(document.activeElement?.id!=="strategy"&&!el("body").matches(":active")&&!el("tools").matches(":active"))drawUI();
 }
 window.addEventListener("pagehide",()=>{refresh();save()});
 document.addEventListener("visibilitychange",()=>{refresh();if(document.hidden)save()});

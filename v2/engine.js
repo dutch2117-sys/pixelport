@@ -3,7 +3,7 @@
 const airportBy=Object.fromEntries(AIRPORTS.map(a=>[a.code,a]));
 const modelBy=Object.fromEntries(MODELS.map(m=>[m.id,m]));
 const sites=["PEA","OOA","TNU"];
-const catalog=["c172","pa28","c182","bonanza","baron","c208"].map(id=>modelBy[id]);
+const catalog=["c172","pa28","cub","c182","bonanza","baron","c208","twinotter"].map(id=>modelBy[id]);
 const plans={
  run:["Grass strip","Open the runway",5000,15,3],
  terminal:["Terminal","Serve passengers and increase fares",3000,20,3],
@@ -11,11 +11,12 @@ const plans={
  hangar:["Hangar","Maintain larger aircraft",3000,30,3],
  tower:["Control tower","Automatic visitor fees",7000,75,3],
  cafe:["Airport café","Earn every minute",4500,45,3],
+ fuel:["Fuel station","450 AC per level per visitor",9500,90,3],
  ground:["Ground crew","Reduce auto wait to 8, 4 or 1 min",12000,90,3]
 };
 const basics=["run","terminal","apron","hangar"];
 const openField=f=>basics.every(k=>f.b[k]);
-const newField=code=>({code,b:{run:0,terminal:0,apron:0,hangar:0,tower:0,cafe:0,ground:0},job:null,planes:[],trips:0,visits:{},auto:true,receipts:[0,0,0],guests:0});
+const newField=code=>({code,b:{run:0,terminal:0,apron:0,hangar:0,tower:0,fuel:0,cafe:0,ground:0},job:null,planes:[],trips:0,visits:{},auto:true,strategy:"rate",receipts:[0,0,0,0],guests:0});
 function company(name,code,color,logo,t){
  if(!sites.includes(code))throw Error("Unknown site");
  return {version:2,name,logo,color,active:code,cash:25000,fields:[newField(code)],next:1,last:t,sort:"rate",revision:0};
@@ -37,7 +38,32 @@ function nearby(code){
  if(!distances.has(code))distances.set(code,AIRPORTS.filter(a=>a.code!==code).map(a=>({code:a.code,mi:miles(airportBy[code],a)})).sort((a,b)=>a.mi-b.mi));
  return distances.get(code);
 }
+const strategies={rate:"Highest AC/hr",fresh:"New destinations",owned:"Owned airports",short:"Shortest trip"};
+function upgradeLocal(g){
+ for(const f of g.fields){
+  f.b.fuel??=0;
+  f.receipts[3]??=0;
+  f.strategy??="rate";
+ }
+}
+function visitorType(f,t){
+ const ids=catalog.filter(m=>m.run<=f.b.run);
+ return ids[Math.floor(t/180000)%ids.length].id;
+}
+function automaticRoute(g,f,p,t){
+ const rows=offers(g,f,p,t,false);
+ const active=new Set();
+ if(f.strategy==="fresh")for(const a of g.fields)for(const plane of a.planes)if(plane.flight)active.add(plane.flight.code);
+ function priority(r){
+  if(f.strategy==="fresh")return !active.has(r.code)&&!g.fields.some(a=>a.visits[r.code])?1:0;
+  if(f.strategy==="owned")return Number(r.network);
+  if(f.strategy==="short")return -r.ms;
+  return 0;
+ }
+ return rows.sort((a,b)=>priority(b)-priority(a)||b.rate-a.rate)[0];
+}
 function build(g,f,k,t){
+ if(k==="fuel"&&!f.b.tower)return false;
  const spec=plans[k];
  if(!spec||f.job||f.b[k]>=spec[4]||(!f.planes.length&&(!basics.includes(k)||f.b[k])))return false;
  const cost=buildCost(f,k);
@@ -88,6 +114,7 @@ function tickIncome(g,f,from,to){
  const due=(every)=>Math.floor(to/every)-Math.floor(from/every);
  if(f.b.tower){
   const n=due(180000);f.guests+=n;credit(g,f,1,n*2100*f.b.tower);
+  if(f.b.fuel)credit(g,f,3,n*450*f.b.fuel);
  }
  if(f.b.cafe)credit(g,f,2,due(60000)*230*f.b.cafe);
 }
@@ -112,7 +139,7 @@ function advance(g,t){
    }
   }
   for(const f of g.fields)for(const p of f.planes)if(f.auto&&!p.flight&&p.ready+waitMs(f)<=at){
-   const route=offers(g,f,p,at,false).sort((a,b)=>b.rate-a.rate)[0];
+   const route=automaticRoute(g,f,p,at);
    if(!route||!depart(g,f,p,route.code,at,false))p.ready=at;
   }
   g.last=at;

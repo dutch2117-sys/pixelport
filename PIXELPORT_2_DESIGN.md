@@ -1,5 +1,9 @@
 # Pixelport 2 · Airport Empire
 
+## 2.0.1.1 · Local Aviation
+
+The Network status release already used 2.0.1. This follow-up covers the original Local Aviation milestone. Eight aircraft are available including the Piper J-3 Cub and DHC-6 Twin Otter. Local capacity remains six. A three-level fuel station earns 450 AC per level per completed visitor and requires a tower. Visiting models vary by runway. Company shows the local visitor countdown and payment breakdown. Each field independently targets highest AC/hr, new network-wide destinations, owned fields or shortest trips. Choose at the bottom of Flights and check the setting in Network. Existing saves default to highest AC/hr with no fuel station. No changes to existing flight payouts.
+
 ## 2.0.1 · Network status
 
 Every owned site shows ready aircraft out of total fleet, plus the current project and remaining time or an idle construction status. Timers update in place. Playtest feedback: the player enjoys the added involvement for now. Watch for repetitive checking and airport switching as more sites open. Prefer making status visible before adding more management chores.
