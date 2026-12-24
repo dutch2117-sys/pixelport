@@ -1,5 +1,11 @@
 # Pixelport 2 · Airport Empire
 
+## 2.0.3 · Headquarters and transfers
+
+Each region supports three local airports. The twelve Iowa properties share one region. Existing companies keep all their fields and receive sufficient HQ capacity. New companies start with two slots. After purchasing a second airport, upgrade HQ in Network for 35,000 AC and two minutes to open the third slot. The original airport hosts the HQ office. Future tiers and regions will use additional capacity levels.
+
+Fleet supports free transfers of grounded aircraft to an open owned airport within range with a compatible runway, hangar and available stand. A transfer reserves the stand, preserves aircraft history and earns no flight income. Travel continues offline.
+
 ## 2.0.2 · Iowa expansion
 
 Network → Market lists unowned local properties with distances, price and treasury shortfall. All 12 are starter choices. Pella, Newton and Oskaloosa retain list prices. The additions are Fairfield, Marshalltown, Monticello, Muscatine, Clinton, Keokuk, Iowa City, Spencer and Davenport. These are local-tier game sites. One unsold addition receives 15% off, recalculated after purchases and at midnight UTC. The player must retain 23,000 AC after purchase. Existing per-field qualification and six-plane capacity remain unchanged. The Network view keeps live builder timers, per-field automation and ready counts, plus total ready across all airports. Coverage includes a 12-field save, 72 aircraft, all 132 directed connections and 24-hour simulation parity.

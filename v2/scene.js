@@ -21,7 +21,12 @@ function terrain(c,f,g){
  for(let x=460;x<790;x+=44)fill(c,x,92,3,51,"#fff4d5");
  drawCar(c,482,115,g.color,32,Math.PI/2);
  drawCar(c,744,115,"#ffc65e",32,Math.PI/2);
- shed(c,1328,180,128,95,g.color);label(c,"SITE OFFICE",1392,274);
+ if(f===g.fields[0]){
+  const floors=Math.min(3,g.hq);
+  glassHall(c,1328,275-52*floors,128,52*floors,floors,g.color);
+  if(g.hqEnd)crane(c,{x:1328,y:110,w:128,h:165});
+  label(c,"HQ · L"+g.hq,1392,274);
+ }else{shed(c,1328,180,128,95,g.color);label(c,"SITE OFFICE",1392,274)}
  if(b.run){
   c.save();c.beginPath();c.rect(0,b.apron?287:495,1536,350);c.clip();drawAirfield(c,b,cl);c.restore();
   if(b.run===1){
@@ -70,7 +75,7 @@ function animate(canvas,getGame){
  loadOverheadArt();
  function frame(ts){
   requestAnimationFrame(frame);if(ts-last<52)return;last=ts;
-  const g=getGame(),f=field(g),t=Date.now(),id=[ART.revision,f.code,g.color,JSON.stringify(f.b),f.job?.k].join("/");
+  const g=getGame(),f=field(g),t=Date.now(),id=[ART.revision,g.hq,g.hqEnd,g.fields[0].code,f.code,g.color,JSON.stringify(f.b),f.job?.k].join("/");
   if(id!==key){terrain(pen,f,g);key=id}
   if(minute!==Math.floor(t/60000)){
    minute=Math.floor(t/60000);const h=+new Intl.DateTimeFormat("en-US",{timeZone:airportBy[f.code].tz,hour:"numeric",hourCycle:"h23"}).format(t);

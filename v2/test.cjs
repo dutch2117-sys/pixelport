@@ -109,9 +109,40 @@ const fs=require("fs"),vm=require("vm"),A=require("node:assert/strict"),{createC
  empire.cash=78249;A(!acquire(empire,special));empire.cash++;
  A(acquire(empire,special));A.equal(empire.cash,23000);A(!openField(field(empire)));
  A(!acquire(empire,"OOA"));setupSite(field(empire));
- for(const code of sites.filter(c=>c!==special&&c!=="PEA")){
-  A(acquire(empire,code));A(!acquire(empire,code));setupSite(field(empire));
+ const third=sites.find(id=>!empire.fields.some(f=>f.code===id));
+ A(!acquire(empire,third));const funds=empire.cash;
+ A(expandHQ(empire,empire.last));A(!expandHQ(empire,empire.last));
+ A.equal(empire.cash,funds-hqCost);A(!acquire(empire,third));
+ advance(empire,empire.last+hqTime);A.equal(empire.hq,2);
+ A(acquire(empire,third));setupSite(field(empire));
+ const fourth=sites.find(id=>!empire.fields.some(f=>f.code===id));
+ A(!acquire(empire,fourth));empire.hq=10;A(!acquire(empire,fourth));
+ A(ownershipBlock(empire,fourth).includes("Regional limit"));
+ console.log("PASS timed HQ, single charge and hard three-site cap even at HQ level ten");
+ const movingGame=company("Moving","PEA","#123456","★",Date.now());
+ const origin=field(movingGame),target=newField("TNU");
+ movingGame.fields.push(target);movingGame.cash=1000000;
+ for(const a of movingGame.fields)for(const k of basics)a.b[k]=a===origin?3:1;
+ for(const m of ["c172","c182","pa28"])A(buy(movingGame,origin,modelBy[m],movingGame.last));
+ A(buy(movingGame,target,modelBy.c172,movingGame.last));
+ A(!transfer(movingGame,origin,origin.planes[1],"TNU",movingGame.last));
+ const cargo=origin.planes[0];cargo.trips=55;cargo.earned=45708;
+ game=movingGame;slot=2;game.revision=read(2).revision;
+ show("Fleet");act("go-Transfers");act("move-"+cargo.id);act("send-"+cargo.id+"-TNU");
+ A.equal(game.transfers.length,1);A.equal(occupied(game,target),2);
+ A(!buy(game,target,modelBy.c172,game.last));
+ A(!transfer(game,origin,origin.planes.at(-1),"TNU",game.last));
+ const reloaded=read(2),when=game.transfers[0].end;
+ advance(reloaded,when);advance(game,when);A.deepEqual(game,reloaded);
+ A.equal(target.planes.at(-1).earned,45708);A.equal(target.planes.at(-1).trips,55);
+ A.equal(game.transfers.length,0);A.equal(target.trips,0);
+ console.log("PASS transfer UI, runway, hangar, reserved stand, offline arrival and career preservation");
+ // Simulate a save from 2.0.2 before the cap. All original properties must stay intact.
+ for(const code of sites.filter(c=>!empire.fields.some(a=>a.code===c))){
+  empire.fields.push(newField(code));empire.active=code;setupSite(field(empire));
  }
+ delete empire.hq;delete empire.hqEnd;delete empire.transfers;
+ upgradeLocal(empire);upgradeLocal(empire);A.equal(empire.hq,5);
  A.equal(empire.fields.length,12);
  for(const f of empire.fields)A.equal(offers(empire,f,f.planes[0],empire.last).filter(x=>x.network).length,11);
  const live=JSON.parse(JSON.stringify(empire)),until=empire.last+86400000;

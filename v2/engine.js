@@ -19,7 +19,7 @@ const openField=f=>basics.every(k=>f.b[k]);
 const newField=code=>({code,b:{run:0,terminal:0,apron:0,hangar:0,tower:0,fuel:0,cafe:0,ground:0},job:null,planes:[],trips:0,visits:{},auto:true,strategy:"rate",receipts:[0,0,0,0],guests:0});
 function company(name,code,color,logo,t){
  if(!sites.includes(code))throw Error("Unknown site");
- return {version:2,name,logo,color,active:code,cash:25000,fields:[newField(code)],next:1,last:t,sort:"rate",revision:0};
+ return {version:2,hq:1,hqEnd:0,transfers:[],name,logo,color,active:code,cash:25000,fields:[newField(code)],next:1,last:t,sort:"rate",revision:0};
 }
 const field=g=>g.fields.find(f=>f.code===g.active);
 const capacity=f=>Math.min(f.b.apron,f.b.hangar)*2;
@@ -44,7 +44,53 @@ function nearby(code){
  return distances.get(code);
 }
 const strategies={rate:"Highest AC/hr",fresh:"New destinations",owned:"Owned airports",short:"Shortest trip"};
+// Limits are per company. The original site remains the company headquarters.
+const ownershipLimits={
+ local:[3,15],municipal:[2,10],regional:[2,10],commercial:[2,8],
+ international:[1,6],major:[1,4],hub:[1,3]
+};
+const hqSlots=[2,3,5,8,12,18,25,35,45,56];
+const siteInfo=Object.fromEntries(sites.map(code=>[code,{tier:"local",region:"Central North America"}]));
+const hqCost=35000,hqTime=120000;
+function ownershipBlock(g,code){
+ const info=siteInfo[code];
+ if(!info)return "Unknown location";
+ const [regional,total]=ownershipLimits[info.tier];
+ const peers=g.fields.filter(f=>siteInfo[f.code].tier===info.tier);
+ if(peers.filter(f=>siteInfo[f.code].region===info.region).length>=regional)return "Regional limit reached. All Iowa properties share three local slots.";
+ if(peers.length>=total)return "Company limit for this tier reached.";
+ if(g.fields.length>=hqSlots[g.hq-1])return g.hqEnd?"Headquarters upgrade in progress.":"Upgrade headquarters in Network to add another airport.";
+ return "";
+}
+function expandHQ(g,t){
+ if(g.hq!==1||g.hqEnd||g.fields.length<2||g.cash<hqCost)return false;
+ g.cash-=hqCost;g.hqEnd=t+hqTime;return true;
+}
+const incoming=(g,f)=>g.transfers.filter(x=>x.to===f.code).length;
+const occupied=(g,f)=>f.planes.length+incoming(g,f);
+function transferCheck(g,f,p,to){
+ const dest=g.fields.find(a=>a.code===to);
+ if(!dest||dest===f||!p||!f.planes.includes(p)||p.flight)return "Select a parked aircraft";
+ if(!openField(dest))return "Finish opening projects";
+ if(occupied(g,dest)>=capacity(dest))return "No free stands";
+ const m=modelBy[p.model];
+ if(dest.b.run<need(m)||dest.b.hangar<need(m))return "Runway and hangar L"+need(m)+" required";
+ if(miles(airportBy[f.code],airportBy[to])>m.range)return "Out of range";
+ return "";
+}
+function transferTime(f,p,to){
+ return Math.max(60000,Math.ceil(miles(airportBy[f.code],airportBy[to])*150/modelBy[p.model].speed)*1000);
+}
+function transfer(g,f,p,to,t){
+ if(transferCheck(g,f,p,to))return false;
+ g.transfers.push({from:f.code,to,plane:p,end:t+transferTime(f,p,to)});
+ f.planes.splice(f.planes.indexOf(p),1);
+ return true;
+}
 function upgradeLocal(g){
+ g.hq??=hqSlots.findIndex(n=>n>=g.fields.length)+1;
+ g.hqEnd??=0;g.transfers??=[];
+
  for(const f of g.fields){
   f.b.fuel??=0;
   f.receipts[3]??=0;
@@ -76,13 +122,13 @@ function build(g,f,k,t){
  g.cash-=cost;f.job={k,start:t,end:t+spec[3]*1000*6**f.b[k]};return true;
 }
 function buy(g,f,m,t){
- if(!catalog.includes(m)||!openField(f)||f.planes.length>=capacity(f)||Math.min(f.b.hangar,f.b.run)<need(m))return false;
+ if(!catalog.includes(m)||!openField(f)||occupied(g,f)>=capacity(f)||Math.min(f.b.hangar,f.b.run)<need(m))return false;
  const cost=purchaseCost(f,m);
  if(cost>g.cash)return false;
  g.cash-=cost;f.planes.push({id:g.next++,model:m.id,ready:t,trips:0,earned:0});return true;
 }
 function acquire(g,code){
- if(!sites.includes(code)||g.fields.some(f=>f.code===code)||!g.fields.every(qualifies)||g.cash<priceSite(g,code)+23000)return false;
+ if(!sites.includes(code)||ownershipBlock(g,code)||g.fields.some(f=>f.code===code)||!g.fields.every(qualifies)||g.cash<priceSite(g,code)+23000)return false;
  g.cash-=priceSite(g,code);g.fields.push(newField(code));g.active=code;return true;
 }
 function networkBusy(g,f,code){
@@ -127,12 +173,20 @@ function advance(g,t){
  if(t<=g.last)return;
  // Process simultaneous landings before dispatch so a network slot is never double booked.
  while(g.last<t){
-  let at=t;
+  let at=Math.min(t,g.hqEnd||Infinity);
+  for(const move of g.transfers)at=Math.min(at,move.end);
   for(const f of g.fields){
    if(f.job)at=Math.min(at,f.job.end);
    for(const p of f.planes)at=Math.min(at,p.flight?p.flight.end:f.auto?p.ready+waitMs(f):Infinity);
   }
   at=Math.max(g.last,at);
+  if(g.hqEnd&&g.hqEnd<=at){g.hq++;g.hqEnd=0}
+  if(g.transfers.length)g.transfers=g.transfers.filter(move=>{
+   if(move.end>at)return true;
+   move.plane.ready=at;
+   g.fields.find(f=>f.code===move.to).planes.push(move.plane);
+   return false;
+  });
   for(const f of g.fields){
    tickIncome(g,f,g.last,at);
    if(f.job&&f.job.end<=at){f.b[f.job.k]++;f.job=null}
