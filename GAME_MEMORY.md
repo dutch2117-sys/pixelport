@@ -1,15 +1,27 @@
 # Pixelport — Living Game Memory
 
 **Last updated:** 2026-12-24  
-**Current release:** 0.6.1 Airport Transformation  
+**Current release:** 0.6.3 Commercial Aviation  
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
 
 This is Pixelport's durable design record. Consult this document and the current repository before planning or changing the game. It records user-approved decisions, the current prototype, and unimplemented feedback separately. Update it when a decision is made or an authorized change ships. Do not treat an idea, balancing example, or playtest note as permission to implement it.
 
+## 0.6.2–0.6.3 implemented — December 24, 2026
+
+Original single-airport development resumed after the player preferred 0.6.1 to Airport Empire. Current version is 0.6.3 Commercial Aviation.
+
+- Progression: reputation derives from verifiable lifetime completed flights (1 each) and distinct visited airports (5 each), including legacy flight and visit totals; no fabricated historic individual flight data. Commercial certification requires runway 8, 200 reputation, either commercial passenger concourse or commercial freight center level 1, 25M AC and a two-hour project. Both facility paths open independently at runway 7 with relevant existing facilities. Construction office levels 1–2 unlock the fourth and fifth construction slots. Additional commercial land opens automatically; each concourse or freight center level adds four owned stands.
+- Commercial passenger concourse and freight center each cost 8M AC initially (3x per level), start with a one-hour build and have three levels. Each additional level adds 16% of original visitor fees and 20% of original business base income; no changes to rates before a commercial facility opens.
+- Ten new standard real-world aircraft: A220-300, A319-100, 737-700, 737-800, 737-800BCF, A320-200, A320neo, 737-900ER, 737 MAX 8, 757-200PF. 95–235M AC provisional base prices; reputation 200/350, certification, jet maintenance 2 and relevant concourse/freight level 1/2 unlock them. Original 40 planes, prices and flight formula unchanged. Original individual purchases remain instant. New planes have 15 minutes to six hours of timed delivery, then enter existing FIFO delivery queue if stands are full, with no income before delivery. Fleet shows orders; parking is allocated at delivery, avoiding empty reserved stands blocking existing operations. New cargo planes earn +25% on priority cargo missions. Longer commercial flight duration follows the approved distance bands with speed adjustment and up to 35% distance efficiency bonus, with existing event/manual multipliers. The ten commercial planforms are original drawn sprites with different colors, length/span.
+- Individual career counters track flights, earned flight AC and unique airports from first tracked completion; purchases after this update record actual cost and time. Prior career histories are intentionally not inferred. Save key, three slots, original in-flight payouts, jobs and existing facility rates preserved. No changes to /v2/ catalog or save.
+- 700 real airport records (234 added from OpenFlights airport data sourced from OurAirports; historical source, rounded for gameplay, not current operational verification). Dedicated destinations.js loaded only by Classic. Existing IDs and badges retained. Country totals remain 104. Current opportunities rotate among the expanded catalog.
+- Seven-day deterministic Pella benchmark of one of each standard model, maximum unlocked facilities, efficiency strategy: regional 40-model scenario 64.9/25.1/10.0, commercial 50-model scenario 65.6/25.3/9.1 (owned/visitors/businesses). Rates remain fixed by upgrades; income shares are not enforced. Benchmark can be reproduced via node balance.cjs --commercial. Six-month spaceport pace remains unvalidated.
+- Engine, simulated mobile UI, original overhead graphics and V2 regression tests passed. Physical iPhone playtest pending. 0.6.4 International Service is next: remaining ten models, 1,000 airports, route office, schedules and destination contracts.
+
 ## Current development direction — December 24, 2026
 
-The player prefers the original single-airport game after playtesting Airport Empire 2.0.5. Resume development of the original 0.6.1 game at the repository root, with 0.6.2 Progression next in the approved Round 6 sequence. Pause development of the separate /v2/ network game and retain it and its separate saves. The network proposal below is historical for that separate branch of the design; it no longer supersedes the original game's single-airport progression. Preserve the original saves, independent development branches, unlimited ownership and tested income balance. No playable code changes authorized by this planning decision alone.
+The player prefers the original single-airport game after playtesting Airport Empire 2.0.5. Resume development of the original 0.6.1 game at the repository root, with 0.6.2 and 0.6.3 now implemented and 0.6.4 International Service next in the approved Round 6 sequence. Pause development of the separate /v2/ network game and retain it and its separate saves. The network proposal below is historical for that separate branch of the design; it no longer supersedes the original game's single-airport progression. Preserve the original saves, independent development branches, unlimited ownership and tested income balance. The player subsequently authorized 0.6.2 and 0.6.3.
 
 ## 1. Game identity and goals
 
@@ -294,8 +306,8 @@ Expand 40 to 60 real models across four unlock groups. Unlock individually throu
 |---|---|---|
 | 0.6.0 Flight Board | Approved compact Ready view and five tabs. Implement existing manual, group and bulk actions first. Contracts shows unlock preview until available. Full names on expand, shared sort and secondary filters tucked away. | Aim for six landscape rows with comfortable taps. Portrait stacks range/speed under name, keeps route and Fly visible. Test 100+ aircraft, no lost selections, stale departures or double taps. Preserve 5% individual bonus only. |
 | 0.6.1 Airport visuals | Refresh current airport immediately from existing levels. Larger aircraft favor outer stands and long runway visually. Add distinct terminal wings, marked aprons, gate equipment, service roads, construction cranes, night lighting and moving ground vehicles. | Compare same save before/after. No change to income, timings, queues or capacity. Test pan, zoom, rotation, weather and reduced motion. |
-| 0.6.2 Progression | Save migration, career tracking, reputation, certification, construction slots 4–5, predetermined expansion and initial commercial facilities. | Old saves get verified credit once. Passenger and cargo paths qualify independently. |
-| 0.6.3 Commercial fleets | First 10 commercial models, deliveries, 700 airports, timed long routes and specialized cargo. | Old flight payouts preserved. Compare payback by model and reachable offers across starting regions. |
+| 0.6.2 Progression (implemented) | Save migration, career tracking, reputation, certification, construction slots 4–5, predetermined expansion and initial commercial facilities. | Old saves get verified credit once. Passenger and cargo paths qualify independently. |
+| 0.6.3 Commercial fleets (implemented) | First 10 commercial models, deliveries, 700 airports, timed long routes and specialized cargo. | Old flight payouts preserved. Compare payback by model and reachable offers across starting regions. |
 | 0.6.4 International service | Remaining 10 models, 1,000 airports, Route Office, schedules, contracts and group preferences. | Test renewal, cancellation, offline expiry, range, auto-off and full stands. |
 | 0.6.5 Airline partners | Proposals, liveries, dedicated visitor capacity, renewals and passenger/cargo hub progression. | Visitor operations remain autonomous when player fleet is parked or holding. |
 | 0.6.6 Commercial district | Hotel, retail, lounge and freight warehouse. Passenger and cargo report. Test 60% base plus 40% activity at typical utilization for new businesses. | No double counting, offline parity, benefits for alternative strategies. |
@@ -444,7 +456,8 @@ These decisions take precedence over conflicting single-airport progression prop
 | 0.5.1–0.5.6 — Airport Economy | Implemented in 0.5.6. Three save slots, independent visitor rates, Airport Authority, passenger activity, additional shops, revised costs and playtest statistics. |
 | 0.6.0 — Flight Board | Implemented. Full-screen ready list and dispatch controls. |
 | 0.6.1 — Airport Transformation | Implemented. Visual growth, service traffic, long-runway routing and reduced motion. |
-| 0.6.2–0.6.8 — International airport | Introduce major passenger and cargo jets, long-haul routes measured in hours, larger terminals and gates, hotel/retail/cargo and visitor income, stronger automation and airport expansion. |
+| 0.6.2–0.6.3 — Commercial airport | Implemented; certification, career tracking, commercial passenger/cargo facilities, expanded campus, 50 standard aircraft, timed deliveries and 700 airports. |
+| 0.6.4–0.6.8 — International airport | Introduce major passenger and cargo jets, long-haul routes measured in hours, larger terminals and gates, hotel/retail/cargo and visitor income, stronger automation and airport expansion. |
 | 0.7 — Global hub and research | Introduce widebody and ultra-long-haul aircraft, freighters, experimental aircraft, research facilities/contracts, major infrastructure upgrades and staged prerequisites for spaceport development. |
 | 0.8 — Spaceport | Add spaceport construction milestones, real-world spacecraft and civilian space opportunities, distinct facilities and long missions; validate the economy from a new and established save. |
 | 0.9+ / 1.0 — Refinement | Expand the catalog, add recurring events and achievements, tune late-game progression, improve art, performance, accessibility and save reliability. Consider optional cloud saves as a separately scoped feature. |

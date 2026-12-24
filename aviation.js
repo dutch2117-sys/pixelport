@@ -20,7 +20,7 @@ const AVIATION=[
 ].map(([id,name,cat,origin,mission,run,requires,range,speed,mult,price,shape,engines,color])=>({id,name,cat,origin,mission,run,requires,range,speed,mult,price,shape,engines,color,aviation:true}));
 MODELS.push(...AVIATION);
 const AIR_BRANCHES=["Historical","Military","Cargo","Specialty"];
-function assignment(m,a){return !!(m.aviation&&!a.circuit&&a.code&&hash(m.id+"|"+a.code+"|"+(a.event||""))%3===0)}
+function assignment(m,a){return !!(m.commercial&&m.cat==="Cargo"&&!a.circuit&&a.event==="Priority cargo"||m.aviation&&!a.circuit&&a.code&&hash(m.id+"|"+a.code+"|"+(a.event||""))%3===0)}
 function discovered(s,m){return !!(s.owned[m.id]||s.owned[m.id+":heritage"])}
 function collectionCount(s,category){return AVIATION.filter(m=>(!category||m.cat===category)&&discovered(s,m)).length}
 function aviationFilters(){return [["aviation","New in 0.5"],...AIR_BRANCHES.map(cat=>["cat:"+cat,cat])]}
@@ -71,5 +71,40 @@ function aviationPaint(c,m,w,h,edition){
  if(type==="jumbo")rectangle(c,-5,-25,10,22,4,"#becbdd","#889cac",1);
  poly([[-3,27],[0,19],[3,29],[2,47],[-2,47]],color);
  if(edition){for(let x of [-33,28])fill(c,x,tip+2,5,10,"#8e3930")}
+ c.restore();
+}
+
+// Commercial expansion: stylized, original aircraft planforms and gameplay statistics.
+const COMMERCIAL=[
+ ["a223","Airbus A220-300","Passenger",3600,530,25,95000000,1,15,145,0.94,0.78,"#2589ba"],
+ ["a319","Airbus A319-100","Passenger",3800,515,26,105000000,1,25,144,0.92,0.86,"#d45b35"],
+ ["b7377","Boeing 737-700","Passenger",3600,525,27,115000000,1,35,140,0.95,0.82,"#456db1"],
+ ["b7378","Boeing 737-800","Passenger",3400,530,30,130000000,1,45,170,1.05,0.82,"#24a484"],
+ ["b738f","Boeing 737-800BCF","Cargo",2300,515,32,145000000,1,60,0,1.05,0.82,"#b47a39"],
+ ["a320","Airbus A320-200","Passenger",3550,515,32,150000000,2,75,168,1.04,0.86,"#b54672"],
+ ["a320n","Airbus A320neo","Passenger",4000,525,35,175000000,2,90,174,1.06,0.88,"#2885aa"],
+ ["b739","Boeing 737-900ER","Passenger",3650,530,36,185000000,2,120,190,1.15,0.81,"#9185c7"],
+ ["b38m","Boeing 737 MAX 8","Passenger",4050,535,38,210000000,2,180,178,1.08,0.85,"#287bbd"],
+ ["b752f","Boeing 757-200PF","Cargo",3600,535,42,235000000,2,360,0,1.22,0.91,"#c18b42"]
+].map(([id,name,cat,range,speed,mult,price,level,minutes,pax,length,span,color])=>({id,name,cat,range,speed,mult,price,run:8,commercial:true,shape:"airliner",color,level,delivery:minutes*60000,pax,length,span,engines:2,mission:cat==="Cargo"?"Priority commercial freight":"Commercial passenger service",requires:{certification:1,[cat==="Cargo"?"freight":"commercial"]:level,jetmaint:2}}));
+MODELS.push(...COMMERCIAL);
+function commercialPaint(c,m,w,h,edition){
+ const accent=edition?"#eab754":m.color;
+ c.save();c.scale(w/125,h/125);c.scale(m.span,m.length);
+ const skin="#f4f1df",edge="#263d52";
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1);
+  path(c,[[3,-14],[48,13],[51,20],[47,26],[6,12]],skin,edge,2);
+  path(c,[[43,11],[48,13],[51,20],[47,26],[43,23]],accent,edge,1);
+  path(c,[[2,28],[21,40],[21,46],[4,39]],skin,edge,1.6);
+  rectangle(c,14,-6,10,24,4,accent,edge,2);fill(c,16,-3,6,12,"#93b8ca");fill(c,17,-3,2,13,"#e1f1e7");
+  c.restore();
+ }
+ path(c,[[0,-48],[5,-44],[8,-33],[8,25],[4,43],[1,49],[-1,49],[-4,43],[-8,25],[-8,-33],[-5,-44]],skin,edge,2);
+ fill(c,-6,-29,3,55,"#ffffff");fill(c,5,-29,3,52,accent);
+ path(c,[[-5,-36],[0,-40],[5,-36],[5,-31],[0,-34],[-5,-31]],"#23526b",edge,1);
+ if(m.cat==="Passenger"){for(let y=-24;y<22;y+=5){fill(c,-7,y,2,3,"#345b72");fill(c,5,y,2,3,"#345b72")}}
+ else rectangle(c,-5,-23,10,17,1,"#dce4e0","#8798a1",1);
+ path(c,[[-3,24],[3,29],[2,46],[-2,46]],accent,edge,1);
  c.restore();
 }

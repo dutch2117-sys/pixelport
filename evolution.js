@@ -2,8 +2,8 @@
 // Design coordinates stay anchored to the original airport as new land opens.
 function campus(b){
  const stage=b.run>=7||b.apron>=8||b.regional>=3?2:b.run>=4||b.apron>=4||b.regional>=1?1:0;
- const edge=192*stage;
- return {stage,edge,w:1536+edge*2,h:720+180*stage};
+ const edge=192*stage+(b.commercial||b.freight?160:0);
+ return {stage,edge,w:1536+edge*2,h:720+180*stage+(b.commercial||b.freight?150:0)};
 }
 function glassHall(c,x,y,w,h,rows,accent="#369bb5"){
  const roof=Math.round(h*.34),floor=(h-roof)/rows;
@@ -221,7 +221,7 @@ function previewPair(b,id){
 
 // The stand map belongs to the renderer only. Nothing here changes a parking limit or trip.
 const heavyModels=new Set(["connie","c130","c2","beluga","b748f","an26"]);
-function largeAirframe(m){return heavyModels.has(m.id)||(PLANE_SIZES[m.id]||0)>=175}
+function largeAirframe(m){return m.commercial||heavyModels.has(m.id)||(PLANE_SIZES[m.id]||0)>=175}
 function visualStands(fleet,b,t,previous,reserved=[]){
  const central=ownedStandCount(b),total=central+campus(b).stage*12;
  const taken=new Set([...reserved].filter(i=>i>=0)),layout=new Map();
@@ -270,6 +270,10 @@ function terminalPier(c,side,stage,b){
  }
  if(stage===2)glassHall(c,left-4,52,width+8,53,1,side<0?"#1587a0":"#d57741");
 }
+function commercialDistrict(c,b,k){
+ if(b.commercial){const x=-k.edge+18,y=112;for(let i=0;i<b.commercial;i++){glassHall(c,x,y+i*142,132,109,2,"#168da7");label(c,"C"+(i+1),x+66,y+i*142+100)}}
+ if(b.freight){const x=ART_W+k.edge-151,y=112;for(let i=0;i<b.freight;i++){shed(c,x,y+i*142,132,108,"#c57843");label(c,"FREIGHT "+(i+1),x+66,y+i*142+100)}}
+}
 function accessRoad(c,b,k){
  if(!k.stage&&!b.parking&&b.terminal<2)return;
  const x=-k.edge,w=k.w;
@@ -280,7 +284,7 @@ function accessRoad(c,b,k){
  for(let i=37;i<k.w;i+=148){
   fill(c,x+i,53,4,12,ink);fill(c,x+i-3,51,10,5,"#fff2ab");
  }
- if(k.stage)for(const side of [-1,1])terminalPier(c,side,k.stage,b);
+ if(k.stage)for(const side of [-1,1])terminalPier(c,side,k.stage,b);commercialDistrict(c,b,k);
 }
 function freightDistrict(c,b,k){
  if(!k.stage)return;

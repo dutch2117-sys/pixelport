@@ -6,11 +6,19 @@ BUILDINGS.push(
  {id:"lounge",name:"Passenger lounge",info:"Membership fees and passenger admissions in the regional concourse.",host:"regional",start:0,max:5,price:420000,secs:450,growth:4.1,passive:1200,passiveGrowth:2.15,requires:{regional:1,terminal:4}},
  {id:"warehouse",name:"Freight warehouse",info:"Storage leases plus handling fees for cargo movements.",host:"cargo",start:0,max:5,price:150000,secs:280,growth:4.4,passive:900,passiveGrowth:2.1,requires:{cargo:2}}
 );
+BUILDINGS.push(
+ {id:"commercial",name:"Commercial passenger concourse",info:"Passenger certification path and new mainline jets. Expands the passenger pier. Each level adds 4 stands, +16% visitor fees and +20% business base income.",start:0,max:3,price:8000000,secs:3600,growth:3,requires:{run:7,regional:3,terminal:6,jetmaint:2},host:"regional"},
+ {id:"freight",name:"Commercial freight center",info:"Cargo certification path and commercial freighters. Each level adds 4 stands, +16% visitor fees and +20% business base income.",start:0,max:3,price:8000000,secs:3600,growth:3,requires:{run:7,cargo:4,jetmaint:2},host:"cargo"},
+ {id:"certification",name:"Commercial certification",info:"Qualify via passenger or cargo infrastructure, permanent reputation and a paid inspection.",start:0,max:1,price:25000000,secs:7200,growth:1,requires:{run:8},host:"ops"},
+ {id:"projects",name:"Construction office",info:"Adds one independent construction slot per level (up to five total).",start:0,max:2,price:12000000,secs:1800,growth:3,requires:{certification:1,tower:4},host:"ground"}
+);
+function reputation(s){return Math.max(0,s.flights||0)+5*Object.keys(s.visits||{}).length}
 function newStudy(s,t){return {since:t,active:0,aircraft:0,construction:0,purchases:0,passengers:0,guests:0,flights:s.flights,visits:s.traffic?.completed||0,earned:s.earned,visitor:s.traffic?.earned||0,business:facilityEarned(s),holding:holdingEarned(s),milestones:{},sales:0}}
 function markStudy(s,name,t){if(s.study&&s.study.milestones[name]==null)s.study.milestones[name]=t}
 function serviceRate(b){return [0,1,4.6,8.5,10.5,12,15.5,15.5,19.5][b.run]*(1+.38*(b.authority||0))}
 function passengerLoad(m){
  if(m.cat==="Cargo"||m.cat==="Military")return 0;
+ if(m.commercial)return m.pax;
  if(m.tier)return ({kingair:8,b1900:16,saab340:29,atr42:40,q400:65,atr72:60,erj145:42,crj200:42,crj700:60,e170:66,e190:87,a220:111})[m.id]||40;
  return ({connie:60,ju52:14,dc3:22,twinotter:16,c208:10,g650:12,pc24:7})[m.id]||Math.max(1,m.run*2-1);
 }
@@ -40,7 +48,7 @@ function processMovement(s,m,t,guest,firstDay){
 function baseRate(s,b,l){
  const base=facilityRate(b,l);if(!base||!s.study)return base;
  const factor=[0,1,2.2,4.5,7,10,10,14,17][s.build.run];
- return Math.round(base*factor*(b.id==="museum"?1+.08*collectionCount(s,"Historical"):1));
+ return Math.round(base*factor*(1+.20*((s.build.commercial||0)+(s.build.freight||0)))*(b.id==="museum"?1+.08*collectionCount(s,"Historical"):1));
 }
 function salesForecast(s,t){
  const sales=Object.fromEntries(SHOP_IDS.map(id=>[id,0]));
@@ -49,7 +57,7 @@ function salesForecast(s,t){
  function add(m,n){const pax=passengerLoad(m);for(const id of SHOP_IDS)sales[id]+=n*shopSale(id,s.build[id],m,pax)}
  for(const e of policy.entries)add(e.model,rate*e.weight/policy.total);
  for(const p of s.planes){
-  if(!autoEnabled(s,p)||p.phase==="holding")continue;
+  if(!autoEnabled(s,p)||(p.phase==="holding"||p.phase==="delivering"))continue;
   const opts=effectiveStrategy(s,p)==="random"?options(s,p,t):[autoChoose(s,p,t)];
   const ms=opts.reduce((n,a)=>n+quote(s,p,a).ms,0)/opts.length;
   add(modelFor(p),HOUR_MS/(ms+waiting(s)));

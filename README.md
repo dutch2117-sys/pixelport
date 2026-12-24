@@ -1,9 +1,11 @@
-# Pixelport 0.6.1 — Airport Transformation
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.6.1 living-airport prototype. No build dependencies.
+# Pixelport 0.6.3 — Commercial Aviation
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.6.3 single-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling
-* `data.js`: 466 rounded geographic airport records, twenty-four real aircraft models, upgrade definitions and simulated events
+* `data.js`: 466 original rounded geographic airport records plus base aircraft and upgrades, upgrade definitions and simulated events
+* `destinations.js`: 234 additional real airport records; 700 total. Loaded only by Classic. Source: [OpenFlights airport database](https://github.com/jpatokal/openflights/blob/master/data/airports.dat) (OurAirports-derived records; database attribution and license at [OpenFlights data](https://openflights.org/data.php)). Rounded for gameplay, historical source, not current airport operational information.
+* `aviation.js`: historical, military, cargo, specialty and commercial aircraft; 50 total standard models.
 * `engine.js`: deterministic timestamp-based flight and construction simulation
 * `traffic.js`: autonomous visitor arrivals, turnaround, departure fees, offline catch-up and traffic statistics
 * `app.js`: UI, Open-Meteo weather, local timezone lighting and local saves
@@ -109,3 +111,16 @@ The sort preference is stored locally. Existing save slots and in-flight payouts
 Existing airport upgrades reveal concourses, gate bridges, vehicle traffic, night lights and freight yards. On expanded airports large aircraft favor remote stands. At the parallel-runway stage those stands use the longer runway. Large visiting aircraft can also use unused remote stands. Stand assignments are purely visual. Settings → Airport animation reduces incidental motion on this device.
 
 Run `node qa-overhead.cjs` with @napi-rs/canvas to render the airport scenes and check stand and runway routing. Run `node qa-ui.cjs` and `node test-engine.cjs` for interface and simulation regressions.
+
+## 0.6.2–0.6.3 — Commercial Aviation
+
+Original single-airport development resumed after the player preferred 0.6.1 to Airport Empire. Current version is 0.6.3 Commercial Aviation.
+
+- Progression: reputation derives from verifiable lifetime completed flights (1 each) and distinct visited airports (5 each), including legacy flight and visit totals; no fabricated historic individual flight data. Commercial certification requires runway 8, 200 reputation, either commercial passenger concourse or commercial freight center level 1, 25M AC and a two-hour project. Both facility paths open independently at runway 7 with relevant existing facilities. Construction office levels 1–2 unlock the fourth and fifth construction slots. Additional commercial land opens automatically; each concourse or freight center level adds four owned stands.
+- Commercial passenger concourse and freight center each cost 8M AC initially (3x per level), start with a one-hour build and have three levels. Each additional level adds 16% of original visitor fees and 20% of original business base income; no changes to rates before a commercial facility opens.
+- Ten new standard real-world aircraft: A220-300, A319-100, 737-700, 737-800, 737-800BCF, A320-200, A320neo, 737-900ER, 737 MAX 8, 757-200PF. 95–235M AC provisional base prices; reputation 200/350, certification, jet maintenance 2 and relevant concourse/freight level 1/2 unlock them. Original 40 planes, prices and flight formula unchanged. Original individual purchases remain instant. New planes have 15 minutes to six hours of timed delivery, then enter existing FIFO delivery queue if stands are full, with no income before delivery. Fleet shows orders; parking is allocated at delivery, avoiding empty reserved stands blocking existing operations. New cargo planes earn +25% on priority cargo missions. Longer commercial flight duration follows the approved distance bands with speed adjustment and up to 35% distance efficiency bonus, with existing event/manual multipliers. The ten commercial planforms are original drawn sprites with different colors, length/span.
+- Individual career counters track flights, earned flight AC and unique airports from first tracked completion; purchases after this update record actual cost and time. Prior career histories are intentionally not inferred. Save key, three slots, original in-flight payouts, jobs and existing facility rates preserved. No changes to /v2/ catalog or save.
+- 700 real airport records (234 added from OpenFlights airport data sourced from OurAirports; historical source, rounded for gameplay, not current operational verification). Dedicated destinations.js loaded only by Classic. Existing IDs and badges retained. Country totals remain 104. Current opportunities rotate among the expanded catalog.
+- Seven-day deterministic Pella benchmark of one of each standard model, maximum unlocked facilities, efficiency strategy: regional 40-model scenario 64.9/25.1/10.0, commercial 50-model scenario 65.6/25.3/9.1 (owned/visitors/businesses). Rates remain fixed by upgrades; income shares are not enforced. Benchmark can be reproduced via node balance.cjs --commercial. Six-month spaceport pace remains unvalidated.
+- Engine, simulated mobile UI, original overhead graphics and V2 regression tests passed. Physical iPhone playtest pending. 0.6.4 International Service is next: remaining ten models, 1,000 airports, route office, schedules and destination contracts.
+

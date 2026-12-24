@@ -45,7 +45,7 @@ function effectiveStrategy(s,p){return s.build.ops?(groupFor(s,p)?.strategy||s.s
 const HOLDING_FRACTION=.10;
 function newOperations(){return {version:1,autoDispatch:true,holdingEarned:0,nextQueueId:1}}
 function hasOperations(s){return s.operations?.version===1}
-function ownedCapacity(build){return 5+3*(Math.max(1,Math.min(10,build.apron||1))-1)+4*Math.max(0,Math.min(4,build.regional||0))}
+function ownedCapacity(build){return 5+3*(Math.max(1,Math.min(10,build.apron||1))-1)+4*Math.max(0,Math.min(4,build.regional||0))+4*(build.commercial||0)+4*(build.freight||0)}
 function autoEnabled(s,p){return !hasOperations(s)||s.operations.autoDispatch!==false&&groupFor(s,p)?.autoDispatch!==false}
 function holdingEarned(s){return s.operations?.holdingEarned||0}
 function holdingHourly(s){return s.planes.reduce((n,p)=>n+(p.phase==="holding"&&p.holdReason==="arrival"?(p.holdRate||0):0),0)}
@@ -139,6 +139,7 @@ function newLedger(t){return {version:1,since:t,days:{}}}
 function ensureEconomy(s,t){
  ensureFleetGroups(s);
  if(hasOperations(s)){const o=s.operations;o.autoDispatch=o.autoDispatch!==false;if(!Number.isFinite(o.holdingEarned)||o.holdingEarned<0)o.holdingEarned=0;if(!Number.isSafeInteger(o.nextQueueId)||o.nextQueueId<1)o.nextQueueId=1;}
+ for(const p of s.planes)if(!p.career)p.career={flights:0,earned:0,since:s.last,places:{}};
  for(const b of BUILDINGS)if(!Number.isFinite(s.build[b.id]))s.build[b.id]=b.start;
  // No phantom passive revenue for the period before a legacy save is opened.
  if(s.facilities?.version!==1||!s.facilities.earned||!s.facilities.carry||!Number.isFinite(s.facilities.since))s.facilities=newFacilities(Math.max(t,s.last));
@@ -182,6 +183,7 @@ function revenueSummary(s,t){
  return [{id:"flights",name:"Owned flights",rate:hourly(s,t),earned:Math.max(0,s.earned-visitors-facilities-holding)},{id:"holding",name:"Holding aircraft",rate:holdingHourly(s),earned:holding},{id:"visitors",name:"Visiting aircraft",rate:visitorHourly(s),earned:visitors},{id:"facilities",name:"Airport businesses",rate:businessEstimate(s,t),earned:facilities}];
 }
 function buildRequirement(s,b){
+ if(b.id==="certification"){if(!s.build.commercial&&!s.build.freight)return "Passenger concourse or freight center 1";if(reputation(s)<200)return "Reputation 200";}
  if(b.id==="authority"&&s.build.run<s.build.authority+2)return "Runway "+(s.build.authority+2);
  for(const [id,level] of Object.entries(b.requires||{}))if((s.build[id]||0)<level)return buildingBy[id].name+" "+level;
  return "";
@@ -210,9 +212,9 @@ function sortedDestinations(s,sort,region="all",query=""){
 function initial(home,now=Date.now()){const state={version:1,home,credits:50,earned:0,flights:0,nextId:2,planes:[{id:1,model:"c172",edition:false,phase:"ready",readySince:now,due:now+WAIT[0]*60000}],build:Object.fromEntries(BUILDINGS.map(b=>[b.id,b.start])),jobs:[],starterDeal:true,strategy:"random",groups:[],nextGroupId:1,visits:{},owned:{c172:true},achievements:{},last:now,created:now,seed:Math.floor(Math.random()*1e9),traffic:newTraffic(now),facilities:newFacilities(now),ledger:newLedger(now),operations:newOperations()};state.study=newStudy(state,now);return state}
 function waiting(s){return WAIT[Math.max(0,Math.min(6,(s.build.ground||1)-1))]*60000}
 function price(s,m,edition=false){if(!edition&&s.starterDeal&&["c172","pa28"].includes(m.id))return 200;const n=s.planes.filter(p=>p.model===m.id&&p.edition===edition).length;return Math.round(m.price*(edition?1.6:1)*Math.min(2.5,1.08**n)/10)*10}
-function requirement(s,m){if(s.build.run<m.run)return "Runway "+m.run;if(m.museum&&s.build.museum<m.museum)return "Museum "+m.museum;if(m.military&&s.build.military<m.military)return "Military center "+m.military;if(m.cargo&&s.build.cargo<m.cargo)return "Cargo terminal "+m.cargo;for(const [id,level] of Object.entries(m.requires||{}))if((s.build[id]||0)<level)return buildingBy[id].name+" "+level;return ""}
-function buy(s,id,edition,t){let m=modelBy[id];if(!m||requirement(s,m)||edition&&!specialOffers(t).includes(id))return false;let cost=price(s,m,edition);if(s.credits<cost)return false;s.credits-=cost;if(s.study){s.study.aircraft+=cost;s.study.purchases++;markStudy(s,"First purchase",t)}const deal=!edition&&s.starterDeal&&["c172","pa28"].includes(id);if(deal)s.starterDeal=false;const p={id:s.nextId++,model:id,edition,phase:"ready",readySince:t,due:t+waiting(s)};if(hasOperations(s)&&s.planes.filter(x=>x.phase==="ready").length>=ownedCapacity(s.build))queueForStand(s,p,t,"delivery",null);s.planes.push(p);s.owned[id+(edition?":heritage":"")]=true;if(m.aviation)s.owned[id]=true;return true}
-function slots(s){return 1+(s.build.tower>=2?1:0)+(s.build.tower>=4?1:0)}
+function requirement(s,m,visitor=false){if(!visitor&&m.commercial&&reputation(s)<200+(m.level-1)*150)return "Reputation "+(200+(m.level-1)*150);if(s.build.run<m.run)return "Runway "+m.run;if(m.museum&&s.build.museum<m.museum)return "Museum "+m.museum;if(m.military&&s.build.military<m.military)return "Military center "+m.military;if(m.cargo&&s.build.cargo<m.cargo)return "Cargo terminal "+m.cargo;for(const [id,level] of Object.entries(m.requires||{}))if((s.build[id]||0)<level)return buildingBy[id].name+" "+level;return ""}
+function buy(s,id,edition,t){let m=modelBy[id];if(!m||requirement(s,m)||edition&&!specialOffers(t).includes(id))return false;let cost=price(s,m,edition);if(s.credits<cost)return false;s.credits-=cost;if(s.study){s.study.aircraft+=cost;s.study.purchases++;markStudy(s,"First purchase",t)}const deal=!edition&&s.starterDeal&&["c172","pa28"].includes(id);if(deal)s.starterDeal=false;const p={id:s.nextId++,model:id,edition,phase:"ready",readySince:t,due:t+waiting(s)};p.purchaseCost=cost;p.purchased=t;p.career={flights:0,earned:0,since:t};if(m.commercial){p.phase="delivering";p.due=t+m.delivery}else if(hasOperations(s)&&s.planes.filter(x=>x.phase==="ready").length>=ownedCapacity(s.build))queueForStand(s,p,t,"delivery",null);s.planes.push(p);s.owned[id+(edition?":heritage":"")]=true;if(m.aviation)s.owned[id]=true;return true}
+function slots(s){return 1+(s.build.tower>=2?1:0)+(s.build.tower>=4?1:0)+(s.build.projects||0)}
 function buildCost(s,b){const l=s.build[b.id],n=Math.max(0,l-b.start);if(b.id==="authority")return [18000,165000,950000,3800000,14500000,39000000,96000000][l];
  if(b.id==="run")return [0,4500,33000,260000,1300000,6200000,28000000,105000000][l];
  const factor=b.passive?1.72**Math.max(0,n-1):["tower","terminal","apron"].includes(b.id)?1.53**Math.max(0,n-1):1;
@@ -228,11 +230,19 @@ function quote(s,p,a,manual=false){const m=modelFor(p);let duration=Math.max(120
  if(m.cat==="Military")bonus+=s.build.military*.08;
  if(m.cat==="Cargo")bonus+=s.build.cargo*.1;
  if(assignment(m,a))bonus*=1.25;
- const specialBonus=p.edition?1.08:1;return {ms:duration*1000,pay:Math.round(base*m.mult*bonus*specialBonus*(a.boost||1)*(manual?1.05:1))}}
+ const specialBonus=p.edition?1.08:1;
+ if(m.commercial){
+  const bands=[[0,5],[250,15],[500,30],[1000,60],[2000,120],[3000,240],[4000,360],[5000,540],[7000,720]];
+  const miles=Math.max(0,a.miles),i=Math.max(1,bands.findIndex(x=>x[0]>=miles));const [lo,mins]=bands[i-1],[hi,end]=bands[i];
+  duration=Math.round((mins+(end-mins)*Math.min(1,(miles-lo)/(hi-lo)))*60*525/m.speed);
+  bonus+=m.cat==="Passenger"?Math.max(0,s.build.terminal-1)*.1+(s.build.commercial||0)*.08:(s.build.freight||0)*.12;
+  base=duration/3600*11000*(1+Math.min(.35,miles/5000*.35));
+ }
+ return {ms:duration*1000,pay:Math.round(base*m.mult*bonus*specialBonus*(a.boost||1)*(manual?1.05:1))}}
 function autoChoose(s,p,t){return chooseRoute(s,p,t,effectiveStrategy(s,p))}
 function depart(s,p,a,t,manual){if(p.phase!=="ready"||a.miles>modelFor(p).range)return false;const q=quote(s,p,a,manual);p.phase="flying";p.due=t+q.ms;p.started=t;p.dest=a.code;p.pay=q.pay;p.manual=manual;p.circuit=!!a.circuit;p.event=a.event||"";if(assignment(modelFor(p),a))p.assignment=true;return true}
-function land(s,p,t,firstDay=-Infinity){s.credits+=p.pay;s.earned+=p.pay;s.flights++;processMovement(s,modelFor(p),t,false,firstDay);recordRevenue(s,"flights",p.pay,t,firstDay);
- if(!p.circuit&&p.dest!==s.home&&airportBy[p.dest]){const v=s.visits[p.dest]||(s.visits[p.dest]={count:0,earned:0,first:t});v.count++;v.earned+=p.pay;v.last=t;
+function land(s,p,t,firstDay=-Infinity){s.credits+=p.pay;s.earned+=p.pay;s.flights++;p.career??={flights:0,earned:0,since:t};p.career.flights++;p.career.earned+=p.pay;processMovement(s,modelFor(p),t,false,firstDay);recordRevenue(s,"flights",p.pay,t,firstDay);
+ if(!p.circuit&&p.dest!==s.home&&airportBy[p.dest]){(p.career.places??={})[p.dest]=true;const v=s.visits[p.dest]||(s.visits[p.dest]={count:0,earned:0,first:t});v.count++;v.earned+=p.pay;v.last=t;
   const duration=(p.holdReason==="arrival"?p.holdSince:t)-p.started;if(Number.isFinite(duration)&&duration>0){v.timedCount=(v.timedCount||0)+1;v.timedEarned=(v.timedEarned||0)+p.pay;v.durationMs=(v.durationMs||0)+duration}
   if(p.assignment){s.assignments=(s.assignments||0)+1;v.assignments=(v.assignments||0)+1}
   (v.models||(v.models={}))[p.model]=true;
@@ -271,7 +281,7 @@ function advance(s,now){ensureEconomy(s,now);const migration=!hasOperations(s);i
  const jobs=s.jobs.filter(j=>j.end<=now).sort((a,b)=>a.end-b.end),boundaries=[...new Set([...jobs.map(j=>j.end),now])];
  // Chronological heap: ties by stable plane ID, and a FIFO sequence for arrivals awaiting ground space.
  // A legacy save completes old offline time under its original rules, then gains the new controls.
- const eligible=p=>p.phase==="flying"||p.phase==="ready"&&autoEnabled(s,p);
+ const eligible=p=>p.phase==="delivering"||p.phase==="flying"||p.phase==="ready"&&autoEnabled(s,p);
  for(const lim of boundaries){
   const heap=[],before=(a,b)=>a.due<b.due||a.due===b.due&&a.id<b.id;
   const push=p=>{let i=heap.length;heap.push(p);while(i){const par=(i-1)>>1;if(!before(p,heap[par]))break;heap[i]=heap[par];i=par;heap[i]=p}};
@@ -279,7 +289,8 @@ function advance(s,now){ensureEconomy(s,now);const migration=!hasOperations(s);i
   const schedule=p=>{if(eligible(p)){if(p.phase==="ready"&&p.due<cursor)p.due=cursor;if(p.due<=lim)push(p)}};
   ctx.onPark=schedule;for(const p of s.planes)schedule(p);
   while(heap.length){const p=pop(),t=p.due;
-   if(p.phase==="flying"){arriveOwned(s,p,t,firstDay,ctx);if(!ctx.enabled)schedule(p)}
+   if(p.phase==="delivering"){if(!ctx.enabled||ctx.parked<ctx.capacity&&ctx.head>=ctx.queue.length){parkReady(s,p,t);ctx.parked++;schedule(p)}else{queueForStand(s,p,t,"delivery",ctx);fillGround(s,t,firstDay,ctx)}}
+   else if(p.phase==="flying"){arriveOwned(s,p,t,firstDay,ctx);if(!ctx.enabled)schedule(p)}
    else if(p.phase==="ready"&&autoEnabled(s,p)){takeoff(s,p,autoChoose(s,p,t),t,false,firstDay,ctx);schedule(p)}
   }
   ctx.onPark=null;advanceTraffic(s,lim,firstDay);accrueFacilities(s,cursor,lim,firstDay);cursor=lim;
@@ -292,5 +303,5 @@ function advance(s,now){ensureEconomy(s,now);const migration=!hasOperations(s);i
  s.last=now;if(legacy)s.traffic=newTraffic(now);if(migration)s.operations=newOperations();if(!s.study)s.study=newStudy(s,now);achieve(s,now);return now-old;
 }
 function manualDispatch(s,planeId,code,now){advance(s,now);const p=s.planes.find(p=>p.id===planeId);if(!p||p.phase!=="ready")return false;const a=options(s,p,now).find(a=>a.code===code);if(!a)return false;return takeoff(s,p,a,now,true,pruneLedger(s,now),groundContext(s))}
-function hourly(s,t=Date.now()){const groups=new Map();for(const p of s.planes){if(p.phase==="holding"||!autoEnabled(s,p))continue;const strat=effectiveStrategy(s,p),k=p.model+":"+!!p.edition+":"+strat;let g=groups.get(k);if(g)g.count++;else groups.set(k,{p,count:1})}
+function hourly(s,t=Date.now()){const groups=new Map();for(const p of s.planes){if(p.phase==="delivering"||p.phase==="holding"||!autoEnabled(s,p))continue;const strat=effectiveStrategy(s,p),k=p.model+":"+!!p.edition+":"+strat;let g=groups.get(k);if(g)g.count++;else groups.set(k,{p,count:1})}
  let total=0;for(const {p,count} of groups.values()){const opts=effectiveStrategy(s,p)!=="random"?[autoChoose(s,p,t)]:options(s,p,t);let pay=0,ms=0;for(const a of opts){const q=quote(s,p,a);pay+=q.pay;ms+=q.ms+waiting(s)}total+=count*pay/ms*3600000}return total}
