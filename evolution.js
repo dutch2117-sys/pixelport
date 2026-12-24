@@ -3,7 +3,8 @@
 function campus(b){
  const stage=b.run>=7||b.apron>=8||b.regional>=3?2:b.run>=4||b.apron>=4||b.regional>=1?1:0;
  const edge=192*stage+(b.commercial||b.freight?160:0);
- return {stage,edge,w:1536+edge*2,h:720+180*stage+(b.commercial||b.freight?150:0)+(b.passengerhub||b.cargohub||b.hotel||b.mall||b.premium||b.logistics?350:0)};
+ const height=720+180*stage+(b.commercial||b.freight?150:0)+(b.passengerhub||b.cargohub||b.hotel||b.mall||b.premium||b.logistics?350:0);
+ return {stage,edge,w:1536+edge*2,h:b.globalcert?Math.max(height,1580)+550:height};
 }
 function glassHall(c,x,y,w,h,rows,accent="#369bb5"){
  const roof=Math.round(h*.34),floor=(h-roof)/rows;
@@ -110,6 +111,39 @@ function crane(c,p){
 function expansionStand(i){
  const side=i%2?1:-1,j=Math.floor(i/2),col=Math.floor(j/6),row=j%6;
  return {x:768+side*(850+col*160),y:130+row*88,angle:(col?-side:side)*Math.PI/2,size:77,alt:0,parked:true};
+}
+function globalStandCount(b){return 4*((b.widegate||0)+(b.globalfreight||0))}
+function globalStand(b,i){
+ const k=campus(b),pass=4*(b.widegate||0),cargo=i>=pass,j=cargo?i-pass:i;
+ const left=-k.edge+52+(cargo?k.w/2:0),unit=(k.w/2-105)/6;
+ return {x:left+(j%6+.5)*unit,y:1705+Math.floor(j/6)*147,angle:0,size:Math.min(122,unit*.78),alt:0,parked:true,global:true,cargo};
+}
+function outerStand(b,i){const normal=campus(b).stage*12;return i>=normal?globalStand(b,i-normal):expansionStand(i)}
+function globalDistrict(c,b,k){
+ if(!b.globalcert)return;
+ const left=-k.edge+36,right=ART_W+k.edge-36,width=right-left;
+ pavement(c,left,1592,width,344,"#949ca7","#757d8b");
+ line(c,left+12,1619,right-12,1619,"#f0d278",4);
+ line(c,left+12,1778,right-12,1778,"#f0d278",4);
+ line(c,left+12,1921,right-12,1921,"#f0d278",4);
+ for(const id of ["widegate","globalfreight"]){
+  const cargo=id==="globalfreight",x=left+12+(cargo?width/2:0),level=b[id]||0;
+  if(!level){rectangle(c,x+12,1640,width/2-50,250,8,"#739e52","#d4edbf",3);label(c,cargo?"FUTURE FREIGHT TERMINAL":"FUTURE WIDEBODY TERMINAL",x+width/4,1765,"empty");continue}
+  for(let i=0;i<level;i++){
+   const bx=x+22+i*(width/2-50)/3,bw=(width/2-75)/3;
+   if(cargo)shed(c,bx,1597,bw,55,"#c7854b");else glassHall(c,bx,1597,bw,55,2,"#238da8");
+   label(c,(cargo?"HEAVY FREIGHT ":"WIDEBODY ")+(i+1),bx+bw/2,1645);
+  }
+ }
+ const unit=(k.w/2-105)/6;
+ for(let i=0;i<globalStandCount(b);i++){const a=globalStand(b,i);c.strokeStyle="#ffe198";c.lineWidth=3;c.strokeRect(a.x-unit*.46,a.y-60,unit*.92,120);line(c,a.x,a.y-74,a.x,a.y+60,"#f6d46a",2);label(c,(a.cargo?"F":"W")+(a.cargo?i-4*(b.widegate||0)+1:i+1),a.x,a.y+56)}
+ const y=1951;
+ if(b.research){for(let i=0;i<b.research;i++){glassHall(c,left+70+i*190,y,171,127,2,"#7b9acb");label(c,"RESEARCH "+(i+1),left+155+i*190,y+115)}}
+ else{rectangle(c,left+70,y,560,127,5,"#689743","#dceabb",3);label(c,"FUTURE RESEARCH CAMPUS",left+350,y+65,"empty")}
+ if(b.aerospace){for(let i=0;i<b.aerospace;i++){shed(c,right-385+i*180,y,163,127,"#5098a5");label(c,"TEST LAB "+(i+1),right-303+i*180,y+115)}}
+ else{rectangle(c,right-385,y,350,127,5,"#689743","#dceabb",3);label(c,"FUTURE TEST FACILITIES",right-210,y+65,"empty")}
+ if(b.globalservices){for(let i=0;i<b.globalservices;i++){glassHall(c,480+i*182,y,160,125,2,"#bc9d55");label(c,"GLOBAL SERVICES "+(i+1),560+i*182,y+113)}}
+ fence(c,left,2108,right);
 }
 function campusGround(c,b,cl,k){
  c.save();c.translate(-k.edge,0);backScene(c,cl,k.w,k.h);c.restore();
@@ -223,6 +257,7 @@ function remotePath(b,stand,departing){
  const outside=k.stage===2&&Math.abs(stand.x-768)>950;
  const nodes=outside?[[stand.x,stand.y],[outer,stand.y]]:[[stand.x,stand.y],[near,stand.y],[near,558]];
  if(k.stage===2){if(!outside)nodes.push([near,750],[outer,750]);nodes.push([outer,y])}
+ if(stand.global){const side=stand.x<768?-1:1,outerX=side<0?50-k.edge:ART_W+k.edge-50,farX=side<0?ART_W+k.edge:-k.edge;const nodes=[[stand.x,stand.y],[stand.x,stand.y+66],[outerX,stand.y+66],[outerX,929],[farX+side*220,929],[farX-side*84,819,110]];return departing?nodes:nodes.reverse()}
  const far=left?ART_W+k.edge:-k.edge;
  if(departing)return [...nodes,[far-dir*220,y],[far+dir*84,y-110,110]];
  return [[far+dir*84,y-110,110],[far-dir*230,y],...nodes.reverse()];
@@ -254,22 +289,23 @@ function previewPair(b,id){
 const heavyModels=new Set(["connie","c130","c2","beluga","b748f","an26"]);
 function largeAirframe(m){return m.commercial||heavyModels.has(m.id)||(PLANE_SIZES[m.id]||0)>=175}
 function visualStands(fleet,b,t,previous,reserved=[]){
- const central=ownedStandCount(b),total=central+campus(b).stage*12;
+ const central=ownedStandCount(b),outerEnd=central+campus(b).stage*12,total=outerEnd+globalStandCount(b);
  const taken=new Set([...reserved].filter(i=>i>=0)),layout=new Map();
  function place(p){
-  const outer=largeAirframe(modelFor(p))&&total>central,old=previous.get(p.id);
+  const m=modelFor(p),outer=largeAirframe(m)&&outerEnd>central,old=previous.get(p.id);
   const free=i=>i>=0&&i<total&&!taken.has(i);
-  let i=free(old)&&(old>=central)===outer?old:outer?central:0;
-  while(i<total&&!free(i))i++;
-  if(i===total){i=0;while(i<total&&!free(i))i++}
+  const passEnd=outerEnd+4*(b.widegate||0),u=m.cat==="Cargo"?passEnd:outerEnd,v=m.cat==="Cargo"?total:passEnd;
+  let i=-1;
+  if(m.widebody&&v>u){if(free(old)&&old>=u&&old<v)i=old;else for(let j=u;j<v;j++)if(free(j)){i=j;break}}
+  if(i<0){i=free(old)&&old<outerEnd&&(old>=central)===outer?old:outer?central:0;while(i<outerEnd&&!free(i))i++;if(i===outerEnd){i=0;while(i<total&&!free(i))i++}}
   if(i===total)return;
   taken.add(i);layout.set(p.id,i);previous.set(p.id,i);
  }
  // A newly opened stand can admit the next plane while the previous one is taxiing.
  for(const p of fleet)if(p.phase==="flying"&&t>=p.started&&t-p.started<15000)place(p);
- for(const big of [true,false])for(const p of fleet){
+ for(const big of ["wide","other","small"])for(const p of fleet){
   if(taken.size===total)break;
-  if((p.phase==="ready"||p.phase==="flying"&&p.due-t<=15000&&p.due>=t)&&largeAirframe(modelFor(p))===big&&!layout.has(p.id))place(p);
+  if((p.phase==="ready"||p.phase==="flying"&&p.due-t<=15000&&p.due>=t)&&(modelFor(p).widebody?"wide":largeAirframe(modelFor(p))?"other":"small")===big&&!layout.has(p.id))place(p);
  }
  return layout;
 }
@@ -421,7 +457,8 @@ function apronAssignments(fleet,visits,b,t,previous,guests){
    if(guests.has(v.id))continue;
    // A negative index keeps a visitor at the main terminal for the entire visit.
    let slot=-1;
-   if(largeAirframe(modelFor(v)))for(let i=central+23;i>=central;i--)if(!used.has(i)){slot=i;used.add(i);break}
+   if(modelFor(v).widebody){const start=central+24,end=start+globalStandCount(b),mid=start+4*(b.widegate||0),lo=modelFor(v).cat==="Cargo"?mid:start,hi=modelFor(v).cat==="Cargo"?end:mid;for(let i=lo;i<hi;i++)if(!used.has(i)){slot=i;used.add(i);break}}
+   if(slot<0&&largeAirframe(modelFor(v)))for(let i=central+23;i>=central;i--)if(!used.has(i)){slot=i;used.add(i);break}
    guests.set(v.id,slot);
   }
  }

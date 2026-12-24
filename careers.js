@@ -4,7 +4,7 @@ const CAREER_TITLES=["Regional Trailblazer","Global Explorer","Aviation Curator"
 const CAREER_GOALS=[
  ...[[25,1000,5],[250,15000,15],[2500,250000,50],[25000,4000000,150]].map(([target,pay,rep],i)=>({id:"trips"+target,kind:"trips",name:"Flight log · Tier "+(i+1),target,pay,rep,title:i===2?"Fleet Pioneer":""})),
  ...[[10,2500,5],[50,40000,15],[150,500000,40],[500,5000000,150]].map(([target,pay,rep],i)=>({id:"places"+target,kind:"places",name:"Passport explorer · Tier "+(i+1),target,pay,rep,title:i===1?"Regional Trailblazer":i===3?"Global Explorer":""})),
- ...[[5,1000,5],[20,100000,20],[40,1250000,50],[60,8000000,150]].map(([target,pay,rep],i)=>({id:"models"+target,kind:"models",name:"Aircraft collector · Tier "+(i+1),target,pay,rep})),
+ ...[[5,1000,5],[20,100000,20],[40,1250000,50],[60,8000000,150],[73,18000000,200]].map(([target,pay,rep],i)=>({id:"models"+target,kind:"models",name:"Aircraft collector · Tier "+(i+1),target,pay,rep})),
  ...[[1,2500,5],[4,40000,15],[10,250000,40]].map(([target,pay,rep],i)=>({id:"editions"+target,kind:"editions",name:"Heritage collection · Tier "+(i+1),target,pay,rep})),
  ...[[1,2000,5],[4,50000,15],[10,300000,40]].map(([target,pay,rep],i)=>({id:"museum"+target,kind:"exhibits",name:"Museum curator · Tier "+(i+1),target,pay,rep,title:i===1?"Aviation Curator":""}))
 ];

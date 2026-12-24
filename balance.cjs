@@ -3,7 +3,7 @@ vm.runInNewContext(['data.js','destinations.js','aviation.js','economy.js','engi
 const t=Date.UTC(2026,11,22);
 for(let run=1;run<=8;run++){
  let s=initial("PEA",t);s.seed=42;s.credits=1e12;
- for(const b of BUILDINGS)s.build[b.id]=Math.round(b.start+(b.max-b.start)*(run-1)/7);
+ for(const b of BUILDINGS)s.build[b.id]=["globalcert","widegate","globalfreight","globalservices","research","aerospace"].includes(b.id)?0:Math.round(b.start+(b.max-b.start)*(run-1)/7);
  for(const b of BUILDINGS.slice().reverse())if(b.id!=="authority"&&buildRequirement(s,b))s.build[b.id]=b.start;
  for(const m of MODELS)if(m.id!=="c172"&&!requirement(s,m))buy(s,m.id,false,t);
  s.strategy="efficiency";
@@ -18,7 +18,7 @@ if(process.argv.includes("--long"))vm.runInNewContext(['data.js','destinations.j
 const t=Date.UTC(2026,11,22);
 for(const mode of ["hub","small","manual"]){
  const s=initial("PEA",t);s.seed=42;s.credits=1e12;
- for(const b of BUILDINGS)s.build[b.id]=["commercial","freight","certification","projects","internationalcert","intlservices","routeoffice","passengerhub","cargohub","hotel","mall","premium","logistics"].includes(b.id)?0:b.max;
+ for(const b of BUILDINGS)s.build[b.id]=["globalcert","widegate","globalfreight","globalservices","research","aerospace","commercial","freight","certification","projects","internationalcert","intlservices","routeoffice","passengerhub","cargohub","hotel","mall","premium","logistics"].includes(b.id)?0:b.max;
  if(mode==="hub")for(const m of MODELS.slice(1))buy(s,m.id,false,t);
  s.strategy="efficiency";
  if(mode==="manual")setAirportAuto(s,false,t);
@@ -35,7 +35,7 @@ for(const mode of ["hub","small","manual"]){
 if(process.argv.includes("--commercial"))vm.runInNewContext(['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js','careers.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 for(const stage of [0,1,2]){
  const t=Date.UTC(2026,11,24),s=initial("PEA",t);s.seed=42;s.credits=1e12;s.flights=800;s.strategy="efficiency";
- for(const b of BUILDINGS)s.build[b.id]=(["passengerhub","cargohub","hotel","mall","premium","logistics"].includes(b.id)||stage===0&&["commercial","freight","certification","projects"].includes(b.id)||stage<2&&["internationalcert","intlservices"].includes(b.id))?0:b.max;
+ for(const b of BUILDINGS)s.build[b.id]=(["globalcert","widegate","globalfreight","globalservices","research","aerospace","passengerhub","cargohub","hotel","mall","premium","logistics"].includes(b.id)||stage===0&&["commercial","freight","certification","projects"].includes(b.id)||stage<2&&["internationalcert","intlservices"].includes(b.id))?0:b.max;
  for(const m of MODELS.slice(1))if(stage===2||stage===1&&!m.international||!m.commercial)buy(s,m.id,false,t);
  advance(s,t+7*DAY_MS);const totals=[s.earned-s.traffic.earned-facilityEarned(s),s.traffic.earned,facilityEarned(s)];
  console.log(["Regional","Commercial","International"][stage],s.planes.length,totals.map(x=>Math.round(x/s.earned*1000)/10),totals.map(x=>Math.round(x/168)));
@@ -45,8 +45,8 @@ for(const stage of [0,1,2]){
 // All four passenger and four freight airline agreements with a 60-model fleet.
 if(process.argv.includes("--partners"))vm.runInNewContext(['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js','careers.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 const t=Date.UTC(2026,11,24),s=initial("PEA",t);s.seed=42;s.credits=1e12;s.flights=800;s.strategy="efficiency";
-for(const b of BUILDINGS)s.build[b.id]=b.max;
-for(const m of MODELS.slice(1))buy(s,m.id,false,t);
+for(const b of BUILDINGS)s.build[b.id]=["globalcert","widegate","globalfreight","globalservices","research","aerospace"].includes(b.id)?0:b.max;
+for(const m of MODELS.slice(1))if(!m.global)buy(s,m.id,false,t);
 for(const kind of ["passenger","cargo"])for(let i=0;i<4;i++){const offer=partnerOffers(s,t).filter(o=>o.kind===kind&&partnerSpace(s,o)>=0).sort((a,b)=>b.pay/b.interval-a.pay/a.interval)[0];if(offer){startPartner(s,offer.id,t);togglePartner(s,offer.airline,t)}}
 advance(s,t+7*DAY_MS);
 const totals=[s.earned-s.traffic.earned-facilityEarned(s),s.traffic.earned,facilityEarned(s)];
@@ -82,5 +82,20 @@ for(const mode of ["fleet","business"]){
    if(!Number.isSafeInteger(s.earned)||s.credits<0||s.earned!==totals.reduce((a,b)=>a+b)||s.planes.length<1)throw Error("progression integrity");
   }
  }
+}
+`,{console})
+
+// 0.7 comparison: equivalent established international and global airports, once new deliveries settle.
+if(process.argv.includes("--global"))vm.runInNewContext(['data.js','destinations.js','aviation.js','economy.js','engine.js','service.js','traffic.js','partners.js','careers.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+for(const mode of ["international","global"]){
+ const t=Date.UTC(2026,11,24),s=initial("PEA",t);s.seed=42;s.credits=1e12;s.flights=5000;s.strategy="efficiency";
+ const newIds=["globalcert","widegate","globalfreight","globalservices","research","aerospace"];
+ for(const b of BUILDINGS)s.build[b.id]=mode==="international"&&newIds.includes(b.id)?0:b.max;
+ for(const m of MODELS.slice(1))if(mode==="global"||!m.global)buy(s,m.id,false,t);
+ for(const kind of ["passenger","cargo"])for(let i=0;i<4;i++){const offer=partnerOffers(s,t).filter(o=>o.kind===kind&&partnerSpace(s,o)>=0).sort((a,b)=>b.pay/b.interval-a.pay/a.interval)[0];if(offer){startPartner(s,offer.id,t);togglePartner(s,offer.airline,t)}}
+ advance(s,t+3*DAY_MS);const before=revenueSummary(s,s.last).map(r=>r.earned);
+ advance(s,t+10*DAY_MS);const after=revenueSummary(s,s.last).map(r=>r.earned),delta=after.map((x,i)=>x-before[i]),sum=delta.reduce((a,b)=>a+b);
+ console.log("GLOBAL BENCHMARK",mode,s.planes.length,"mix",delta.map(n=>Math.round(1000*n/sum)/10),"AC/hr",Math.round(sum/168),"research/hr",Math.round(baseRate(s,buildingBy.research,s.build.research)));
+ if(!Number.isSafeInteger(s.earned)||s.credits<0||after.reduce((a,b)=>a+b)!==s.earned)throw Error("global accounting");
 }
 `,{console})

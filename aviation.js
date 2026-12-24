@@ -20,7 +20,7 @@ const AVIATION=[
 ].map(([id,name,cat,origin,mission,run,requires,range,speed,mult,price,shape,engines,color])=>({id,name,cat,origin,mission,run,requires,range,speed,mult,price,shape,engines,color,aviation:true}));
 MODELS.push(...AVIATION);
 const AIR_BRANCHES=["Historical","Military","Cargo","Specialty"];
-function assignment(m,a){return !!(m.commercial&&m.cat==="Cargo"&&!a.circuit&&a.event==="Priority cargo"||m.aviation&&!a.circuit&&a.code&&hash(m.id+"|"+a.code+"|"+(a.event||""))%3===0)}
+function assignment(m,a){return !!(m.experimental&&!a.circuit&&a.code&&(a.event==="Aviation festival"||hash(m.id+"|"+a.code)%3===0)||m.commercial&&m.cat==="Cargo"&&!a.circuit&&a.event==="Priority cargo"||m.aviation&&!a.circuit&&a.code&&hash(m.id+"|"+a.code+"|"+(a.event||""))%3===0)}
 function discovered(s,m){return !!(s.owned[m.id]||s.owned[m.id+":heritage"])}
 function collectionCount(s,category){return AVIATION.filter(m=>(!category||m.cat===category)&&discovered(s,m)).length}
 function aviationFilters(){return [["aviation","New in 0.5"],...AIR_BRANCHES.map(cat=>["cat:"+cat,cat])]}
@@ -89,6 +89,7 @@ const COMMERCIAL=[
 ].map(([id,name,cat,range,speed,mult,price,level,minutes,pax,length,span,color])=>({id,name,cat,range,speed,mult,price,run:8,commercial:true,shape:"airliner",color,level,delivery:minutes*60000,pax,length,span,engines:2,mission:cat==="Cargo"?"Priority commercial freight":"Commercial passenger service",requires:{certification:1,[cat==="Cargo"?"freight":"commercial"]:level,jetmaint:2}}));
 MODELS.push(...COMMERCIAL);
 function commercialPaint(c,m,w,h,edition){
+ if(m.global){globalPaint(c,m,w,h,edition);return}
  if(m.shape!=="airliner"){aviationPaint(c,m,w*.98,h*Math.min(1.15,m.length),edition);return}
  const accent=edition?"#eab754":m.color;
  c.save();c.scale(w/125,h/125);c.scale(m.span,m.length);
@@ -124,3 +125,42 @@ const INTERNATIONAL=[
  ["an124","Antonov An-124 Ruslan","Cargo",6200,520,68,680000000,2,720,0,1.25,1.17,"#3d78a9","jumbo",4]
 ].map(([id,name,cat,range,speed,mult,price,level,minutes,pax,length,span,color,shape,engines])=>({id,name,cat,range,speed,mult,price,run:8,commercial:true,international:true,shape,color,level,delivery:minutes*60000,pax,length,span,engines,mission:cat==="Military"?"Noncombat logistics":cat==="Cargo"?"Priority commercial freight":"International passenger service",requires:{internationalcert:1,jetmaint:3,...(cat==="Military"?{military:level+3,cargo:3}:{[cat==="Cargo"?"freight":"commercial"]:level+1})}}));
 MODELS.push(...INTERNATIONAL);
+
+// Global hub catalogue. Range, speed, income and delivery are intentionally game-balanced values.
+const GLOBAL_FLEET=[
+ ["b763","Boeing 767-300ER","Passenger",6800,540,86,1850000000,1,18,245,1.08,1.05,"#3e7eb1","wide",2],
+ ["a333","Airbus A330-300","Passenger",7200,535,94,2400000000,1,20,290,1.15,1.12,"#368c97","wide",2],
+ ["md11f","McDonnell Douglas MD-11F","Cargo",6000,545,103,2600000000,1,22,0,1.15,1.05,"#bd9252","wide",3],
+ ["a339","Airbus A330-900","Passenger",8200,540,116,3500000000,2,24,300,1.17,1.17,"#2cab88","wide",2],
+ ["b77w","Boeing 777-300ER","Passenger",9000,555,122,4250000000,2,28,365,1.30,1.20,"#9569bd","wide",2],
+ ["b789","Boeing 787-9","Passenger",8800,555,128,4750000000,2,30,290,1.17,1.22,"#298aca","wide",2],
+ ["b77f","Boeing 777F","Cargo",7100,550,132,4900000000,2,30,0,1.22,1.20,"#b46b37","wide",2],
+ ["b744","Boeing 747-400","Passenger",8350,565,135,5100000000,2,32,400,1.25,1.18,"#2863a6","deck",4],
+ ["a359","Airbus A350-900","Passenger",9700,555,146,6200000000,3,36,325,1.22,1.27,"#bd5f64","wide",2],
+ ["a35k","Airbus A350-1000","Passenger",10000,555,158,7500000000,3,42,375,1.36,1.29,"#388578","wide",2],
+ ["a388","Airbus A380-800","Passenger",9150,560,174,9000000000,3,48,515,1.36,1.43,"#b49a56","super",4],
+ ["er2","Lockheed ER-2","Research",4800,460,74,2100000000,1,18,0,1.12,1.35,"#8797c4","research",0],
+ ["wb57","Martin WB-57","Research",2900,470,91,3600000000,2,26,0,1.06,1.22,"#d6ae54","research",2]
+].map(([id,name,cat,range,speed,mult,price,level,hours,pax,length,span,color,shape,engines])=>({id,name,cat,range,speed,mult,price,run:8,commercial:true,international:true,global:true,widebody:cat!=="Research",experimental:cat==="Research",shape,color,level,delivery:hours*3600000,pax,length,span,engines,mission:cat==="Research"?"Atmospheric science and observation":cat==="Cargo"?"Intercontinental freight":"Intercontinental passenger service",requires:{globalcert:1,jetmaint:4,[cat==="Research"?"research":cat==="Cargo"?"globalfreight":"widegate"]:level}}));
+MODELS.push(...GLOBAL_FLEET);
+function globalPaint(c,m,w,h,edition){
+ const color=edition?"#eab754":m.color,skin="#f4f1df",edge="#263d52",research=m.experimental;
+ const fit=Math.min(1,(research?1.12:1.26)/m.span,1.44/m.length);
+ c.save();c.scale(w/155,h/155);c.scale(m.span*fit,m.length*fit);
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1);
+  path(c,research?[[2,-12],[54,-1],[66,5],[65,12],[3,5]]:[[4,-15],[51,12],[58,21],[54,27],[7,13]],skin,edge,1.8);
+  path(c,[[49,12],[57,20],[54,27],[49,23]],color,edge,1);
+  path(c,[[2,29],[22,39],[23,45],[4,40]],skin,edge,1.4);
+  for(let i=0;i<Math.floor(m.engines/2);i++){const x=12+i*19,y=-5+i*9;rectangle(c,x,y,9,22,4,color,edge,1.5);fill(c,x+2,y+3,5,12,"#a6c6d1")}
+  c.restore();
+ }
+ const width=m.shape==="super"?11:m.shape==="deck"?9:research?4:8;
+ path(c,[[0,-50],[width*.6,-45],[width,-35],[width,25],[width*.5,43],[0,50],[-width*.5,43],[-width,25],[-width,-35],[-width*.6,-45]],skin,edge,1.8);
+ if(m.engines===3)rectangle(c,-4,32,8,17,3,color,edge,1.4);
+ if(m.shape==="deck"||m.shape==="super")rectangle(c,-width+1,-34,2*width-2,m.shape==="super"?65:21,4,"#dbe7e7",edge,1);
+ fill(c,width-2,-29,2,53,color);path(c,[[-4,-39],[0,-42],[4,-39],[3,-36],[0,-38],[-3,-36]],"#245574",edge,1);
+ if(m.cat==="Passenger")for(let y=-26;y<26;y+=5){fill(c,-width+1,y,2,2,"#345b72");fill(c,width-3,y,2,2,"#345b72");}
+ if(m.cat==="Cargo")rectangle(c,-5,-23,10,18,2,"#dce4e0","#8798a1",1);
+ path(c,[[-3,24],[3,29],[2,46],[-2,46]],color,edge,1);c.restore();
+}

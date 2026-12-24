@@ -241,7 +241,7 @@ function drawCar(c,x,y,col="#e7b74d",w=25,angle=0){
 function sceneBase(c,b,cl,night,jobs){
  const k=campus(b);
  campusGround(c,b,cl,k);drawAirfield(c,b,cl);
- accessRoad(c,b,k);freightDistrict(c,b,k);landsideDetails(c,b);partnerDistrict(c,b,k);
+ accessRoad(c,b,k);freightDistrict(c,b,k);landsideDetails(c,b);partnerDistrict(c,b,k);globalDistrict(c,b,k);
  for(let i=0;i<Math.min(7,b.terminal+1);i++)drawCar(c,468+i*47,104,["#d95946","#4c9ac4","#f2d46c","#e5e9e7"][i%4],28,Math.PI/2);
  for(const [id,p] of Object.entries(FRONT_PLOTS))drawStructure(c,id,p,b[id]||0,jobs.find(j=>j.id===id),cl);
  const g=runwayGeometry(b),a=apronGeometry(b);
@@ -392,7 +392,7 @@ function startAirportArt(){
   for(const p of fleet){
    const ix=layout.get(p.id);
    if(ix===undefined)continue;
-   const remote=ix>=standCount?expansionStand(ix-standCount):null;
+   const remote=ix>=standCount?outerStand(b,ix-standCount):null;
    if(p.phase==="ready"){
     const where=remote||{...ownedStand(b,ix),angle:0};
     actors.push({...where,p,m:modelFor(p),parked:true,alt:0});
@@ -402,7 +402,7 @@ function startAirportArt(){
    }
   }
   let circles=0;for(const p of fleet){if(p.phase==="holding"&&p.holdReason==="arrival"){actors.push(renderHolding(p,t,circles++,b,g));if(circles>=4)break}}
-  if(s?.traffic)for(const v of s.traffic.active){const slot=guestSlots.get(v.id);const a=renderVisitor(v,t,b,g,slot>=standCount?expansionStand(slot-standCount):null);if(a)actors.push(a)}
+  if(s?.traffic)for(const v of s.traffic.active){const slot=guestSlots.get(v.id);const a=renderVisitor(v,t,b,g,slot>=standCount?outerStand(b,slot-standCount):null);if(a)actors.push(a)}
   if(s?.partners)for(const v of s.partners.active)actors.push(renderPartner(v,t,b));
   if(!s){const p={model:"c172",edition:false};actors.push({...ownedStand(b,2),p,m:modelFor(p),angle:0,parked:true,alt:0})}
   if(!reducedGroundMotion)groundTraffic(ctx,b,k,ts,actors);
@@ -416,6 +416,8 @@ function startAirportArt(){
   if(x<-bounds.edge||x>ART_W+bounds.edge||y<0||y>bounds.h)return;
   if(bounds.stage&&y>=69&&y<=643&&(x<0&&x>=50-bounds.edge||x>ART_W&&x<=ART_W+bounds.edge-50))id="apron";
   if(bounds.stage===2&&y>=874&&y<=984)id="run";
+  if(s.build.globalcert&&y>=1592&&y<=1936)id=x<768?"widegate":"globalfreight";
+  if(s.build.globalcert&&y>1936&&y<=2108)id=x<300?"research":x>1230?"aerospace":"globalservices";
   for(const [k,p] of Object.entries(FRONT_PLOTS))if(x>=p.x&&x<=p.x+p.w&&y>=p.y&&y<=p.y+p.h+7){id=k;break}
   const g=runwayGeometry(s.build),a=apronGeometry(s.build);
   if(!id&&x>=g.left-10&&x<=g.right+10&&y>=g.top-10&&y<=g.bottom+10)id="run";

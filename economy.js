@@ -25,6 +25,16 @@ BUILDINGS.push(
  {id:"premium",name:"Premium services center",info:"Business traveler services and passenger admissions.",start:0,max:4,price:4000000,secs:3600,growth:2.5,passive:360,passiveGrowth:2.15,requires:{commercial:2},activity:{passengers:15000}},
  {id:"logistics",name:"Logistics district",info:"Freight leases and cargo handling.",start:0,max:4,price:3000000,secs:2400,growth:2.5,passive:300,passiveGrowth:2.2,requires:{freight:1},activity:{cargo:100000}}
 );
+// Global certification and research are long-term, independent construction branches.
+Object.assign(BUILDINGS.find(b=>b.id==="research"),{name:"Aerospace research center",info:"Unlock real scientific aircraft and research contracts. Supports grants and prepares for future spaceport development.",max:3,price:4500000000,secs:86400,growth:2.5,passive:9000,passiveGrowth:1.8,requires:{globalcert:1,jetmaint:4}});
+BUILDINGS.push(
+ {id:"globalcert",name:"Global hub certification",info:"Unlock the global flight board and widebody infrastructure. Requires international certification, mature passenger or cargo operations, and reputation.",start:0,max:1,price:6000000000,secs:172800,growth:1,requires:{internationalcert:1,intlservices:2,run:8,jetmaint:4},host:"ops"},
+ {id:"widegate",name:"Widebody passenger terminal",info:"Adds four owned stands per level, widebody passenger jets and higher visitor fees.",start:0,max:3,price:1600000000,secs:43200,growth:3,requires:{globalcert:1,commercial:3},host:"commercial"},
+ {id:"globalfreight",name:"Intercontinental freight terminal",info:"Adds four owned stands per level, heavy freighters and higher visitor fees.",start:0,max:3,price:1600000000,secs:43200,growth:3,requires:{globalcert:1,freight:3},host:"freight"},
+ {id:"globalservices",name:"Global airport services",info:"Supports airport visitors and businesses. Increases global visitor fees and business base income.",start:0,max:3,price:2000000000,secs:43200,growth:2.8,requires:{globalcert:1},host:"ops"},
+ {id:"aerospace",name:"Aerospace test facilities",info:"Research laboratories, telemetry and high-altitude test infrastructure. Complete scientific aircraft flights to qualify. Future spaceport preparation, not a launch facility.",start:0,max:2,price:10000000000,secs:172800,growth:3,requires:{research:2,globalcert:1},host:"research"}
+);
+function researchTrips(s){return [...s.planes,...(s.careers?.museum||[]),...(s.careers?.archive||[])].reduce((sum,p)=>sum+(modelBy[p.model]?.experimental?(p.career?.flights||0):0),0)}
 function cargoLoad(m){return m.cat==="Cargo"?Math.round(350*m.run*m.run*(m.commercial?3:1)):0}
 function ensureActivity(s){if(s.activity?.version!==1)s.activity={version:1,since:s.last,passengers:s.study?.passengers||0,guestPassengers:s.study?.guests||0,cargo:0,guestCargo:0,partnerPassengers:0,partnerCargo:0}}
 function reputation(s){return Math.max(0,s.flights||0)+5*Object.keys(s.visits||{}).length+(s.serviceStats?.reputation||0)+(s.careers?.rep||0)}
@@ -32,7 +42,7 @@ function newStudy(s,t){return {since:t,active:0,aircraft:0,construction:0,purcha
 function markStudy(s,name,t){if(s.study&&s.study.milestones[name]==null)s.study.milestones[name]=t}
 function serviceRate(b){return [0,1,4.6,8.5,10.5,12,15.5,15.5,19.5][b.run]*(1+.38*(b.authority||0))}
 function passengerLoad(m){
- if(m.cat==="Cargo"||m.cat==="Military")return 0;
+ if(m.cat==="Cargo"||m.cat==="Military"||m.cat==="Research")return 0;
  if(m.commercial)return m.pax;
  if(m.tier)return ({kingair:8,b1900:16,saab340:29,atr42:40,q400:65,atr72:60,erj145:42,crj200:42,crj700:60,e170:66,e190:87,a220:111})[m.id]||40;
  return ({connie:60,ju52:14,dc3:22,twinotter:16,c208:10,g650:12,pc24:7})[m.id]||Math.max(1,m.run*2-1);
@@ -68,7 +78,7 @@ function processMovement(s,m,t,guest,firstDay,partner=false){
 function baseRate(s,b,l){
  const base=facilityRate(b,l);if(!base||!s.study)return base;
  const factor=[0,1,2.2,4.5,7,10,10,14,17][s.build.run];
- return Math.round(base*factor*(1+.20*((s.build.commercial||0)+(s.build.freight||0)))*(1+.54*(s.build.intlservices||0))*(b.id==="museum"?(1+.08*collectionCount(s,"Historical"))*(1+museumBonus(s)):1));
+ return Math.round(base*factor*(1+.20*((s.build.commercial||0)+(s.build.freight||0)))*(1+.54*(s.build.intlservices||0))*(1+.11*((s.build.widegate||0)+(s.build.globalfreight||0))+.12*(s.build.globalservices||0))*(b.id==="museum"?(1+.08*collectionCount(s,"Historical"))*(1+museumBonus(s)):1));
 }
 function salesForecast(s,t){
  const sales=Object.fromEntries(SHOP_IDS.map(id=>[id,0]));

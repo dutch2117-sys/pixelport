@@ -8,10 +8,10 @@ function ensureServices(s){
 function manualReady(p){return p.phase==="ready"&&!p.service}
 function serviceCaps(s){const l=Math.max(0,Math.min(5,s.build.routeoffice||0));return {schedule:[0,2,5,10,15,20][l],contract:[0,1,2,4,6,8][l]}}
 function serviceCount(s,type){return s.planes.filter(p=>p.service?.type===type).length}
-function routeKind(m){return m.cat==="Cargo"?"Cargo":["General","Regional","Passenger"].includes(m.cat)?"Passenger":null}
+function routeKind(m){return m.experimental?"Research":m.cat==="Cargo"?"Cargo":["General","Regional","Passenger"].includes(m.cat)?"Passenger":null}
 function fixedRoute(s,code){const a=airportBy[code];return a&&code!==s.home?{...a,miles:Math.max(1,dist(airportBy[s.home],a)),event:"",boost:1}:null}
 function serviceRoute(s,p){return fixedRoute(s,p.service.code)}
-function scheduleDestinations(s,p){if(!p)return [];return nearby(s.home).filter(a=>a.miles<=modelFor(p).range&&(s.visits[a.code]?.count||0)>=5).map(a=>({...a,event:"",boost:1}))}
+function scheduleDestinations(s,p){if(!p)return [];return nearby(s.home).filter(a=>routeAllowed(modelFor(p),a)&&(s.visits[a.code]?.count||0)>=5).map(a=>({...a,event:"",boost:1}))}
 function cancelFee(s,p,t){
  const c=p?.service;if(c?.type!=="contract")return 0;
  const cycle=c.ms+waiting(s),remain=Math.max(0,c.end-t);
@@ -26,7 +26,7 @@ function contractQuote(s,p,offer,t){
 function contractOffers(s,p,t){
  if(!p||!manualReady(p)||!routeKind(modelFor(p))||!s.build.routeoffice)return [];
  const kind=routeKind(modelFor(p)),period=Math.floor(t/CONTRACT_REFRESH),rng=code=>hash(s.seed+":"+period+":"+kind+":"+code);
- const available=nearby(s.home).filter(a=>a.miles<=modelFor(p).range&&!s.planes.some(q=>q.service?.type==="contract"&&q.service.code===a.code&&routeKind(modelFor(q))===kind));
+ const available=nearby(s.home).filter(a=>routeAllowed(modelFor(p),a)&&!s.planes.some(q=>q.service?.type==="contract"&&q.service.code===a.code&&routeKind(modelFor(q))===kind));
  const known=available.filter(a=>(s.visits[a.code]?.count||0)>=5).sort((a,b)=>rng(a.code)-rng(b.code));
  const invitations=available.filter(a=>!s.visits[a.code]).sort((a,b)=>rng(a.code)-rng(b.code));
  const renew=s.serviceStats?.renewals||{},renewals=available.filter(a=>renew[kind+":"+a.code]?.until>t);

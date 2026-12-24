@@ -1,11 +1,11 @@
-# Pixelport 0.6.8.1 — Proportional Airport Camera
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.6.8.1 single-airport prototype. No build dependencies.
+# Pixelport 0.7.0 — Global Hub & Research
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.7.0 single-airport prototype. No build dependencies.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling
 * `data.js`: 466 original rounded geographic airport records plus base aircraft and upgrades, upgrade definitions and simulated events
 * `destinations.js`: 534 additional real airport records; 1,000 total. Loaded only by Classic. Source: [OpenFlights airport database](https://github.com/jpatokal/openflights/blob/master/data/airports.dat) (OurAirports-derived records; database attribution and license at [OpenFlights data](https://openflights.org/data.php)). Rounded for gameplay, historical source, not current airport operational information.
-* `aviation.js`: historical, military, cargo, specialty and commercial aircraft; 60 total standard models.
+* `aviation.js`: historical, military, cargo, specialty and commercial aircraft; 73 total standard models.
 * `service.js`: permanent scheduled flights, fixed-term destination contracts, deterministic offers and settlement.
 * `engine.js`: deterministic timestamp-based flight and construction simulation
 * `careers.js`: individual aircraft identities, archive, exhibits, restoration, recurring and permanent goals
@@ -152,6 +152,20 @@ Original single-airport development resumed after the player preferred 0.6.1 to 
 - Regression tests cover existing simulation and UI, dedicated capacity, signing, expiry, renewal, permanence, stopping, 12-day hourly vs offline equivalence, lease accrual, activity unlocks, revenue accounting, gate visuals, business report and V2 separation. Physical iPhone test and six-month pacing validation pending.
 - Next recommended 0.6.7 Careers & Museum: aircraft resale/restoration, exhibits, career records, goals and recurring collector challenges. 0.6.8 global progression and 0.7 research follow. Preserve the single-airport core.
 
+
+## 0.7.0 implemented — Global hub and research
+
+- Classic single-airport progression continues; Version 2 remains isolated and paused. Existing saves retain all aircraft, facilities, earnings, construction, careers, contracts and three save slots. Missing global buildings initialize at level zero; research's formerly reserved plot is now buildable.
+- Global certification: international certification, International Services 2, Runway 8, Jet Maintenance 4, passenger concourse OR commercial freight 3, 2,500 reputation. Fixed 6B AC and two-day inspection (no calendar lock).
+- Five additional facility definitions and the former research plot: global certification; three-level widebody passenger terminal and intercontinental freight terminal (1.6B AC initial price and 12-hour construction each, four owned stands per level; respective mature commercial branch required); three-level global airport services (2B initial); three-level aerospace research center (4.5B initial, one day); two-level aerospace test facilities (10B initial, two days). Test facility level 1 requires 10 recorded research flights, level 2 requires 30 and research center 3. Existing construction slots and exact offline boundaries apply. Prices/times grow by existing fixed formulas.
+- Thirteen new real aircraft, 73 total: Boeing 767-300ER, Airbus A330-300, McDonnell Douglas MD-11F, Airbus A330-900, Boeing 777-300ER, Boeing 787-9, Boeing 777F, Boeing 747-400, Airbus A350-900, Airbus A350-1000, Airbus A380-800, Lockheed ER-2 and Martin WB-57. Boeing 747-8F is already in the earlier aviation collection. New airframes unlock by facility level (and 2,500/3,250/4,000 reputation), 18–48 hour deliveries, 30-minute through multi-day game-balanced mission durations, distinctive original overhead sprites and historical career recording. Aircraft stats and curated destination compatibility are game abstractions rather than actual operational data.
+- Global flight board adds major-airport opportunities in long-haul distance bands. New widebodies use a curated list of major hubs and must remain within aircraft range, including fixed schedules, contracts and automatic dispatch. Research aircraft accept optional scientific assignments and time-limited research contracts through the existing Route Office. Research center generates passive grant income. Research flights counted from real in-game careers including retired and sold records, no fabricated history. No combat or launch mechanics.
+- Fifth rotating special edition slot cycles the 13 global models without changing the previous four rotation pools. Collection catalog now tracks 73 models and a new 73-model reward.
+- Global category in Construction Board, global/research filter in Fleet and Collection, HUD stage, portrait dashboard and Build > Milestones show the next path. Road to a spaceport is an informational preparation checklist: global certification, passenger OR freight level 3, research center 3, test facilities 2, 30 science flights. Actual spacecraft, launches and spaceport rules remain for 0.8.
+- Global district extends the native canvas southward; 24 additional visible gate positions at maximum widebody/freight levels, distinct passenger/cargo stands, research campus, test labs and services. Larger aircraft taxi to the long runway through the new district, preserving the proportional camera and Fit/Explore behavior.
+- Seven-day stabilized, fixed-seed Pella simulations (one of each unlocked aircraft, eight agreements, efficiency auto strategy), after three delivery-settling days: mature international 60 aircraft, 97.8M AC/hr and shares 63.4/26.4/10.2; global 73 aircraft, 268.4M AC/hr and rounded shares 66.8/24.4/8.9 (owned/visitors including partnerships/businesses), including approximately 4.58M/hr research grants at maximum. No fixed revenue-share enforcement, no changes to rates before global facilities are built. Long-term six-month progression is not yet validated; actual player pacing varies by strategy and fleet size.
+- Engine, renderer and UI regression tests pass, including legacy save migration, global certification and delivery boundaries, long-haul eligibility, research contract acceptance, offline parity, 120-aircraft board, camera and rotated views, distinct unclipped sprites, and new market/construction flows. Physical iPhone playtesting remains outstanding.
+- Next: 0.7.1 playtest-driven balancing and polish if needed, then 0.8 civilian spaceport development. Do not introduce calendar locks or reset progress.
 
 ## 0.6.8.1 implemented — Proportional airport camera
 

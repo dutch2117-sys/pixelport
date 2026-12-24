@@ -22,6 +22,7 @@ dark=false;weather.code=0;
 Object.assign(s.build,{run:4,apron:5,regional:1,terminal:4,hangar:3,parking:4});
 frameAt(due+3600200,700);shot("regional.png");assert.equal(campus(s.build).stage,1);
 for(const b of BUILDINGS)s.build[b.id]=b.max;
+for(const id of ["globalcert","widegate","globalfreight","globalservices","research","aerospace"])s.build[id]=0;
 s.planes=Array.from({length:48},(_,i)=>({model:MODELS[i%24].id,id:i+1,phase:"ready",due:due+DAY_MS}));
 frameAt(due+3600300,800);shot("hub.png");assert.equal(campus(s.build).stage,2);
 const k=campus(s.build),p=FRONT_PLOTS.terminal;
@@ -45,7 +46,7 @@ for(const i of [0,1,12,23]){const a=expansionStand(i);for(const out of [true,fal
 console.log("PASS 0.4.2 campus expansion, gesture limits, transformed plot tap and parallel runway routing");
 // 0.6.1 visual-only stand assignment and parallel runway regression.
 {
- const b={...s.build,run:8,apron:1,regional:0},main=ownedStandCount(b);
+ const b={...s.build,run:8,apron:1,regional:0,widegate:0,globalfreight:0,globalcert:0},main=ownedStandCount(b);
  const props=[{model:"c172",id:1,phase:"ready"},{model:"b748f",id:2,phase:"ready"},{model:"a220",id:3,phase:"ready"}];
  const guests=[{id:1,model:"c2",stand:0,color:0,arrival:t,due:t+90000}];
  const prior=new Map(),reserved=new Map(),snap=JSON.stringify([props,guests,b]);
@@ -96,7 +97,7 @@ const drawBuild={...closed,commercial:2,freight:2,certification:1};
 const scene=campus(drawBuild);art.save();const commercialFit=airportCameraLayout(scene,1536,720);art.translate(commercialFit.x,commercialFit.y);art.scale(commercialFit.scale,commercialFit.scale);art.translate(scene.edge,0);sceneBase(art,drawBuild,{season:"summer"},false,[]);for(let i=0;i<10;i++){const stand=expansionStand(i+10);paintPlane(art,stand.x,stand.y,COMMERCIAL[i],95,stand.angle)}art.restore();
 shot("commercial063.png");
 console.log("PASS 0.6.3 twenty distinct commercial and international planforms and expanded campus");
-const partnerState=initial("PEA",Date.now());partnerState.seed=42;for(const b of BUILDINGS)partnerState.build[b.id]=b.max;partnerState.operations.autoDispatch=false;
+const partnerState=initial("PEA",Date.now());partnerState.seed=42;for(const b of BUILDINGS)partnerState.build[b.id]=b.max;for(const id of ["globalcert","widegate","globalfreight","globalservices","research","aerospace"])partnerState.build[id]=0;partnerState.operations.autoDispatch=false;
 for(const kind of ["passenger","cargo"])for(let i=0;i<4;i++){const o=partnerOffers(partnerState,partnerState.last).find(x=>x.kind===kind&&partnerSpace(partnerState,x)>=0);assert(o&&startPartner(partnerState,o.id,partnerState.last))}
 advance(partnerState,partnerState.last+40000);
 assert.equal(partnerState.partners.active.length,8);
@@ -143,6 +144,19 @@ console.log("PASS 0.6.7 static museum display and no active-stand occupancy");
 }
 
 console.log("PASS overhead renderer: starting, visitor approach/stand/departure, upgraded airport, snowy night, plot click, aircraft thumbnail");
+{
+ const high={...partnerState.build,globalcert:1,widegate:3,globalfreight:3,research:3,aerospace:2,globalservices:3};
+ const k=campus(high);assert(k.h>campus(partnerState.build).h);assert.equal(globalStandCount(high),24);
+ const wide=GLOBAL_FLEET.filter(m=>m.widebody).map((m,i)=>({id:i+100,model:m.id,phase:"ready",due:Date.now()+DAY_MS}));
+ const lay=visualStands(wide,high,Date.now(),new Map()),base=ownedStandCount(high)+24;
+ assert.equal(lay.size,wide.length);
+ for(const p of wide){const i=lay.get(p.id);assert(i>=base);const a=outerStand(high,i-ownedStandCount(high));assert(a.global&&a.y>=1705&&a.y<=1852&&a.cargo===(modelFor(p).cat==="Cargo"));assert(remotePath(high,a,true).some(n=>n[1]===929))}
+ const names=new Set(GLOBAL_FLEET.map(m=>hash(modelVariant(m,false).img.toBuffer("image/png").toString("base64"))));assert.equal(names.size,GLOBAL_FLEET.length);
+ for(const m of GLOBAL_FLEET){const img=modelVariant(m,false).img,g=img.getContext("2d");for(const [x,y,w,h] of [[0,0,1,img.height],[img.width-1,0,1,img.height],[0,0,img.width,1],[0,img.height-1,img.width,1]]){const d=g.getImageData(x,y,w,h).data;for(let j=3;j<d.length;j+=4)assert.equal(d[j],0,m.name+" sprite clipping")}}
+ s={...partnerState,build:high,planes:wide};setViewport(932,310);cb.shift()(3400);world.events.wheel({clientX:466,clientY:155,deltaY:5000,preventDefault(){}});cb.shift()(3700);shot("global-hub.png");
+ console.log("PASS 0.7 expanded global district, 24 dedicated visual stands and 13 distinct sprites");
+}
+
 `;
 vm.runInNewContext(code,{assert,assets,world,console,Math,Date:FakeDate,Map,Set,Intl,document:{getElementById:id=>id==="world"?world:null,createElement:()=>createCanvas(1,1)},requestAnimationFrame:f=>callbacks.push(f),cb:callbacks,setTime:t=>clock=t,setViewport:(width,height)=>viewport={left:0,top:0,width,height},shot:f=>fs.writeFileSync(f,world.toBuffer('image/png')),saveThumb:c=>fs.writeFileSync('thumb.png',c.toBuffer('image/png'))});
 })().catch(e=>{console.error(e);process.exit(1)});

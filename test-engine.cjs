@@ -105,7 +105,7 @@ let ledgerTest=initial("PEA",t);ledgerTest.build.parking=1;ledgerTest.seed=42;ad
 
 // 0.3.0 progression: existing legacy state, new models, original edition rotation,
 // extended board, airport prerequisites, 12 visitor stands and future offline earnings.
-assert.equal(MODELS.length,60);assert.equal(MODELS.filter(m=>m.tier==="turboprop").length,6);assert.equal(MODELS.filter(m=>m.tier==="jet").length,6);
+assert.equal(MODELS.length,73);assert.equal(MODELS.filter(m=>m.tier==="turboprop").length,6);assert.equal(MODELS.filter(m=>m.tier==="jet").length,6);
 let established=initial("PEA",t);established.seed=22;established.credits=100000000;established.earned=500000;
 Object.assign(established.build,{run:6,terminal:5,apron:6,hangar:5,tower:4,ground:5,museum:2,military:2,cargo:2,ops:1,parking:2});
 established.planes=MODELS.filter(m=>!m.tier&&!m.aviation&&!m.commercial).map((m,i)=>({id:i+1,model:m.id,edition:false,phase:"ready",due:t+WAIT[0]*60000}));established.nextId=13;established.owned=Object.fromEntries(established.planes.map(p=>[p.model,true]));
@@ -218,7 +218,7 @@ reserve.visits.YYZ={count:1,earned:1000,first:t};achieve(reserve,t);assert(reser
 }
 {
  const v=initial("PEA",t);v.credits=1e11;v.seed=12;
- assert.equal(new Set(MODELS.map(m=>m.id)).size,60);
+ assert.equal(new Set(MODELS.map(m=>m.id)).size,73);
  for(const m of AVIATION)assert(!buy(v,m.id,false,t));
  for(const b of BUILDINGS)v.build[b.id]=b.max;
  setAirportAuto(v,false,t);
@@ -360,8 +360,22 @@ console.log("PASS "+AIRPORTS.length+" airports; manual bonus, range, offline sim
  const legacy=quiet(initial("PEA",t));delete legacy.careers;delete legacy.planes[0].purchaseCost;legacy.flights=250;legacy.owned["pa28:heritage"]=true;const old=legacy.credits;advance(legacy,t);assert.equal(legacy.credits,old);assert(legacy.owned.pa28);assert.equal(resaleQuote(legacy.planes[0]).pay,0);assert(legacy.careers.eligible.trips250);assert(claimCareerGoal(legacy,"trips250",t));assert.equal(legacy.credits,old+15000);assert.equal(legacy.earned,0);assert(!claimCareerGoal(legacy,"trips250",t));
  const reloaded=JSON.parse(JSON.stringify(legacy));advance(reloaded,t);assert(!claimCareerGoal(reloaded,"trips250",t));assert.equal(reloaded.credits,legacy.credits);
  const a=initial("PEA",t);a.seed=42;const b=JSON.parse(JSON.stringify(a));advance(a,t+35*DAY_MS);for(let i=1;i<=35;i++)advance(b,t+i*DAY_MS);assert.equal(a.earned,b.earned);assert.deepEqual(a.careers,b.careers);assert.deepEqual(a.planes[0].career,b.planes[0].career);const pending=Object.keys(a.careers.pending);assert(pending.some(k=>k.startsWith("week:")));assert(pending.some(k=>k.startsWith("month:")));const key=pending[0];assert(claimCareerGoal(a,key,a.last));assert(!claimCareerGoal(a,key,a.last));assert.equal(revenueSummary(a,a.last).reduce((n,r)=>n+r.earned,0),a.earned);
- assert.equal(new Set(Array.from({length:20},(_,i)=>specialOffers(t+i*SPECIAL_MS)[3])).size,20);
+ assert.equal(new Set(Array.from({length:20},(_,i)=>specialOffers(t+i*SPECIAL_MS)[3])).size,20);assert.equal(new Set(Array.from({length:13},(_,i)=>specialOffers(t+i*SPECIAL_MS)[4])).size,13);
  console.log("PASS 0.6.7 resale paid cost, starter protection, archive/restore, museum income, immutable identity, goals claim once, 35-day period parity, save validation");
+ }
+
+ {
+ const g=quiet(initial("PEA",t));g.credits=1e12;g.operations.autoDispatch=false;g.flights=2499;Object.assign(g.build,{run:8,internationalcert:1,intlservices:2,commercial:3,freight:3,jetmaint:4,routeoffice:2,apron:10,regional:4});
+ assert(buildRequirement(g,buildingBy.globalcert));assert(!buy(g,"a388",false,t));g.flights=5000;
+ const old=JSON.parse(JSON.stringify(g));for(const id of ["globalcert","widegate","globalfreight","research","globalservices","aerospace"])delete old.build[id];delete old.facilities.earned.research;delete old.facilities.carry.research;advance(old,t);assert.equal(old.build.globalcert,0);assert.equal(old.build.research,0);assert.equal(old.credits,g.credits);
+ const initialStands=ownedCapacity(g.build);assert(startBuild(g,"globalcert",t));assert.equal(g.credits,1e12-6e9);assert(!startBuild(g,"widegate",t));advance(g,t+2*DAY_MS);assert.equal(g.build.globalcert,1);
+ assert(startBuild(g,"widegate",g.last));advance(g,g.jobs[0].end);assert.equal(ownedCapacity(g.build),initialStands+4);
+ assert(buy(g,"b763",false,g.last));const p=g.planes.at(-1);assert.equal(p.phase,"delivering");assert(p.due-g.last>=18*HOUR_MS);advance(g,p.due);assert.equal(p.phase,"ready");
+ const opts=options(g,p,g.last);assert(opts.length>1&&opts.every(a=>a.miles<=modelFor(p).range&&GLOBAL_AIRPORTS.has(a.code)));assert(!opts.some(a=>a.code==="PEA"));assert(opts.some(a=>a.miles>3000));
+ assert(!manualDispatch(g,p.id,"PEA",g.last));const far=opts.at(-1),q=quote(g,p,far,true);assert(q.ms>=6*HOUR_MS);assert(manualDispatch(g,p.id,far.code,g.last));const copy=JSON.parse(JSON.stringify(g));const end=p.due+DAY_MS;advance(g,end);for(let tt=copy.last+HOUR_MS;tt<end;tt+=HOUR_MS)advance(copy,tt);advance(copy,end);assert.equal(g.earned,copy.earned);assert.deepEqual(g.planes,copy.planes);assert.deepEqual(g.facilities,copy.facilities);
+ g.build.research=2;assert(buy(g,"er2",false,g.last));const r=g.planes.at(-1);advance(g,r.due);assert.equal(routeKind(modelFor(r)),"Research");assert(contractOffers(g,r,g.last).length);const offer=contractOffers(g,r,g.last)[0];assert(acceptContract(g,r.id,offer.id,g.last));assert(r.service.kind==="Research");assert(baseRate(g,buildingBy.research,2)>0);assert(buildRequirement(g,buildingBy.aerospace).includes("research flights"));r.career.flights=10;assert.equal(researchTrips(g),10);assert(!buildRequirement(g,buildingBy.aerospace));assert(!visitorPool(g).some(e=>e.model.experimental));
+ g.build.widegate=3;g.build.globalfreight=3;g.build.research=3;assert(GLOBAL_FLEET.every(m=>!requirement(g,m)));assert(quote(g,{model:"a359"},{miles:9600,boost:1,code:"SYD"}).ms>DAY_MS);assert.equal(revenueSummary(g,g.last).reduce((n,a)=>n+a.earned,0),g.earned);
+ console.log("PASS 0.7 global gates, 13 models, legacy migration, 2-day certification, deliveries, widebody hubs, research contracts and offline parity");
  }
 
 }
