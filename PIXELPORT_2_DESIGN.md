@@ -1,5 +1,13 @@
 # Pixelport 2 · Airport Empire
 
+## 2.0.5 · Municipal airports
+
+After qualifying two local fields and meeting all current expansion goals, choose up to two municipal sites from Ames, Ottumwa, Burlington, Fort Dodge and Mason City. Prices are 350,000 and 550,000 AC plus the normal 23,000 reserve. Full headquarters can expand again for 125,000 AC over ten minutes. Municipal departures have 40% higher base fares. Level four opening facilities allow eight stands and four more aircraft models. Owned destinations must support the aircraft runway level.
+
+## 2.0.4 · Scheduled routes
+
+Flights → Scheduled routes assigns a parked plane to an open owned link. Service starts immediately, reserves both directions, pays the 20% network bonus and repeats after one minute on the ground even offline with auto off. Stopping allows the current trip to finish. Stop service before transferring the plane.
+
 ## 2.0.3 · Headquarters and transfers
 
 Each region supports three local airports. The twelve Iowa properties share one region. Existing companies keep all their fields and receive sufficient HQ capacity. New companies start with two slots. After purchasing a second airport, upgrade HQ in Network for 35,000 AC and two minutes to open the third slot. The original airport hosts the HQ office. Future tiers and regions will use additional capacity levels.

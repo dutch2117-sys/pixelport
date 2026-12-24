@@ -9,7 +9,7 @@ function read(i){
  for(const suffix of ["","-backup"]){
   try{
    const a=JSON.parse(localStorage.getItem(key(i)+suffix));
-   if(a?.version===2&&field(a)&&Number.isFinite(a.cash)&&a.fields.every(f=>sites.includes(f.code)&&Array.isArray(f.planes)))return a;
+   if(a?.version===2&&field(a)&&Number.isFinite(a.cash)&&a.fields.every(f=>properties.includes(f.code)&&Array.isArray(f.planes)))return a;
   }catch{}
  }
 }
@@ -64,7 +64,7 @@ function construction(f,t){
  if(!f.planes.length)html+=openField(f)?card("Ready for your first aircraft","Buy a Cessna 172 to open service.",button("go-Fleet","Fleet")):'<p>Complete all four opening projects. Upgrades unlock after your first aircraft purchase.</p>';
  for(const [k,[name,desc,,sec,max]] of Object.entries(plans)){
   if(!f.planes.length&&!basics.includes(k))continue;
-  const lv=f.b[k],cost=buildCost(f,k),done=lv===max||lv&&!f.planes.length;
+  const lv=f.b[k],cost=buildCost(f,k),done=lv===maxLevel(f,k)||lv&&!f.planes.length;
   const blocked=k==="fuel"&&!f.b.tower;
   const title=k==="run"&&lv?"Runway":name;
   html+=card(title+(lv?" · L"+lv:""),(blocked?"Build a control tower first":desc)+(done?"":" · "+timer(sec*1000*6**lv)),done?"✓":button("build-"+k,money(cost),blocked||!!f.job||game.cash<cost));
@@ -74,7 +74,7 @@ function construction(f,t){
 function fleet(f){
  let html=(game.fields.length>1?button("go-Transfers","Transfer aircraft",false,"full")+moving():"")+card("Hangar · "+occupied(game,f)+" / "+capacity(f),"Upgrade both apron and hangar for more spaces.",button("go-Build","Build",false,""));
  for(const m of catalog){
-  const cost=purchaseCost(f,m),req=need(m);
+  const cost=purchaseCost(f,m),req=need(m);if(req>3&&!municipal(f))continue;
   const lock=!openField(f)?"Finish opening projects":Math.min(f.b.run,f.b.hangar)<req?"Runway & hangar L"+req:occupied(game,f)>=capacity(f)?"No free stands":"";
   html+=card(planeIcon(m.id)+" "+m.name,m.range+" mi · "+m.speed+" mph"+(lock?"<br>"+lock:""),button("buy-"+m.id,money(cost),!!lock||game.cash<cost));
  }
@@ -83,13 +83,27 @@ function fleet(f){
 function fresh(code){return !game.fields.some(x=>x.visits[code])}
 function badge(r){return r.network?'<mark class="owned">OWNED</mark>':fresh(r.code)?'<mark>NEW</mark>':""}
 let shown=[],offerEpoch=-1;
+function schedules(f,t){
+ let html="<p>Choose an owned destination for a parked plane. Depart now and repeat after each 1 min turnaround, even offline or with auto off. +20% included. One plane per link. Stop to finish the current trip.</p>";
+ for(const p of f.planes.slice().sort((a,b)=>Number(!!b.service)-Number(!!a.service))){
+  const name=modelBy[p.model].name+" #"+p.id;
+  if(p.service){
+   html+=card(name+" → "+p.service,p.flight?"Returns in "+timer(p.flight.end-t):"Departs in "+timer(p.ready+60000-t),button("stop-"+p.id,"Stop",false,""));
+  }else if(!p.flight){
+   const options=offers(game,f,p,t,false).filter(r=>r.network);
+   html+=card(name,options.length?"Round trip · AC/hr includes turnaround":"No open compatible link");
+   for(const r of options)html+=card(r.code+" · "+airportBy[r.code].city,timer(r.ms)+" · "+money(r.pay)+" · "+money(r.pay*3600000/(r.ms+60000))+"/hr",button("schedule-"+p.id+"-"+r.code,"Start"));
+  }
+ }
+ return html;
+}
 function flightBoard(f,t){
  shown=[];offerEpoch=Math.floor(t/1800000);
  const used=new Set(game.fields.flatMap(a=>a.planes.map(p=>p.flight?.code)));
  const scheduled=new Set();
  const reserved=new Set(Object.values(picks));
- const ready=f.planes.filter(p=>!p.flight).sort((a,b)=>a.ready-b.ready||a.id-b.id);
- let html="";
+ const ready=f.planes.filter(p=>!p.flight&&!p.service).sort((a,b)=>a.ready-b.ready||a.id-b.id);
+ let html=game.fields.length>1?button("go-Schedules","Scheduled routes · "+f.planes.filter(p=>p.service).length,false,"full"):"";
  for(const p of ready){
   const m=modelBy[p.model],rows=ranked(game,f,p,t);
   const r=rows.find(x=>x.code===picks[p.id]&&(!x.network||!scheduled.has(x.code)))||(game.sort==="fresh"&&rows.find(x=>fresh(x.code)&&!used.has(x.code)&&!reserved.has(x.code)))||rows.find(x=>!x.network||(!scheduled.has(x.code)&&!reserved.has(x.code)))||rows[0];
@@ -109,15 +123,15 @@ function flightBoard(f,t){
 
 }
 function hqPanel(){
- const n=game.fields.length,limit=ownershipLimits.local[0];
- let note=n+" / "+hqSlots[game.hq-1]+" company slots · "+n+" / "+limit+" local in Central North America";
+ const n=game.fields.length,locals=game.fields.filter(f=>!municipal(f)).length,limit=ownershipLimits.local[0];
+ let note=n+" / "+hqSlots[game.hq-1]+" company slots · "+locals+" / "+limit+" local · "+(n-locals)+" / 2 municipal";
  let action="";
- if(n>limit)note+="<br>All existing fields retained. New local purchases paused.";
- else if(n===limit)note+="<br>Regional local limit reached.";
- else if(game.hqEnd)note+="<br>Upgrade completes in "+timer(game.hqEnd-game.last);
- else if(game.hq===1&&n===2){
-  note+="<br>Unlock slot 3 · 2 min · "+money(hqCost);
-  action=button("hq","Upgrade",game.cash<hqCost);
+ if(locals>limit)note+="<br>All existing fields retained. New local purchases paused.";
+ else if(locals===limit)note+="<br>Regional local limit reached.";
+ if(game.hqEnd)note+="<br>Upgrade completes in "+timer(game.hqEnd-game.last);
+ else if(n<Math.max(3,locals)+2&&n===hqSlots[game.hq-1]){
+  note+=(game.hq===1?"<br>Unlock slot 3 · 2 min · ":"<br>Unlock "+hqSlots[game.hq]+" total slots · 10 min · ")+money(officePrice(game));
+  action=button("hq","Upgrade",game.cash<officePrice(game));
  }else if(n===1)note+="<br>Upgrade after opening a second property.";
  return card("HQ · "+game.fields[0].code+" · Level "+game.hq,note,action);
 }
@@ -142,34 +156,33 @@ function transferPanel(f){
  return html;
 }
 function network(){
- let html='<div class="row"><b>Iowa · '+game.fields.length+' / '+sites.length+' owned</b>'+button("go-Market","Market · "+(sites.length-game.fields.length))+'</div><p>One treasury · '+game.fields.reduce((n,a)=>n+a.planes.filter(p=>!p.flight).length,0)+' ready across all fields</p>';
+ let html='<div class="row"><b>Iowa · '+game.fields.length+' / '+properties.length+' owned</b>'+button("go-Market","Market · "+(properties.length-game.fields.length))+'</div><p>One treasury · '+game.fields.reduce((n,a)=>n+a.planes.filter(p=>!p.flight&&!p.service).length,0)+' ready across all fields</p>';
  html+=hqPanel()+moving();
  for(const f of game.fields){
-  const ready=f.planes.filter(p=>!p.flight).length;
+  const ready=f.planes.filter(p=>!p.flight&&!p.service).length;
   const work=f.job?plans[f.job.k][0]+" · <strong data-job='"+f.code+"'>0:00</strong> left":"No construction";
   const status='<b style="color:var(--green)">'+ready+' of '+f.planes.length+' ready</b><br>'+work+'<br>Auto · '+(f.auto?strategies[f.strategy]:'Off');
-  html+=card(airportBy[f.code].city+" · "+f.code,status+"<br>"+f.trips+" trips · "+money(f.receipts.reduce((a,b)=>a+b))+" earned",button("switch-"+f.code,f.code===game.active?"Viewing":"Visit",f.code===game.active));
-  if(game.fields.length<ownershipLimits.local[0]&&!qualifies(f))html+='<p>For expansion at '+f.code+' · '+Math.min(12,f.trips)+'/12 trips · '+Math.min(5,Object.keys(f.visits).length)+'/5 destinations · '+Math.min(2,f.planes.length)+'/2 aircraft</p>';
+  html+=card(airportBy[f.code].city+" · "+f.code,(municipal(f)?"Municipal · ":"Local · ")+f.planes.filter(p=>p.service).length+" scheduled<br>"+status+"<br>"+f.trips+" trips · "+money(f.receipts.reduce((a,b)=>a+b))+" earned",button("switch-"+f.code,f.code===game.active?"Viewing":"Visit",f.code===game.active));
+  if(!qualifies(f))html+='<p>For expansion at '+f.code+' · '+Math.min(12,f.trips)+'/12 trips · '+Math.min(5,Object.keys(f.visits).length)+'/5 destinations · '+Math.min(2,f.planes.length)+'/2 aircraft</p>';
  }
  return html+'<p>Use Fleet to transfer parked aircraft. Each operating link supports one round trip at a time with a 20% bonus.</p>';
 }
 function market(){
- const left=sites.filter(code=>!game.fields.some(f=>f.code===code));
- if(!left.length)return card("Iowa network complete","All "+sites.length+" local properties acquired.",button("go-Network","Network"));
- const qualified=game.fields.every(qualifies),block=ownershipBlock(game,left[0]);
+ const left=properties.filter(code=>!game.fields.some(f=>f.code===code));
+ if(!left.length)return card("Iowa network complete","All "+properties.length+" properties acquired.",button("go-Network","Network"));
+ const qualified=game.fields.every(qualifies);
  const active=field(game),sale=saleSite(game);
  const listings=left.map(code=>{
   const mi=miles(airportBy[active.code],airportBy[code]);
   const nearest=Math.min(...game.fields.map(f=>miles(airportBy[f.code],airportBy[code])));
   return {code,mi,nearest};
- }).sort((a,b)=>Number(b.code===sale)-Number(a.code===sale)||a.mi-b.mi);
- let html='<p>Local airfields · '+left.length+' available · '+money(priceSite(game))+' list price</p>';
- html+='<p>When available, one of the nine new sites is 15% off. Offers refresh at midnight UTC and after purchase. Each purchase starts with empty land. Keep 23,000 AC after purchase to open the field.</p>';
- if(block)html+=card("Purchases locked",block,button("go-Network","Network",false,""));
- else if(!qualified)html+=card("Expansion goals","Finish the goals at "+game.fields.filter(f=>!qualifies(f)).map(f=>f.code).join(", ")+".",button("go-Network","Goals",false,""));
+ }).sort((a,b)=>Number(towns.includes(b.code))-Number(towns.includes(a.code))||Number(b.code===sale)-Number(a.code===sale)||a.mi-b.mi);
+ let html='<p>Iowa · '+left.length+' listings · Municipal fields earn 40% higher base fares and support L4 aircraft and eight stands.</p>';
+ html+='<p>When available, one of nine local sites is 15% off. Offers refresh at midnight UTC and after purchase. Each purchase starts with empty land. Keep 23,000 AC after purchase to open the field.</p>';
+ if(!qualified)html+=card("Expansion goals","Finish the goals at "+game.fields.filter(f=>!qualifies(f)).map(f=>f.code).join(", ")+".",button("go-Network","Goals",false,""));
  for(const {code,mi,nearest} of listings){
-  const cost=priceSite(game,code),shortfall=cost+23000-game.cash;
-  const info=mi+" mi from "+active.code+" · "+nearest+" mi to nearest owned field<br>"+(shortfall>0?money(shortfall)+" more needed":money(game.cash-cost)+" left after purchase");
+  const block=ownershipBlock(game,code),cost=priceSite(game,code),shortfall=cost+23000-game.cash;
+  const info=(towns.includes(code)?"Municipal":"Local")+" · "+(block?block+"<br>":"")+mi+" mi from "+active.code+" · "+nearest+" mi to nearest owned field<br>"+(shortfall>0?money(shortfall)+" more needed":money(game.cash-cost)+" left after purchase");
   html+=card(airportBy[code].city+" · "+code+(code===sale?' <mark>−15%</mark>':""),info,button("acquire-"+code+"-"+cost,money(cost),!!block||!qualified||shortfall>0));
  }
  return html;
@@ -180,7 +193,7 @@ function office(f){
  for(const a of game.fields)for(const [code,v] of Object.entries(a.visits)){
   const row=visits[code]??={count:0,pay:0};row.count+=v.count;row.pay+=v.pay;
  }
- return card(escapeText(game.name),"Pixelport 2.0.2 · Company "+slot,button("slots","Saves",false,""))+
+ return card(escapeText(game.name),"Pixelport 2.0.5 · Company "+slot,button("slots","Saves",false,""))+
  visitors+card(f.code+" · Lifetime income",["Fleet","Visitors","Café","Fuel"].map((n,i)=>n+" "+money(f.receipts[i])).join("<br>"))+
  '<div class="row">'+button("export","Export company",false,"")+button("go-Network","Network")+'</div><p>Network passport · '+Object.keys(visits).length+' destinations</p>'+
  Object.entries(visits).sort((a,b)=>b[1].pay-a[1].pay).map(([code,v])=>card(code+" · "+escapeText(airportBy[code].city),v.count+" flights",money(v.pay))).join("");
@@ -191,12 +204,12 @@ function update(node,html){
  for(const cv of node.querySelectorAll("[data-icon]"))paintPlane(cv.getContext("2d"),60,40,{...modelBy[cv.dataset.icon],color:game.color},78,Math.PI/2);
 }
 function drawUI(){
- const f=field(game),t=game.last,ready=f.planes.filter(p=>!p.flight).length;
+ const f=field(game),t=game.last,ready=f.planes.filter(p=>!p.flight&&!p.service).length;
  el("brand").textContent=game.logo+" "+game.name;el("brand").style.color=game.color;
  el("cash").textContent=money(game.cash);el("home").textContent=airportBy[f.code].city+" · "+f.code+" ▾";
  update(el("nav"),pages.map((n,i)=>'<button data-view="'+n+'" class="'+(view===n?"on":"")+'"><i>'+["▦","✈","✧","⚒","◎","◆"][i]+'</i>'+n+(i===1&&ready?'<em>'+ready+'</em>':"")+'</button>').join(""));
  const next=basics.find(k=>!f.b[k]);
- const guide=f.job?["Build",plans[f.job.k][0]+" · "+timer(f.job.end-t)]:next?["Build","Build "+plans[next][0]+" →"]:!f.planes.length?["Fleet","Buy your first aircraft →"]:ready?["Flights",ready+" ready to fly →"]:["Flights","Next return · "+timer(Math.min(...f.planes.map(p=>p.flight.end))-t)];
+ const guide=f.job?["Build",plans[f.job.k][0]+" · "+timer(f.job.end-t)]:next?["Build","Build "+plans[next][0]+" →"]:!f.planes.length?["Fleet","Buy your first aircraft →"]:ready?["Flights",ready+" ready to fly →"]:["Flights","Next activity · "+timer(Math.min(...f.planes.map(p=>p.flight?.end??p.ready+60000))-t)];
  update(el("guide"),button("go-"+guide[0],guide[1],false,""));
  let html="",tools="";
  if(view==="Build")html=construction(f,t);
@@ -206,6 +219,7 @@ function drawUI(){
   html=flightBoard(f,t);
   tools='<select id="sort" aria-label="Sort flights">'+Object.entries({rate:"Highest AC/hr",fresh:"New destinations",pay:"Highest payout",short:"Shortest trip",owned:"Owned first"}).map(([v,n])=>'<option value="'+v+'" '+(game.sort===v?"selected":"")+'>'+n+'</option>').join("")+'</select>'+button("all","Dispatch All",!shown.length,"");
  }
+ if(view==="Schedules"){html=schedules(f,t);tools=button("go-Flights","← Flights",false,"")}
  if(view==="Network")html=network();
  if(view==="Market"){html=market();tools=button("go-Network","← Network",false,"")}
  if(view==="Company")html=office(f);
@@ -238,6 +252,11 @@ document.addEventListener("click",e=>{
   a.download="pixelport-company-"+slot+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return;
  }
  if(["fly","all","route"].includes(action)&&Math.floor(t/1800000)!==offerEpoch){notify("Board refreshed. Review flights.");drawUI();return}
+ if(action==="schedule"){
+  if(schedule(game,f,p,code,t)){delete picks[arg];notify("Service started · "+code)}
+  else notify("Link unavailable");
+ }
+ if(action==="stop"&&p?.service){delete p.service;p.ready=t;notify(p.flight?"Stops on return":"Service stopped")}
  if(action==="build"&&build(game,f,arg,t))show("Airport");
  if(action==="buy"&&buy(game,f,modelBy[arg],t))show("Flights");
  if(action==="pick")expanded=expanded===p?.id?0:p?.id;
@@ -258,7 +277,7 @@ document.addEventListener("click",e=>{
  }
  if(action==="auto")f.auto=!f.auto;
  if(action==="switch"&&game.fields.some(x=>x.code===arg)){game.active=arg;show("Airport")}
- if(action==="hq"&&confirm("Upgrade headquarters for "+money(hqCost)+"? The third slot opens in two minutes."))expandHQ(game,t);
+ if(action==="hq"&&confirm("Upgrade headquarters for "+money(officePrice(game))+"?"))expandHQ(game,t);
  if(action==="move")movingId=+arg;
  if(action==="send"&&confirm("Transfer aircraft #"+arg+" to "+code+"? It will leave "+f.code+" and reserve a stand at "+code+".")){
   if(transfer(game,f,p,code,t)){movingId=0;notify("Transfer started · "+code)}
@@ -293,7 +312,7 @@ function refresh(){
  if(!game||stopped)return;
  const before=game.cash,old=field(game).job,hq=game.hq,moves=game.transfers.length;
  advance(game,Date.now());
- if(game.hq!==hq)notify("Headquarters complete · third slot available");
+ if(game.hq!==hq)notify("Headquarters complete · "+hqSlots[game.hq-1]+" total slots");
  else if(moves!==game.transfers.length)notify("Aircraft transfer complete");
  else if(old&&!field(game).job)notify(plans[old.k][0]+" complete");
  else if(game.cash>before)notify("+"+money(game.cash-before));

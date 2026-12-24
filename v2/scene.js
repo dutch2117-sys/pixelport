@@ -6,8 +6,8 @@ const plots={
  hangar:{x:1020,y:85,w:295,h:200,name:"HANGAR"},
  tower:{x:821,y:50,w:164,h:235,name:"TOWER"},
  ground:{x:93,y:137,w:300,h:144,name:"GROUND CREW"},
- fuel:{x:1175,y:320,w:195,h:123,name:"FUEL"},
- cafe:{x:128,y:335,w:188,h:108,name:"CAFÉ"},
+ fuel:{x:1300,y:320,w:195,h:123,name:"FUEL"},
+ cafe:{x:36,y:335,w:188,h:108,name:"CAFÉ"},
  apron:{x:420,y:309,w:696,h:132,name:"APRON"},
  run:{x:195,y:523,w:1146,h:84,name:"GRASS STRIP"}
 };
@@ -26,7 +26,7 @@ function terrain(c,f,g){
   glassHall(c,1328,275-52*floors,128,52*floors,floors,g.color);
   if(g.hqEnd)crane(c,{x:1328,y:110,w:128,h:165});
   label(c,"HQ · L"+g.hq,1392,274);
- }else{shed(c,1328,180,128,95,g.color);label(c,"SITE OFFICE",1392,274)}
+ }else if(municipal(f)){glassHall(c,1328,165,128,110,2,g.color);label(c,"MUNI · "+f.code,1392,274)}else{shed(c,1328,180,128,95,g.color);label(c,"SITE OFFICE",1392,274)}
  if(b.run){
   c.save();c.beginPath();c.rect(0,b.apron?287:495,1536,350);c.clip();drawAirfield(c,b,cl);c.restore();
   if(b.run===1){

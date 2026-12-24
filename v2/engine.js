@@ -3,7 +3,11 @@
 const airportBy=Object.fromEntries(AIRPORTS.map(a=>[a.code,a]));
 const modelBy=Object.fromEntries(MODELS.map(m=>[m.id,m]));
 const sites=["PEA","OOA","TNU","FFL","MIW","MXO","MUT","CWI","EOK","IOW","SPW","DVN"];
-const catalog=["c172","pa28","cub","c182","bonanza","baron","c208","twinotter"].map(id=>modelBy[id]);
+const towns=["AMW","OTM","BRL","FOD","MCW"];
+const properties=sites.concat(towns);
+const municipal=f=>towns.includes(f.code);
+const maxLevel=(f,k)=>municipal(f)&&basics.includes(k)?4:plans[k][4];
+const catalog=["c172","pa28","cub","c182","bonanza","baron","c208","twinotter","dc3","pc12","kingair","b1900"].map(id=>modelBy[id]);
 const plans={
  run:["Grass strip","Open the runway",5000,15,3],
  terminal:["Terminal","Serve passengers and increase fares",3000,20,3],
@@ -18,7 +22,7 @@ const basics=["run","terminal","apron","hangar"];
 const openField=f=>basics.every(k=>f.b[k]);
 const newField=code=>({code,b:{run:0,terminal:0,apron:0,hangar:0,tower:0,fuel:0,cafe:0,ground:0},job:null,planes:[],trips:0,visits:{},auto:true,strategy:"rate",receipts:[0,0,0,0],guests:0});
 function company(name,code,color,logo,t){
- if(!sites.includes(code))throw Error("Unknown site");
+ if(!properties.includes(code))throw Error("Unknown site");
  return {version:2,hq:1,hqEnd:0,transfers:[],name,logo,color,active:code,cash:25000,fields:[newField(code)],next:1,last:t,sort:"rate",revision:0};
 }
 const field=g=>g.fields.find(f=>f.code===g.active);
@@ -33,7 +37,7 @@ function saleSite(g){
  const left=sites.slice(3).filter(c=>!g.fields.some(f=>f.code===c));
  return left.length?left[Math.floor(g.last/86400000)%left.length]:null;
 }
-const priceSite=(g,code)=>Math.round(65000*g.fields.length*(code===saleSite(g)?0.85:1));
+const priceSite=(g,code)=>towns.includes(code)?350000+200000*g.fields.filter(municipal).length:Math.round(65000*g.fields.length*(code===saleSite(g)?0.85:1));
 const miles=(a,b)=>{
  const r=Math.PI/180;
  return Math.round(7917.6*Math.asin(Math.min(1,Math.sqrt(Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2))));
@@ -50,27 +54,30 @@ const ownershipLimits={
  international:[1,6],major:[1,4],hub:[1,3]
 };
 const hqSlots=[2,3,5,8,12,18,25,35,45,56];
-const siteInfo=Object.fromEntries(sites.map(code=>[code,{tier:"local",region:"Central North America"}]));
+const siteInfo=Object.fromEntries(properties.map(code=>[code,{tier:towns.includes(code)?"municipal":"local",region:"Central North America"}]));
 const hqCost=35000,hqTime=120000;
 function ownershipBlock(g,code){
  const info=siteInfo[code];
  if(!info)return "Unknown location";
+ if(towns.includes(code)&&g.fields.filter(f=>!municipal(f)&&qualifies(f)).length<2)return "Qualify two local airfields first.";
  const [regional,total]=ownershipLimits[info.tier];
  const peers=g.fields.filter(f=>siteInfo[f.code].tier===info.tier);
- if(peers.filter(f=>siteInfo[f.code].region===info.region).length>=regional)return "Regional limit reached. All Iowa properties share three local slots.";
+ if(peers.filter(f=>siteInfo[f.code].region===info.region).length>=regional)return towns.includes(code)?"Regional limit reached. Two municipal slots.":"Regional limit reached. All Iowa properties share three local slots.";
  if(peers.length>=total)return "Company limit for this tier reached.";
  if(g.fields.length>=hqSlots[g.hq-1])return g.hqEnd?"Headquarters upgrade in progress.":"Upgrade headquarters in Network to add another airport.";
  return "";
 }
+const officePrice=g=>g.hq===1?hqCost:125000;
 function expandHQ(g,t){
- if(g.hq!==1||g.hqEnd||g.fields.length<2||g.cash<hqCost)return false;
- g.cash-=hqCost;g.hqEnd=t+hqTime;return true;
+ if(g.hq>=hqSlots.length||g.fields.length>=Math.max(3,g.fields.filter(f=>!municipal(f)).length)+2||g.hqEnd||g.fields.length<hqSlots[g.hq-1]||g.cash<officePrice(g))return false;
+ g.cash-=officePrice(g);g.hqEnd=t+(g.hq===1?hqTime:600000);return true;
 }
 const incoming=(g,f)=>g.transfers.filter(x=>x.to===f.code).length;
 const occupied=(g,f)=>f.planes.length+incoming(g,f);
 function transferCheck(g,f,p,to){
  const dest=g.fields.find(a=>a.code===to);
  if(!dest||dest===f||!p||!f.planes.includes(p)||p.flight)return "Select a parked aircraft";
+ if(p.service)return "Stop scheduled service first";
  if(!openField(dest))return "Finish opening projects";
  if(occupied(g,dest)>=capacity(dest))return "No free stands";
  const m=modelBy[p.model];
@@ -116,7 +123,7 @@ function automaticRoute(g,f,p,t){
 function build(g,f,k,t){
  if(k==="fuel"&&!f.b.tower)return false;
  const spec=plans[k];
- if(!spec||f.job||f.b[k]>=spec[4]||(!f.planes.length&&(!basics.includes(k)||f.b[k])))return false;
+ if(!spec||f.job||f.b[k]>=maxLevel(f,k)||(!f.planes.length&&(!basics.includes(k)||f.b[k])))return false;
  const cost=buildCost(f,k);
  if(g.cash<cost)return false;
  g.cash-=cost;f.job={k,start:t,end:t+spec[3]*1000*6**f.b[k]};return true;
@@ -128,15 +135,15 @@ function buy(g,f,m,t){
  g.cash-=cost;f.planes.push({id:g.next++,model:m.id,ready:t,trips:0,earned:0});return true;
 }
 function acquire(g,code){
- if(!sites.includes(code)||ownershipBlock(g,code)||g.fields.some(f=>f.code===code)||!g.fields.every(qualifies)||g.cash<priceSite(g,code)+23000)return false;
+ if(!properties.includes(code)||ownershipBlock(g,code)||g.fields.some(f=>f.code===code)||!g.fields.every(qualifies)||g.cash<priceSite(g,code)+23000)return false;
  g.cash-=priceSite(g,code);g.fields.push(newField(code));g.active=code;return true;
 }
-function networkBusy(g,f,code){
- return [f,g.fields.find(x=>x.code===code)].some(x=>x.planes.some(p=>p.flight?.network&&p.flight.code===(x===f?code:f.code)));
+function networkBusy(g,f,code,plane){
+ return [f,g.fields.find(x=>x.code===code)].some(x=>x.planes.some(p=>p!==plane&&(p.service||(p.flight?.network&&p.flight.code))===(x===f?code:f.code)));
 }
 function quoteTrip(f,p,d,network,manual){
  const m=modelBy[p.model],ms=Math.round((45+d.mi*3.1*125/m.speed)*1000);
- const pay=Math.round(ms/60000*750*m.mult*(1+.1*(f.b.terminal-1))*(1+Math.min(.35,d.mi/1800))*(1+(network?.2:0)+(manual?.05:0)));
+ const pay=Math.round(ms/60000*(municipal(f)?1050:750)*m.mult*(1+.1*(f.b.terminal-1))*(1+Math.min(.35,d.mi/1800))*(1+(network?.2:0)+(manual?.05:0)));
  return {...d,ms,pay,network,rate:Math.round(pay*3600000/ms)};
 }
 function offers(g,f,p,t,manual=true){
@@ -145,7 +152,7 @@ function offers(g,f,p,t,manual=true){
   if(d.mi>m.range)break;
   const other=owned.get(d.code);
   if(other){
-   if(openField(other)&&other.b.run>=need(m)&&!networkBusy(g,f,d.code))fixed.push(quoteTrip(f,p,d,true,manual));
+   if(openField(other)&&other.b.run>=need(m)&&!networkBusy(g,f,d.code,p))fixed.push(quoteTrip(f,p,d,true,manual));
   }else regular.push(d);
  }
  if(!f.trips&&f.planes.length===1)return fixed.concat(regular.slice(0,3).map(d=>quoteTrip(f,p,d,false,manual)));
@@ -155,10 +162,15 @@ function offers(g,f,p,t,manual=true){
  return fixed.concat(pool.map(d=>quoteTrip(f,p,d,false,manual)));
 }
 function depart(g,f,p,code,t,manual=true){
- if(!p||p.flight||!openField(f))return false;
+ if(!p||p.flight||(p.service&&(manual||p.service!==code))||!openField(f))return false;
  const r=offers(g,f,p,t,manual).find(x=>x.code===code);
  if(!r)return false;
  p.flight={...r,start:t,end:t+r.ms,manual};return true;
+}
+function schedule(g,f,p,code,t){
+ if(!p||p.service||!f.planes.includes(p)||!g.fields.some(x=>x.code===code&&x!==f))return false;
+ if(!depart(g,f,p,code,t,false))return false;
+ p.service=code;return true;
 }
 function credit(g,f,i,n){g.cash+=n;f.receipts[i]+=n}
 function tickIncome(g,f,from,to){
@@ -177,7 +189,7 @@ function advance(g,t){
   for(const move of g.transfers)at=Math.min(at,move.end);
   for(const f of g.fields){
    if(f.job)at=Math.min(at,f.job.end);
-   for(const p of f.planes)at=Math.min(at,p.flight?p.flight.end:f.auto?p.ready+waitMs(f):Infinity);
+   for(const p of f.planes)at=Math.min(at,p.flight?p.flight.end:p.service?p.ready+60000:f.auto?p.ready+waitMs(f):Infinity);
   }
   at=Math.max(g.last,at);
   if(g.hqEnd&&g.hqEnd<=at){g.hq++;g.hqEnd=0}
@@ -197,7 +209,9 @@ function advance(g,t){
     p.ready=at;delete p.flight;
    }
   }
-  for(const f of g.fields)for(const p of f.planes)if(f.auto&&!p.flight&&p.ready+waitMs(f)<=at){
+  for(const f of g.fields)for(const p of f.planes)if(p.service&&!p.flight&&p.ready+60000<=at){
+   if(!depart(g,f,p,p.service,at,false))delete p.service;
+  }else if(!p.service&&f.auto&&!p.flight&&p.ready+waitMs(f)<=at){
    const route=automaticRoute(g,f,p,at);
    if(!route||!depart(g,f,p,route.code,at,false))p.ready=at;
   }

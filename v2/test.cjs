@@ -148,10 +148,33 @@ const fs=require("fs"),vm=require("vm"),A=require("node:assert/strict"),{createC
  const live=JSON.parse(JSON.stringify(empire)),until=empire.last+86400000;
  advance(empire,until);while(live.last<until)advance(live,Math.min(until,live.last+60000));
  A.deepEqual(live,empire);
- game=empire;slot=3;show("Network");A(el("body").innerHTML.includes("12 / 12 owned"));
- show("Market");A(el("body").innerHTML.includes("Iowa network complete"));
+ game=empire;slot=3;show("Network");A(el("body").innerHTML.includes("12 / 17 owned"));
+ show("Market");A(el("body").innerHTML.includes("Municipal"));
  save();A.equal(read(3).fields.length,12);
  A.equal(localStorage.getItem("pixelport-v01"), "classic");
  console.log("PASS 12 sites, acquisition reserve, discount, 132 directed links, 72 planes, offline parity and save reload");
+{
+ A(expandHQ(empire,empire.last));advance(empire,empire.last+600000);A.equal(empire.hq,6);
+ game=company("Scheduled","PEA","#123456","★",Date.now());game.cash=1e8;game.revision=read(3).revision;
+ const schedOrigin=field(game);setupSite(schedOrigin);A(!acquire(game,"AMW"));A(acquire(game,"OOA"));
+ const otherField=field(game);setupSite(otherField);schedOrigin.auto=otherField.auto=false;
+ const pilot=otherField.planes[0];show("Flights");act("go-Schedules");act("schedule-"+pilot.id+"-PEA");A.equal(pilot.service,"PEA");
+ const landed=pilot.flight.end;advance(game,landed);
+ A(!schedule(game,schedOrigin,schedOrigin.planes[0],"OOA",landed));A(!pilot.flight);
+ advance(game,landed+60000);A(pilot.flight);save();
+ const snapshot=read(3);A.equal(field(snapshot).planes[0].service,"PEA");
+ for(let i=0;i<24;i++)advance(game,game.last+3600000);
+ advance(snapshot,snapshot.last+86400000);A.equal(JSON.stringify(game)===JSON.stringify(snapshot),true);A(pilot.trips>100);
+ act("stop-"+pilot.id);A(!pilot.service);
+ A(expandHQ(game,game.last));advance(game,game.last+120000);
+ A(acquire(game,"AMW"));const town=field(game);A(!openField(town));setupSite(town);
+ A(expandHQ(game,game.last));advance(game,game.last+600000);A.equal(game.hq,3);
+ for(const k of basics){A(build(game,town,k,game.last));advance(game,town.job.end)}
+ A.equal(capacity(town),8);A(buy(game,town,modelBy.kingair,game.last));A(buy(game,town,modelBy.dc3,game.last));
+ A(!schedule(game,town,town.planes[6],"PEA",game.last));
+ step(100);shot("municipal");A(acquire(game,"FOD"));setupSite(field(game));A(!acquire(game,"BRL"));
+ save();A.equal(read(3).active,"FOD");
+ console.log("PASS scheduled link lock, 24h offline parity, stop, HQ expansion, municipal fleet, rendering, save and tier cap");
+}
  `,env);
 })().catch(e=>{console.error(e);process.exit(1)});
