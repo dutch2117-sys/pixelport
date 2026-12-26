@@ -101,7 +101,7 @@ $("fleetBadge").onclick();A.equal(tab,"board");A.equal(flightView,"queue");A($("
 move(started+120000+HOUR_MS);tick();A(holdingEarned(s)>0);
 setTab("income");A($("panelBody").innerHTML.includes("Holding aircraft"));A(!$("panelBody").innerHTML.includes("NaN"));
 setTab("fleet");click({fleetTab:"groups"});newGroupDraft="Manual fleet";click({createGroup:""});change("groupAuto","off");A.equal(s.groups[0].autoDispatch,false);
-setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.7.0"));
+setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.7.1"));
 const oldMotion=reducedGroundMotion;click({groundMotion:""});A.equal(reducedGroundMotion,!oldMotion);click({groundMotion:""});A.equal(reducedGroundMotion,oldMotion);
 setTab("board",s.planes[0].id);const firstRoute=options(s,s.planes[0],Date.now())[0];click({dispatch:firstRoute.code});A.equal(waitingPlane.phase,"ready");A.equal(s.flights,1);A.equal(groundStatus(s).queued,0);
 setTab("board");click({flightView:"queue"});A($("panelBody").innerHTML.includes("No aircraft waiting"));
@@ -210,6 +210,18 @@ s=initial("PEA",Date.now());s.credits=1e12;s.flights=5000;s.operations.autoDispa
 setTab("build");change("buildView","global");A($("panelBody").innerHTML.includes("Global hub certification"));click({buildMilestones:""});A($("panelBody").innerHTML.includes("Road to a spaceport"));click({build:"globalcert"});A(s.jobs.some(j=>j.id==="globalcert"));move(s.jobs[0].end);tick();A.equal(s.build.globalcert,1);
 setTab("fleet");click({globalMarket:""});A($("panelBody").innerHTML.includes("Airbus A380-800"));A($("panelBody").innerHTML.includes("Lockheed ER-2"));A(!$("panelBody").innerHTML.includes("Cessna 172 —"));s.build.widegate=1;renderPanel();click({buy:"b763",edition:"false"});A.equal(s.planes.at(-1).phase,"delivering");A.equal(s.planes.at(-1).model,"b763");persist();A.equal(JSON.parse(localStorage.getItem(SAVE_KEY)).build.globalcert,1);
 console.log("PASS 0.7 global category, milestones, market, new model order, saved progression");
+// 0.7.1: genuine prerequisite paths, separate income goals, compact market, no save mutation.
+s=initial("PEA",Date.now());s.credits=100000;s.operations.autoDispatch=false;
+const beforeGuide=JSON.stringify(s);const expansion=guideExpansion(s);A.equal(expansion.plan.steps[0].id,"run");A.equal(expansion.plan.steps[0].level,2);A.equal(JSON.stringify(s),beforeGuide);
+const visitor=guideIncome(s,"visitors"),business=guideIncome(s,"business");A(visitor.gain>0);A(business.gain>0);A(visitor.plan.steps.length);A(business.plan.steps.length);
+let pathState=JSON.parse(JSON.stringify(s));pathState.flights=8000;const plan=planTargets(pathState,[["globalcert",1]]);A(plan.steps.length>1);for(const step of plan.steps){A.equal(buildRequirement(pathState,buildingBy[step.id]),"",step.id);A.equal(step.level,(pathState.build[step.id]||0)+1);pathState.build[step.id]=step.level}A.equal(pathState.build.globalcert,1);A.equal(s.build.globalcert,0);
+setTab("build");change("guideFocus","expansion");A($("panelBody").innerHTML.includes("What to build next"));A($("panelBody").innerHTML.includes('data-guide-build="run"'));click({guideBuild:"run"});A.equal(buildDetailsId,"run");A($("panelBody").innerHTML.includes("cbEffects"));click({build:"run"});A(s.jobs.some(j=>j.id==="run"));A($("panelBody").innerHTML.includes("In progress ·"));move(s.jobs[0].end);tick();A.equal(s.build.run,2);
+change("guideFocus","visitors");A($("panelBody").innerHTML.includes("Best visitor income return"));change("guideFocus","business");A($("panelBody").innerHTML.includes("Best business base-income return"));change("guideFocus","aircraft");A($("panelBody").innerHTML.includes("Unlock "));
+setTab("fleet");click({fleetTab:"market"});change("marketFilter","all");A(!$("panelBody").innerHTML.includes('data-global-market'));A($("panelBody").innerHTML.includes('Aircraft category'));A.equal(($("panelBody").innerHTML.match(/data-buy=/g)||[]).length,20);click({marketPage:"1"});A.equal(marketPage,1);
+$("panelBody").listeners.keydown({target:{id:"marketSearch",value:"A380"},key:"Enter",preventDefault(){}});A.equal(marketPage,0);A.equal(($("panelBody").innerHTML.match(/data-buy=/g)||[]).length,1);A($("panelBody").innerHTML.includes("Airbus A380-800"));click({marketClear:""});A.equal(marketQuery,"");A.equal(($("panelBody").innerHTML.match(/data-buy=/g)||[]).length,20);
+const late=initial("PEA",Date.now());for(const b of BUILDINGS)late.build[b.id]=b.max;late.build.aerospace=1;late.flights=8000;const prep=guideExpansion(late);A.equal(prep.plan.steps[0].id,"aerospace");A(buildRequirement(late,buildingBy.aerospace).includes("30 completed research flights"));
+console.log("PASS 0.7.1 guide dependency chain, active job, all four goal modes, exact upgrade effects, market paging and search, late research gate, no mutation");
+
 
 
 `;

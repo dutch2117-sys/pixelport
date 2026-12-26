@@ -1,11 +1,19 @@
 # Pixelport — Living Game Memory
 
-**Last updated:** 2026-12-24  
-**Current release:** 0.7.0 Global Hub & Research
+**Last updated:** 2026-12-26  
+**Current release:** 0.7.1 Compact Fleet & Construction Guide
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
 
 This is Pixelport's durable design record. Consult this document and the current repository before planning or changing the game. It records user-approved decisions, the current prototype, and unimplemented feedback separately. Update it when a decision is made or an authorized change ships. Do not treat an idea, balancing example, or playtest note as permission to implement it.
+
+## 0.7.1 implemented — Compact Fleet & Construction Guide
+
+- User playtest: the airport visuals and progression are good; keep them. Fleet/Market are too busy, particularly the large category and collection-progress tiles. Construction needs clearer direction and effects.
+- Market uses one compact category selector with discovered/total model counts, aircraft search, twenty models per page, and a Collection shortcut. Owned fleet uses compact rows, filters, pagination, delivery count, and existing career and aircraft actions. No aircraft availability, price, or earnings changes.
+- Build opens with a next-upgrade guide. Select Airport expansion, Aircraft unlocks, Visiting aircraft income, or Business income. It recommends an actionable prerequisite, shows cost and build time, explains blockers, and previews subsequent steps. Expansion follows actual requirements through global and aerospace research milestones, selecting the less expensive remaining eligible commercial branch when appropriate; other branch choices remain valid. Aircraft uses lowest remaining construction cost for eligible unlock paths, subject to reputation. Visitor and business guides rank estimated independent visitor hourly or steady business base-income improvement per remaining construction cost; these are estimates, not guaranteed total-income forecasts.
+- Individual build rows label their purpose. Expanded details show next-level aircraft unlocks and exact effective capacity/slot changes and estimated passive income improvement where relevant. Completed filter, sorting, construction queue and milestone roadmap remain intact.
+- No automatic purchases, no new economy changes, no save format changes, no changes to airport artwork or Version 2.
 
 ## 0.7.0 implemented — Global hub and research
 

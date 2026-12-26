@@ -1,5 +1,7 @@
-# Pixelport 0.7.0 — Global Hub & Research
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.7.0 single-airport prototype. No build dependencies.
+# Pixelport 0.7.1 — Compact Fleet & Construction Guide
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.7.1 single-airport prototype. No build dependencies.
+
+0.7.1 simplifies the aircraft market and owned fleet and adds a four-goal construction guide with prerequisite-aware recommendations, cost/time/blocker information and upgrade impact labels. Existing economy, airport visuals and saves are unchanged.
 
 * `index.html`: full-page landscape UI
 * `style.css`: responsive styling

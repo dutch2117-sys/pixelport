@@ -54,7 +54,7 @@ async function fetchWeather(){if(!s)return;const a=airportBy[s.home],home=s.home
 function hourLocal(t){if(!s)return 14;const a=airportBy[s.home];const parts=new Intl.DateTimeFormat("en-US",{timeZone:a.tz,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(t);return +parts.find(p=>p.type==="hour").value+ +parts.find(p=>p.type==="minute").value/60}
 function sunTimes(t){let rise=6.5,set=18.5;if(weather.sunrise&&weather.sunset){const d=new Date(t).toLocaleDateString("en-CA",{timeZone:airportBy[s.home].tz});let rh=weather.sunrise.slice(11,16).split(":").map(Number),sh=weather.sunset.slice(11,16).split(":").map(Number);if(rh.length===2&&sh.length===2){rise=rh[0]+rh[1]/60;set=sh[0]+sh[1]/60}}return [rise,set]}
 function isDark(t){let h=hourLocal(t),[r,se]=sunTimes(t);return h<r||h>=se}
-const panelTitles={stats:["FINANCES","Playtest statistics"],board:["DEPARTURES","Flight Board"],fleet:["AIRCRAFT","Fleet"],build:["DEVELOPMENT","Construction"],passport:["EXPLORE","Flight Passport"],collection:["DISCOVER","Aircraft Collection"],traffic:["AIRPORT SERVICES","Visiting Aircraft"],income:["FINANCES","Income Report"],activity:["AIRPORT SERVICES","Passenger & Cargo Report"],career:["AIRCRAFT RECORD","Aircraft career"],settings:["PIXELPORT 0.7.0","Settings"]};
+const panelTitles={stats:["FINANCES","Playtest statistics"],board:["DEPARTURES","Flight Board"],fleet:["AIRCRAFT","Fleet"],build:["DEVELOPMENT","Construction"],passport:["EXPLORE","Flight Passport"],collection:["DISCOVER","Aircraft Collection"],traffic:["AIRPORT SERVICES","Visiting Aircraft"],income:["FINANCES","Income Report"],activity:["AIRPORT SERVICES","Passenger & Cargo Report"],career:["AIRCRAFT RECORD","Aircraft career"],settings:["PIXELPORT 0.7.1","Settings"]};
 function setTab(t,planeId=null,view="individual"){if(!s&&t!=="airport")return;
  // Opening Flights prioritizes departures; an explicit Fleet aircraft link still takes precedence.
  $("panel").classList.toggle("fullBoard",t==="board"||t==="build");
@@ -267,31 +267,48 @@ function careerGoalsHtml(t){
  for(const g of CAREER_GOALS)h+=goalCard(g.id,g,c.eligible[g.id]?g.target:progress[g.kind]);
  return h;
 }
-function fleetHtml(t){let h='<div class="tabs">'+[["owned","My fleet"],["groups","Groups"],["market","Market"],["special","Special"],["archive","Records"]].map(([id,name])=>'<button data-fleet-tab="'+id+'" class="'+(fleetTab===id?"on":"")+'">'+name+'</button>').join("")+'</div>';
+// Compact market and fleet controls; collection progress is in the category selector.
+let marketPage=0,marketQuery="";
+const MARKET_PAGE=20;
+function marketMatches(m,f){
+ return aviationMatch(m,f)||f==="all"||f==="global"&&m.global||f==="research"&&m.experimental||f==="international"&&m.international&&!m.global||f==="commercial"&&m.commercial&&!m.international||f==="regional"&&m.tier||f==="turboprop"&&m.tier==="turboprop"||f==="jet"&&m.tier==="jet"||f==="available"&&!requirement(s,m)||f==="uncollected"&&!s.owned[m.id]||f==="classic"&&!m.tier&&!m.aviation&&!m.commercial
+}
+function marketCategories(){
+ const categories=[["all","All aircraft"],["classic","Original fleet"],["regional","Regional aircraft"],["turboprop","Regional turboprops"],["jet","Regional jets"],["aviation","Aviation collection"],...aviationFilters().filter(([v])=>v!=="aviation"),["commercial","Commercial jets"],["international","International & specialist"],["global","Global hub aircraft"],["research","Research aircraft"],["available","Unlocked"],["uncollected","Not collected"]];
+ return categories.map(([id,label])=>{const list=MODELS.filter(m=>marketMatches(m,id));return [id,label+(id==="available"||id==="uncollected"?" ("+list.length+")":" · "+list.filter(m=>s.owned[m.id]).length+"/"+list.length)]});
+}
+function marketNav(page,total){const pages=Math.max(1,Math.ceil(total/MARKET_PAGE));return pages<=1?"":'<div class="row career-pages"><button data-market-page="-1" '+(page<=0?"disabled":"")+'>Previous</button><small>Page '+(page+1)+' / '+pages+' · '+total+' models</small><button data-market-page="1" '+(page>=pages-1?"disabled":"")+'>Next</button></div>'}
+function fleetHtml(t){let h='<div class="tabs fleetTabs">'+[["owned","My fleet"],["groups","Groups"],["market","Market"],["special","Special"],["archive","Records"]].map(([id,name])=>'<button data-fleet-tab="'+id+'" class="'+(fleetTab===id?"on":"")+'">'+name+'</button>').join("")+'</div>';
  if(fleetTab==="groups")return h+groupsHtml(t);
  if(fleetTab==="archive")return h+archiveHtml();
- if(fleetTab==="owned"){h+=deliveryHtml(t);h+='<div class="row"><span class="sub">'+s.planes.length+' aircraft · unlimited ownership</span><button data-newmarket>Regional market</button></div>';
- h+=selector("ownedFilter","Fleet status",[["all","All aircraft"],["ready","Ready to depart"],["delivering","Scheduled delivery"],["flying","In flight"],["holding","Holding / awaiting delivery"]],ownedFilter);
- if(!groupOptions(true).some(([id])=>id===ownedGroup))ownedGroup="all";h+=selector("ownedGroup","Fleet group",groupOptions(true),ownedGroup);
+ if(fleetTab==="owned"){
+ const deliveries=s.planes.filter(p=>p.phase==="delivering").sort((a,b)=>a.due-b.due),ready=s.planes.filter(p=>p.phase==="ready").length;
+ h+='<div class="fleetSummary"><span><b>'+s.planes.length+'</b> aircraft · '+ready+' parked</span><button data-fleet-tab="market">Market</button></div>';
+ if(deliveries.length)h+='<button class="fleetDelivery" data-fleet-deliveries>Aircraft on order: '+deliveries.length+' · next '+timeText(deliveries[0].due-t)+'</button>';
+ if(!groupOptions(true).some(([id])=>id===ownedGroup))ownedGroup="all";
+ h+='<div class="fleetControls"><div>'+selector("ownedFilter","Status",[["all","All aircraft"],["ready","Ready to depart"],["delivering","Scheduled delivery"],["flying","In flight"],["holding","Holding / awaiting delivery"]],ownedFilter)+'</div><div>'+selector("ownedGroup","Group",groupOptions(true),ownedGroup)+'</div><div>'+selector("fleetOrder","Sort",[["id","Registration"],["ready","Ready first"],["name","Aircraft model"],["trips","Most trips"],["earned","Highest career income"]],fleetOrder)+'</div></div>';
  const listed=fleetSort(s.planes.filter(p=>(ownedFilter==="all"||p.phase===ownedFilter)&&groupScopeMatches(p,ownedGroup)));
- h+=selector("fleetOrder","Sort fleet",[["id","Registration"],["ready","Ready first"],["name","Aircraft model"],["trips","Most trips"],["earned","Highest career income"]],fleetOrder);
  fleetPage=Math.min(fleetPage,Math.max(0,Math.ceil(listed.length/FLEET_PAGE)-1));for(const id of saleSelection)if(!s.planes.some(p=>p.id===id&&disposalEligible(p)))saleSelection.delete(id);
- h+='<div class="row"><button data-sale-mode aria-pressed="'+saleMode+'">'+(saleMode?"Cancel selection":"Select aircraft to sell")+'</button><button data-museum> Museum </button></div>';
+ h+='<div class="fleetActions"><button data-sale-mode aria-pressed="'+saleMode+'">'+(saleMode?"Cancel selection":"Sell aircraft")+'</button><button data-museum>Museum</button><span>'+listed.length+' shown</span></div>';
  if(saleMode){const plan=disposalPlan(s,[...saleSelection]);h+='<div class="row"><small>'+saleSelection.size+' selected · '+(plan?money(plan.pay):"Keep one active aircraft")+'</small><button data-sell-bulk '+(plan?"":"disabled")+'>Sell selected</button></div>'}
  if(!listed.length)h+='<p class="sub">No aircraft in this status.</p>';h+=fleetPageNav(fleetPage,listed.length,"fleet");
- for(const p of listed.slice(fleetPage*FLEET_PAGE,(fleetPage+1)*FLEET_PAGE)){const m=modelFor(p);h+='<div class="card"><div class="row">'+modelIcon(m,p.edition)+'<div class="fill"><b>'+esc(p.nickname||m.name)+(p.edition?" ★":"")+' #'+p.id+'</b><br><small>'+phaseDetail(p)+' · '+esc(groupFor(s,p)?.name||"Ungrouped")+'</small><br><small>'+fmt(p.career?.flights||0)+' tracked trips · '+money(p.career?.earned||0)+' tracked income</small></div><div style="text-align:right"><span class="value">'+phaseTimer(p,t)+'</span><br><button data-choose-plane="'+p.id+'">'+(p.phase==="ready"?"Choose flight":"View")+'</button></div></div><div class="row"><small>'+careerRegistration(p)+'</small>'+(saleMode?'<button data-sale-pick="'+p.id+'" aria-pressed="'+saleSelection.has(p.id)+'" '+(disposalEligible(p)?"":"disabled")+'>'+ (saleSelection.has(p.id)?"Selected":"Select")+'</button>':'<button data-career="'+p.id+'" data-career-origin="owned">Career</button>')+'</div>'+(p.phase==="flying"?'<div class="bar"><i style="width:'+Math.max(0,Math.min(100,100*(t-p.started)/(p.due-p.started)))+'%"></i></div><small>Arrival income: '+money(p.pay)+'</small>':"")+'</div>'}return h+fleetPageNav(fleetPage,listed.length,"fleet")}
-
+ h+='<div class="fleetList">';
+ for(const p of listed.slice(fleetPage*FLEET_PAGE,(fleetPage+1)*FLEET_PAGE)){const m=modelFor(p);h+='<div class="fleetItem">'+modelIcon(m,p.edition)+'<div class="fleetInfo"><b>'+esc(p.nickname||m.name)+(p.edition?" ★":"")+' #'+p.id+'</b><small>'+esc(phaseDetail(p))+' · '+esc(groupFor(s,p)?.name||"Ungrouped")+'</small><small>'+careerRegistration(p)+(p.phase==="flying"?' · '+compactAC(p.pay)+' AC on arrival':'')+'</small>'+(p.phase==="flying"?'<div class="bar"><i style="width:'+Math.max(0,Math.min(100,100*(t-p.started)/(p.due-p.started)))+'%"></i></div>':"")+'</div><div class="fleetItemActions"><small class="fleetTimer">'+phaseTimer(p,t)+'</small><div><button data-choose-plane="'+p.id+'">'+(p.phase==="ready"?"Fly":"View")+'</button>'+(saleMode?'<button data-sale-pick="'+p.id+'" aria-pressed="'+saleSelection.has(p.id)+'" '+(disposalEligible(p)?"":"disabled")+'>'+(saleSelection.has(p.id)?"Selected":"Select")+'</button>':'<button data-career="'+p.id+'" data-career-origin="owned">Career</button>')+'</div></div></div>'}
+ return h+'</div>'+fleetPageNav(fleetPage,listed.length,"fleet")}
  const edition=fleetTab==="special";
- let list=edition?specialOffers(t).map(id=>modelBy[id]):MODELS.filter(m=>aviationMatch(m,marketFilter)||marketFilter==="all"||marketFilter==="global"&&m.global||marketFilter==="research"&&m.experimental||marketFilter==="international"&&m.international&&!m.global||marketFilter==="commercial"&&m.commercial&&!m.international||marketFilter==="regional"&&m.tier||marketFilter==="turboprop"&&m.tier==="turboprop"||marketFilter==="jet"&&m.tier==="jet"||marketFilter==="available"&&!requirement(s,m)||marketFilter==="uncollected"&&!s.owned[m.id]||marketFilter==="classic"&&!m.tier&&!m.aviation&&!m.commercial);
- if(!edition){h+='<div class="card expansion-card"><div class="row"><b>Global hub fleet</b><span class="tag">'+GLOBAL_FLEET.filter(m=>s.owned[m.id]).length+'/'+GLOBAL_FLEET.length+' collected</span></div><small>Widebodies, heavy freighters and scientific aircraft</small><br><button data-global-market>Global market</button></div>';h+='<div class="card expansion-card"><div class="row"><b>International aviation</b><span class="tag">'+INTERNATIONAL.filter(m=>s.owned[m.id]).length+'/10 collected</span></div><small>Long-haul aircraft, freighters and specialist airlift</small><br><button data-international>International market</button></div>';h+='<div class="card expansion-card"><div class="row"><b>Commercial aviation</b><span class="tag">'+COMMERCIAL.filter(m=>s.owned[m.id]).length+'/10 collected</span></div><small>New passenger jets and freighters · timed deliveries</small><br><button data-commercial>Commercial market</button></div>';h+='<div class="card expansion-card"><div class="row"><b>Aviation Collection</b><span class="tag">'+collectionCount(s)+'/16 collected</span></div><p class="sub">Historical, military, cargo and specialty aircraft. Matching assignments earn 25% extra.</p><button class="primary" data-aviation>Show new models</button></div>';
- const known=MODELS.filter(m=>m.tier&&s.owned[m.id]).length;
- h+='<div class="card expansion-card"><div class="row"><b>Regional expansion</b><span class="tag">'+known+'/12 collected</span></div><small>6 turboprops · 6 jets</small><br><button data-newmarket>Explore new aircraft</button></div>';
- h+=selector("marketFilter","Show aircraft",[["all","All models"],...aviationFilters(),["commercial","Commercial jets"],["international","International & specialist"],["global","Global hub aircraft"],["research","Research aircraft"],["regional","Regional expansion"],["turboprop","Regional turboprops"],["jet","Regional jets"],["available","Unlocked"],["uncollected","Not collected"],["classic","Original fleet"]],marketFilter);
- if(!list.length)h+='<div class="sub">No matching aircraft.</div>';
- }
- if(edition)h+='<div class="sub">Five limited liveries · +8% income each. Rotation: '+timeText(SPECIAL_MS-t%SPECIAL_MS)+'</div>';else if(s.starterDeal)h+='<div class="card"><b style="color:var(--gold)">Starter offer · 200 AC</b><br><small>One additional Cessna 172 or Piper PA-28.</small></div>';
- for(const m of list){const req=requirement(s,m),cost=price(s,m,edition),count=s.planes.filter(p=>p.model===m.id&&p.edition===edition).length;h+='<div class="card '+(req?"locked":"")+'"><div class="row">'+modelIcon(m,edition)+'<div class="fill"><b>'+m.name+(edition?" — Heritage":"")+'</b><br><small>'+(m.tier?(m.tier==="jet"?"Regional jet":"Regional turboprop"):m.cat)+' · '+count+' owned</small>'+(m.aviation||m.global?'<br><small>'+(m.origin?m.origin+' · ':'')+m.mission+'</small>':"")+'</div><span class="value">'+money(cost)+'</span></div><div class="details"><span>'+fmt(m.range)+' mi range</span><span>'+m.speed+' mph</span><span>'+m.mult+'× income</span>'+(m.commercial?'<span>Delivery '+timeText(m.delivery)+'</span>':'')+(m.widebody?'<span>Major hub routes only</span>':'')+(m.experimental?'<span>Research contracts</span>':'')+'</div><div class="row"><small>'+(req?"Requires "+req:"Available")+'</small><button data-buy="'+m.id+'" data-edition="'+edition+'" '+(req||s.credits<cost?"disabled":"")+'>'+(req?"Locked":"Purchase")+'</button></div></div>'}
- return h;
+ let list=edition?specialOffers(t).map(id=>modelBy[id]):MODELS.filter(m=>marketMatches(m,marketFilter)&&[m.name,m.cat,m.origin,m.mission].join(" ").toLowerCase().includes(marketQuery.trim().toLowerCase()));
+ if(!edition){
+  h+='<div class="marketTools"><div>'+selector("marketFilter","Aircraft category",marketCategories(),marketFilter)+'</div><div><label for="marketSearch" class="control-label">Find a model</label><div class="marketSearch"><input id="marketSearch" class="search" type="search" maxlength="60" placeholder="Search aircraft" value="'+esc(marketQuery)+'"><button data-market-search>Go</button>'+(marketQuery?'<button data-market-clear aria-label="Clear search">×</button>':'')+'</div></div></div>';
+  h+='<div class="fleetSummary marketSummary"><span>'+list.length+' models · '+list.filter(m=>s.owned[m.id]).length+' collected · '+list.filter(m=>!requirement(s,m)).length+' unlocked</span><button data-collection-catalog>Collection</button></div>';
+  marketPage=Math.min(marketPage,Math.max(0,Math.ceil(list.length/MARKET_PAGE)-1));
+  if(!list.length)h+='<p class="sub">No matching aircraft.</p>';
+  if(s.starterDeal)h+='<p class="starterCompact">Starter offer · 200 AC for a Cessna 172 or Piper PA-28.</p>';
+  h+=marketNav(marketPage,list.length);
+ }else h+='<p class="sub">Five limited liveries · +8% income each. Rotation: '+timeText(SPECIAL_MS-t%SPECIAL_MS)+'</p>';
+ h+='<div class="marketList">';
+ for(const m of edition?list:list.slice(marketPage*MARKET_PAGE,(marketPage+1)*MARKET_PAGE)){const req=requirement(s,m),cost=price(s,m,edition),count=s.planes.filter(p=>p.model===m.id&&p.edition===edition).length;
+  h+='<div class="marketItem '+(req?"marketLocked":"")+'">'+modelIcon(m,edition)+'<div class="fleetInfo"><b>'+esc(m.name)+(edition?" ★":"")+'</b><small>'+esc(m.tier?(m.tier==="jet"?"Regional jet":"Regional turboprop"):m.cat)+' · '+count+' owned'+(!edition&&s.owned[m.id]?' · ✓ Collected':'')+'</small><small>'+fmt(m.range)+' mi · '+m.speed+' mph · '+m.mult+'× income'+(m.commercial?' · Delivery '+timeText(m.delivery):'')+'</small>'+(m.widebody?'<small>Major hub routes only</small>':m.experimental?'<small>Research contracts</small>':'')+(req?'<small class="marketReq">Requires '+esc(req)+'</small>':'')+'</div><div class="marketPrice"><b title="'+money(cost)+'">'+compactAC(cost)+' AC</b><button data-buy="'+m.id+'" data-edition="'+edition+'" '+(req||s.credits<cost?"disabled":"")+'>'+(req?"Locked":"Purchase")+'</button></div></div>'}
+ return h+'</div>'+(edition?"":marketNav(marketPage,list.length));
 }
 let trafficView="independent";
 function trafficNav(){return '<div class="row"><button data-traffic-view="independent" class="'+(trafficView==="independent"?"primary":"secondary")+'">Independent visits</button><button data-traffic-view="partners" class="'+(trafficView==="partners"?"primary":"secondary")+'">Airline partners</button></div>'}
@@ -364,6 +381,103 @@ function progressionHtml(t){
  if(b.certification){const job=s.jobs.find(j=>j.id==="internationalcert");return '<div class="card expansion-card"><div class="row"><b>'+(b.internationalcert?"International airport":"International certification")+'</b><span class="tag">'+fmt(rep)+' reputation</span></div><small>1 per completed flight · 5 per unique airport · 10 per fulfilled contract · goal rewards</small><div class="details"><span>✓ Commercial certification</span><span>'+(rep>=500?"✓":"○")+' Reputation 500</span><span>'+((b.commercial||0)>=2||(b.freight||0)>=2?"✓":"○")+' Passenger OR cargo level 2</span></div><small>'+(b.internationalcert?'Certified · international aircraft and long-distance board opportunities unlocked':job?'Inspection completes in '+timeText(job.end-t):'180M AC · eight-hour inspection')+'</small></div>'}
  return '<div class="card expansion-card"><div class="row"><b>'+ (b.certification?"Commercial airport":"Commercial certification")+'</b><span class="tag">'+fmt(rep)+' reputation</span></div><small>1 per completed flight · 5 per unique airport · 10 per fulfilled contract · goal rewards. Existing records count automatically.</small><div class="details"><span>'+(b.run>=8?"✓":"○")+' Runway 8</span><span>'+(rep>=200?"✓":"○")+' Reputation 200</span><span>'+(b.commercial||b.freight?"✓":"○")+' Passenger OR cargo path</span></div><small>'+(b.certification?'Certified · aircraft unlock by reputation and facilities':cert?'Inspection completes in '+timeText(cert.end-t):'25M AC · two-hour inspection after requirements')+'</small></div>';
 }
+// Construction guidance is read-only. Plans use the same prices and prerequisites as construction.
+const GUIDE_GOALS=[["expansion","Airport expansion"],["aircraft","Aircraft unlocks"],["visitors","Visitor income"],["business","Business income"]];
+const FACILITY_PURPOSE={
+ run:["Expansion","Aircraft","Visitors"],terminal:["Aircraft income","Visitors","Expansion"],apron:["Stands","Visitors","Aircraft income"],ground:["Faster flights","Visitors"],tower:["Visitors","Build slots"],hangar:["Aircraft income","Aircraft"],ops:["Automation","Expansion"],museum:["Aircraft","Businesses","Visitors"],military:["Aircraft","Visitors"],cargo:["Aircraft","Visitors"],parking:["Businesses"],fuel:["Businesses"],cafe:["Businesses"],rental:["Businesses"],regional:["Expansion","Aircraft","Stands"],jetmaint:["Aircraft","Businesses"],authority:["Visitor fees"],retail:["Businesses"],lounge:["Businesses"],warehouse:["Businesses"],commercial:["Expansion","Aircraft","Visitors","Businesses"],freight:["Expansion","Aircraft","Visitors","Businesses"],certification:["Expansion","Aircraft"],projects:["Build slots"],routeoffice:["Contracts"],intlservices:["Expansion","Visitors","Businesses"],internationalcert:["Expansion","Aircraft"],passengerhub:["Airline partners","Visitors"],cargohub:["Airline partners","Visitors"],hotel:["Businesses"],mall:["Businesses"],premium:["Businesses"],logistics:["Businesses"],globalcert:["Expansion","Aircraft"],widegate:["Expansion","Aircraft","Stands"],globalfreight:["Expansion","Aircraft","Stands"],globalservices:["Visitors","Businesses"],research:["Research","Aircraft","Businesses"],aerospace:["Research","Expansion"]
+};
+function planTargets(state,targets){
+ const copy=p=>({build:{...p.build},steps:p.steps.slice(),cost:p.cost});
+ function ensure(p,id,target){
+  const b=buildingBy[id];if(!b||target>b.max)return false;
+  while((p.build[id]||0)<target){
+   const lv=p.build[id]||0,req={...b.requires};
+   if(id==="authority")req.run=lv+2;
+   if(id==="aerospace"&&lv>=1)req.research=3;
+   for(const [key,l] of Object.entries(req))if(!ensure(p,key,l))return false;
+   const branch={certification:1,internationalcert:2,globalcert:3}[id];
+   if(branch&&Math.max(p.build.commercial||0,p.build.freight||0)<branch){
+    const options=["commercial","freight"].map(key=>{const q=copy(p);return ensure(q,key,branch)?q:null}).filter(Boolean).sort((a,b)=>a.cost-b.cost||a.steps.length-b.steps.length);
+    if(!options.length)return false;Object.assign(p,options[0]);
+   }
+   const paid=state.jobs.some(j=>j.id===id&&j.level===lv+1),cost=paid?0:buildCost({...state,build:p.build},b);
+   p.steps.push({id,level:lv+1,cost});p.cost+=cost;p.build[id]=lv+1;
+  }
+  return true;
+ }
+ const p={build:{...state.build},steps:[],cost:0};
+ for(const [id,level] of targets)if(!ensure(p,id,level))return null;
+ return p;
+}
+function guideExpansion(state){
+ const b=state.build;
+ const milestones=[["run",2,"Local airport"],["run",4,"Regional airfield"],["regional",1,"Regional terminal"],["certification",1,"Commercial certification"],["internationalcert",1,"International certification"],["globalcert",1,"Global hub certification"]];
+ for(const [id,l,name] of milestones)if((b[id]||0)<l)return {goal:name,plan:planTargets(state,[[id,l]]),why:"Required for the next airport development milestone."};
+ if(Math.max(b.widegate||0,b.globalfreight||0)<3){
+  const plans=["widegate","globalfreight"].map(id=>({id,plan:planTargets(state,[[id,3]])})).filter(x=>x.plan).sort((a,b)=>a.plan.cost-b.plan.cost||a.plan.steps.length-b.plan.steps.length);
+  const next=plans[0];return {goal:"Global passenger or freight terminal 3",plan:next?.plan,why:"Either branch qualifies for future spaceport preparation; this is the lower remaining construction cost."};
+ }
+ if((b.research||0)<3)return {goal:"Aerospace research center 3",plan:planTargets(state,[["research",3]]),why:"Unlock research aircraft and complete spaceport preparation."};
+ if((b.aerospace||0)<2)return {goal:"Aerospace test facilities 2",plan:planTargets(state,[["aerospace",2]]),why:"Research flights are required for each test-facility level."};
+ return {goal:"Spaceport preparations",message:"All current construction milestones are complete. Spaceport development arrives in a future update."};
+}
+function aircraftPlan(state,m){
+ const req={run:m.run||1,...m.requires};for(const id of ["museum","military","cargo"])if(m[id])req[id]=Math.max(req[id]||0,m[id]);
+ return planTargets(state,Object.entries(req));
+}
+function guideAircraft(state){
+ const candidates=MODELS.filter(m=>requirement(state,m)).map(m=>({m,plan:aircraftPlan(state,m)})).filter(x=>x.plan);
+ if(!candidates.length)return {goal:"Aircraft unlocks",message:"Every aircraft model is unlocked. Visit Market to add to your fleet.",market:true};
+ const usable=candidates.filter(({m})=>!m.commercial||reputation(state)>=(m.global?2500+(m.level-1)*750:(m.international?500:200)+(m.level-1)*150));
+ const best=(usable.length?usable:candidates).sort((a,b)=>a.plan.cost-b.plan.cost||a.m.price-b.m.price)[0],m=best.m;
+ return {goal:"Unlock "+m.name,plan:best.plan,why:"Lowest remaining construction cost for a locked aircraft model. "+fmt(m.range)+" mi range · "+m.speed+" mph.",message:!best.plan.steps.length?"Requires "+requirement(state,m)+". Continue flying to unlock this model.":null};
+}
+function nextFacilityState(state,id){return {...state,build:{...state.build,[id]:(state.build[id]||0)+1}}}
+function guideIncome(state,kind){
+ const visitor=kind==="visitors",metric=visitor?independentVisitorHourly:facilityHourly,base=metric(state);
+ const candidates=BUILDINGS.filter(b=>b.max>(state.build[b.id]||0)&&!state.jobs.some(j=>j.id===b.id)&&!buildRequirement(state,b)).map(b=>{
+  const gain=metric(nextFacilityState(state,b.id))-base,cost=buildCost(state,b);
+  return {b,gain,cost};
+ }).filter(x=>x.gain>.01&&x.cost>0).sort((a,b)=>b.gain/b.cost-a.gain/a.cost||a.cost-b.cost);
+ if(candidates.length){const x=candidates[0];return {goal:visitor?"Best visitor income return":"Best business base-income return",plan:planTargets(state,[[x.b.id,(state.build[x.b.id]||0)+1]]),why:(visitor?"Estimated independent visitor income":"Estimated steady business income")+" increases by "+compactAC(x.gain)+" AC/hr. "+(visitor?"Partner agreements are separate.":"Traffic sales are additional."),gain:x.gain};}
+ if(visitor){
+  const gate=["passengerhub","cargohub"].filter(id=>(state.build[id]||0)<buildingBy[id].max).map(id=>({id,plan:planTargets(state,[[id,(state.build[id]||0)+1]])})).filter(x=>x.plan).sort((a,b)=>a.plan.cost-b.plan.cost)[0];
+  if(gate)return {goal:"More visiting airlines",plan:gate.plan,why:"Adds an airline agreement slot; income begins after you sign a partnership."};
+ }
+ return {goal:visitor?"Visitor income":"Business income",message:visitor?"No immediate higher independent-visitor return. Check airline partnerships or follow the expansion guide.":"No immediate base-income upgrade available. Follow the expansion guide to unlock more businesses."};
+}
+let guideFocus="expansion",guideCache={key:"",result:null};
+function buildAdvice(state,focus){
+ // Reputation thresholds, job presence and activity gates affect the results, not individual flight earnings.
+ const rep=reputation(state),bands=[200,350,500,650,800,2500,3250,4000].filter(n=>rep>=n).length,activity=BUILDINGS.filter(b=>b.activity).map(b=>Object.entries(b.activity).every(([key,n])=>(state.activity?.[key]||0)>=n));
+ const key=JSON.stringify([focus,state.home,state.build,state.jobs.map(j=>[j.id,j.level]),bands,activity,researchTrips(state)>=10,researchTrips(state)>=30,!!state.study]);
+ if(guideCache.key!==key){guideCache={key,result:focus==="aircraft"?guideAircraft(state):focus==="visitors"||focus==="business"?guideIncome(state,focus):guideExpansion(state)}}
+ return guideCache.result;
+}
+function guidanceHtml(t){
+ const g=buildAdvice(s,guideFocus),step=g?.plan?.steps[0],b=step&&buildingBy[step.id],job=step&&s.jobs.find(j=>j.id===step.id),req=b&&!job?buildRequirement(s,b):"",cost=b&&!job?buildCost(s,b):0;
+ let h='<section class="buildGuide"><div class="guideTop"><div><b>What to build next</b><small>'+esc(g.goal)+'</small></div>'+selector("guideFocus","Development goal",GUIDE_GOALS,guideFocus)+'</div>';
+ if(step){
+  let status=job?'In progress · '+timeText(job.end-t):req?"Requires "+req:s.credits<cost?"Save "+compactAC(cost-s.credits)+" more AC":s.jobs.length>=slots(s)?"Waiting for a construction slot":"Ready to build";
+  let explanation=g.why;
+  if(step.id!==g.plan.steps.at(-1).id||step.level!==g.plan.steps.at(-1).level)explanation="Prerequisite for "+g.goal.toLowerCase()+". "+explanation;
+  h+='<div class="guideRecommendation"><div><b>'+esc(b.name)+' '+step.level+'</b><small>'+esc(explanation)+'</small><small class="guideStatus">'+esc(status)+(job?'':' · '+compactAC(cost)+' AC · '+timeText(buildTime(s,b)))+'</small></div><button data-guide-build="'+b.id+'">'+(job?"View project":"View upgrade")+'</button></div>';
+  if(g.plan.steps.length>1){const next=g.plan.steps.slice(1,4).map(q=>buildingBy[q.id].name+" "+q.level).join(" → ");h+='<small class="guidePath">Then: '+esc(next)+(g.plan.steps.length>4?' · +'+(g.plan.steps.length-4)+' steps':'')+'</small>';}
+ }else h+='<div class="guideRecommendation"><small>'+esc(g.message||"No construction required right now.")+'</small>'+(g.market?'<button data-fleet-market>Market</button>':'')+'</div>';
+ return h+'</section>';
+}
+function facilityEffects(b,l){
+ const next=nextFacilityState(s,b.id),oldCampus=campus(s.build),newCampus=campus(next.build),effects=[];
+ if(newCampus.w>oldCampus.w||newCampus.h>oldCampus.h)effects.push("Campus expands");
+ const owned=ownedCapacity(next.build)-ownedCapacity(s.build),guest=visitorCapacity(next.build)-visitorCapacity(s.build),projects=slots(next)-slots(s);
+ if(owned>0)effects.push("+"+owned+" owned stands");if(guest>0)effects.push("+"+guest+" visitor stands");if(projects>0)effects.push("+"+projects+" construction slot"+(projects>1?"s":""));
+ const models=MODELS.filter(m=>requirement(s,m)&&!requirement(next,m));
+ if(models.length)effects.push("Unlocks "+models.length+" aircraft: "+models.slice(0,3).map(m=>m.name).join(", ")+(models.length>3?" +"+(models.length-3)+" more":""));
+ const visitors=independentVisitorHourly(next)-independentVisitorHourly(s),business=facilityHourly(next)-facilityHourly(s);
+ if(visitors>.05)effects.push("Est. +"+compactAC(visitors)+" AC/hr independent visitors");
+ if(business>.05)effects.push("Est. +"+compactAC(business)+" AC/hr steady businesses");
+ return effects;
+}
 const BUILD_CATEGORIES=[["all","All facilities"],["infrastructure","Airport"],["business","Businesses"],["regional","Regional"],["commercial","Commercial"],["global","Global & research"]];
 const BUILD_SORTS=[["recommended","Ready first"],["cost","Cost: low to high"],["cost-desc","Cost: high to low"],["time","Time: shortest first"],["time-desc","Time: longest first"],["level","Level: lowest first"],["level-desc","Level: highest first"]];
 let buildSort="recommended",buildStatus="unfinished",buildDetailsId="",buildMilestones=false;
@@ -392,6 +506,7 @@ function sortConstruction(rows,sort=buildSort){
 function buildDetails(r,t){
  const {b,l,j,req,max,future}=r;
  let h='<div class="cbDetail"><p>'+esc(b.info)+'</p>'+(!max&&!future&&!j?'<small>Next level ' + (l+1) + ' · ' + money(r.cost) + ' · ' + timeText(r.dur) + '</small>':"");
+ if(!max&&!future&&!j&&!req){const effects=facilityEffects(b,l);if(effects.length)h+='<div class="cbFacts cbEffects">'+effects.map(e=>'<span>'+esc(e)+'</span>').join("")+'</div>'}
  if(["apron","regional","commercial","freight","widegate","globalfreight"].includes(b.id))h+='<div class="cbFacts"><span>Owned stands: '+ownedCapacity(s.build)+(l<b.max?' · Next: '+ownedCapacity({...s.build,[b.id]:l+1})+' stands':"")+'</span></div>';
  if(b.id==="authority")h+='<small>Current contracts · '+(1+.38*l).toFixed(2)+'× visitor fees</small>';
  if(b.id==="museum"&&l)h+='<div class="row"><small>'+collectionCount(s,"Historical")+'/4 new historical aircraft</small><button data-museum>View exhibits</button></div>';
@@ -404,7 +519,7 @@ function constructionRow(r,t){
  const {b,l,j,max,future,req,cost,dur,ready}=r,open=buildDetailsId===b.id;
  const level=future?"—":j?l+" → "+j.level:l+" / "+b.max;
  const reason=req?"Requires "+req:!j&&!max&&!future&&!ready?(s.credits<cost?"Insufficient AC":"Construction slots full"):"";
- let h='<div class="cbItem" id="build-'+b.id+'"><div class="cbRow'+(j?' cbActive':max?' cbMax':future||req?' cbLocked':'')+'"><button class="cbName" data-build-details="'+b.id+'" aria-expanded="'+open+'"><span><b>'+esc(b.name)+'</b>'+(reason?'<small>'+esc(reason)+'</small>':'')+'</span><i aria-hidden="true">'+(open?'▴':'▾')+'</i></button><span class="cbLevel">'+level+'</span><span class="cbCost" title="'+(cost==null?'':money(cost))+'">'+(j?'Paid':max||future?'—':compactAC(cost)+' AC')+'</span><span class="cbTime">'+(j?timeText(j.end-t):max||future?'—':timeText(dur))+'</span>';
+ let h='<div class="cbItem" id="build-'+b.id+'"><div class="cbRow'+(j?' cbActive':max?' cbMax':future||req?' cbLocked':'')+'"><button class="cbName" data-build-details="'+b.id+'" aria-expanded="'+open+'"><span><b>'+esc(b.name)+'</b>'+(!max&&!future?'<small class="cbPurpose">'+esc((FACILITY_PURPOSE[b.id]||[]).slice(0,2).join(' · '))+'</small>':'')+(reason?'<small>'+esc(reason)+'</small>':'')+'</span><i aria-hidden="true">'+(open?'▴':'▾')+'</i></button><span class="cbLevel">'+level+'</span><span class="cbCost" title="'+(cost==null?'':money(cost))+'">'+(j?'Paid':max||future?'—':compactAC(cost)+' AC')+'</span><span class="cbTime">'+(j?timeText(j.end-t):max||future?'—':timeText(dur))+'</span>';
  if(j)h+='<span class="cbState cbWorking"><i class="bar"><i style="width:'+Math.max(0,Math.min(100,100*(t-j.start)/(j.end-j.start)))+'%"></i></i>Building</span>';
  else if(max)h+='<span class="cbState cbDone">✓ Max</span>';
  else if(future)h+='<span class="cbState">Future</span>';
@@ -420,6 +535,7 @@ function buildHtml(t){
  h+='<div class="cbControls">'+selector("buildView","Category",BUILD_CATEGORIES,buildView)+selector("buildSort","Sort facilities",BUILD_SORTS,buildSort)+selector("buildStatus","Show facilities",[["unfinished","Unfinished · "+complete+" hidden"],["available","Can build now"],["locked","Locked"],["all","All incl. completed"],["completed","Completed · "+complete]],buildStatus)+'</div>';
  h+='<div class="cbRow cbColumns"><span>Facility</span><span>Level</span><span>Cost</span><span>Time</span><span></span></div></div>';
  if(buildMilestones)h+='<div class="cbMilestones">'+progressionHtml(t)+'</div>';
+ if(buildStatus!=="completed")h+=guidanceHtml(t);
  if(active.length&&buildStatus!=="completed")h+='<div class="cbSection">In progress · '+active.length+'</div>'+list(active);
  h+='<div class="cbSection">'+(buildStatus==="completed"?"Completed facilities":"Facilities")+' · '+other.length+'</div>';
  if(other.length)h+=list(other);else h+='<p class="cbEmpty">'+(buildStatus==="completed"?"No completed facilities in this category.":buildStatus==="available"?"No upgrades can be started right now.":buildStatus==="locked"?"No locked facilities in this category.":"No unfinished facilities in this category.")+'</p>';
@@ -488,7 +604,7 @@ let fullscreenHelp=false;
 function fullscreenSettings(){if(installedDisplay())return '<div class="card"><b>Full Screen</b><p class="sub">Pixelport is open as a web app without browser navigation bars.</p><span class="tag">App display active</span></div>';const active=fullScreenActive(),available=canFullScreen();return '<div class="card"><b>Full Screen</b><p class="sub">'+(active?"Full-screen mode is active.":available?"Hide browser navigation and maximize your airport view.":"This browser may not support native full-screen. Play from your Home Screen for an app-like view.")+'</p><button data-fullscreen class="primary">'+(active?"Exit Full Screen":"Enter Full Screen")+'</button>'+((fullscreenHelp||!available)?'<p class="sub">On iPhone: open Pixelport in Safari, tap Share, choose Add to Home Screen, enable Open as Web App, then open the new Pixelport icon. Export your save first in case the installed app uses separate storage.</p>':"")+'</div>'}
 async function toggleFullscreen(){try{if(installedDisplay()){toast("Pixelport is already in app display mode");return}if(fullScreenActive()){const exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit){await exit.call(document);toast("Full screen exited")}}else if(canFullScreen()){const el=document.documentElement;const request=(typeof el.requestFullscreen==="function"&&document.fullscreenEnabled!==false)?el.requestFullscreen:el.webkitRequestFullscreen;await request.call(el);toast("Full screen enabled")}else{fullscreenHelp=true;toast("Use Add to Home Screen for full-screen play")}}catch(e){fullscreenHelp=true;toast("Full screen unavailable. Try the Home Screen option.")}finally{if(tab==="settings")renderPanel(true)}}
 for(const ev of ["fullscreenchange","webkitfullscreenchange"])document.addEventListener(ev,()=>{if(tab==="settings")renderPanel(true)});
-function settingsHtml(){return airportSlots()+fullscreenSettings()+'<div class="card"><b>Airport animation</b><p class="sub">Reduced motion hides ground traffic and pauses falling rain and snow. Aircraft and airport operations continue.</p><button data-ground-motion aria-pressed="'+reducedGroundMotion+'">Reduced motion: '+(reducedGroundMotion?'On':'Off')+'</button></div>'+opsSummary()+'<div class="card"><b>Screen layout</b><p class="sub">Portrait: hold your device upright for a dedicated airport overview and lower management panels. Landscape: rotate sideways for the full-width airport and side panels. The same save is used in both layouts.</p></div>'+'<div class="card"><b>Pixelport 0.7.0 — Careers &amp; Museum</b><p class="sub">Home: '+esc(airportBy[s.home].city)+' ('+s.home+'). Your progress saves in this browser, including offline elapsed time. '+(saveOK?"Local save available.":"Local save unavailable; use export.")+'</p><button data-income>Income report</button> <button data-save>Save now</button> <button data-export>Export save</button> <button data-import>Import save</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div class="card"><b>Airport weather</b><p class="sub">'+(weather.code===null?"Live data currently unavailable; displaying local day/night and clear weather.":"Live weather from Open-Meteo; visual effects only.")+' Local times use the selected airport time zone.</p><button data-weather>Refresh weather</button></div><div class="card"><b>Prototype notes</b><p class="sub">Aircraft stats and Aero Credit prices are game-balancing values. Real airport coordinates are approximate. No operating costs or paid currency. Construction, owned flights, visiting-aircraft and business income continue offline. The research plot is reserved for future versions.</p></div><div class="card"><button data-reset>Reset current slot</button><p class="sub">Only this airport is affected. Export first to keep it.</p></div>'}
+function settingsHtml(){return airportSlots()+fullscreenSettings()+'<div class="card"><b>Airport animation</b><p class="sub">Reduced motion hides ground traffic and pauses falling rain and snow. Aircraft and airport operations continue.</p><button data-ground-motion aria-pressed="'+reducedGroundMotion+'">Reduced motion: '+(reducedGroundMotion?'On':'Off')+'</button></div>'+opsSummary()+'<div class="card"><b>Screen layout</b><p class="sub">Portrait: hold your device upright for a dedicated airport overview and lower management panels. Landscape: rotate sideways for the full-width airport and side panels. The same save is used in both layouts.</p></div>'+'<div class="card"><b>Pixelport 0.7.1 — Fleet &amp; Construction Guide</b><p class="sub">Home: '+esc(airportBy[s.home].city)+' ('+s.home+'). Your progress saves in this browser, including offline elapsed time. '+(saveOK?"Local save available.":"Local save unavailable; use export.")+'</p><button data-income>Income report</button> <button data-save>Save now</button> <button data-export>Export save</button> <button data-import>Import save</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div class="card"><b>Airport weather</b><p class="sub">'+(weather.code===null?"Live data currently unavailable; displaying local day/night and clear weather.":"Live weather from Open-Meteo; visual effects only.")+' Local times use the selected airport time zone.</p><button data-weather>Refresh weather</button></div><div class="card"><b>Prototype notes</b><p class="sub">Aircraft stats and Aero Credit prices are game-balancing values. Real airport coordinates are approximate. No operating costs or paid currency. Construction, owned flights, visiting-aircraft and business income continue offline. Spaceport development is a future release.</p></div><div class="card"><button data-reset>Reset current slot</button><p class="sub">Only this airport is affected. Export first to keep it.</p></div>'}
 $("panelBody").addEventListener("change",e=>{const id=e.target.id,val=e.target.value;
  if(id==="fleetOrder"){fleetOrder=val;fleetPage=0;renderPanel();return}
  if(id==="careerTitle"){if(setCareerTitle(s,val)){persist();updateHud(now())}renderPanel(true);return}
@@ -497,6 +613,7 @@ $("panelBody").addEventListener("change",e=>{const id=e.target.id,val=e.target.v
  if(id==="buildStatus"){buildStatus=val;buildDetailsId="";previewId="";renderPanel();return}
  if(["boardSort","boardRegion","boardFilter"].includes(id)){picks.clear();expandedPlane=null}
  if(id==="batchScope"){batchScope=val;renderPanel();return}
+ if(id==="guideFocus"){guideFocus=val;renderPanel(true);return}
  if(id==="batchStrategy"){batchStrategy=val;renderPanel(true);return}
  if(id==="boardFilter"){boardFilter=val;showFilters=false;renderPanel();return}
  if(id==="boardRegion"){boardRegion=val;showFilters=false;renderPanel();return}
@@ -515,10 +632,17 @@ $("panelBody").addEventListener("change",e=>{const id=e.target.id,val=e.target.v
  if(id==="mapStatus"){mapStatus=val;mapAirport="";renderPanel(true);return}
  if(id==="mapAirport"){mapAirport=val;renderPanel(true);return}
  if(id==="passportCountry"){passportCountry=val;renderPanel(true);return}
-if(e.target.id==="boardSort"){boardSort=e.target.value;try{localStorage.setItem("pixelport-sort",boardSort)}catch{}renderPanel()}if(e.target.id==="passportSort"){passportSort=e.target.value;renderPanel()}if(e.target.id==="passportRegion"){passportRegion=e.target.value;renderPanel()}if(e.target.id==="passportSearch"){passportSearch=e.target.value}if(e.target.id==="ownedFilter"){ownedFilter=e.target.value;fleetPage=0;renderPanel()}if(e.target.id==="marketFilter"){marketFilter=e.target.value;renderPanel()}if(e.target.id==="collectionFilter"){collectionFilter=e.target.value;renderPanel()}if(e.target.id==="strategy"){s.strategy=e.target.value;persist();renderPanel(true)}if(e.target.id==="importFile"&&e.target.files[0]){const importing=currentSlot;e.target.files[0].text().then(txt=>{try{let v=JSON.parse(txt);if(v.version!==1||!airportBy[v.home]||!v.planes?.length||!v.planes.every(p=>modelBy[p.model])||!v.build||!Array.isArray(v.jobs)||(v.traffic&&!hasTraffic(v))||!validCareerSave(v))throw Error();if(importing!==currentSlot||!confirm("Replace slot "+currentSlot+" with "+v.home+"?"))return;if(selectAirport(currentSlot,v))toast("Save imported")}catch(e){toast("Invalid Pixelport save")}})}});
+if(e.target.id==="boardSort"){boardSort=e.target.value;try{localStorage.setItem("pixelport-sort",boardSort)}catch{}renderPanel()}if(e.target.id==="passportSort"){passportSort=e.target.value;renderPanel()}if(e.target.id==="passportRegion"){passportRegion=e.target.value;renderPanel()}if(e.target.id==="passportSearch"){passportSearch=e.target.value}if(e.target.id==="ownedFilter"){ownedFilter=e.target.value;fleetPage=0;renderPanel()}if(e.target.id==="marketFilter"){marketFilter=e.target.value;marketPage=0;renderPanel()}if(e.target.id==="collectionFilter"){collectionFilter=e.target.value;renderPanel()}if(e.target.id==="strategy"){s.strategy=e.target.value;persist();renderPanel(true)}if(e.target.id==="importFile"&&e.target.files[0]){const importing=currentSlot;e.target.files[0].text().then(txt=>{try{let v=JSON.parse(txt);if(v.version!==1||!airportBy[v.home]||!v.planes?.length||!v.planes.every(p=>modelBy[p.model])||!v.build||!Array.isArray(v.jobs)||(v.traffic&&!hasTraffic(v))||!validCareerSave(v))throw Error();if(importing!==currentSlot||!confirm("Replace slot "+currentSlot+" with "+v.home+"?"))return;if(selectAirport(currentSlot,v))toast("Save imported")}catch(e){toast("Invalid Pixelport save")}})}});
 $("panelBody").addEventListener("click",e=>{const pin=e.target.closest("[data-map-airport]");if(pin?.dataset?.mapAirport&&s){mapAirport=pin.dataset.mapAirport;renderPanel(true);return}
  const b=e.target.closest("button");if(!b||b.disabled||!s)return;const d=b.dataset,t=now();advance(s,t);
  if(d.slot){switchSlot(+d.slot);return}
+ if(d.guideBuild){openConstructionFor(d.guideBuild);return}
+ if("fleetMarket" in d){fleetTab="market";marketPage=0;marketQuery="";marketFilter="all";setTab("fleet");return}
+ if("fleetDeliveries" in d){ownedFilter="delivering";ownedGroup="all";fleetPage=0;renderPanel();return}
+ if(d.marketPage){marketPage=Math.max(0,marketPage+Number(d.marketPage));renderPanel();return}
+ if("marketSearch" in d){marketQuery=$("marketSearch")?.value||"";marketPage=0;renderPanel();return}
+ if("marketClear" in d){marketQuery="";marketPage=0;renderPanel();return}
+ if("collectionCatalog" in d){collectionView="catalog";setTab("collection");return}
  if(d.collectionView){collectionView=d.collectionView;renderPanel();return}
  if("careerGoals" in d){passportTab="achievements";setTab("passport");return}
  if(d.claimGoal){toast(claimCareerGoal(s,d.claimGoal,t)?"Goal reward claimed":"Goal is not available");persist();updateHud(t);renderPanel(true);return}
@@ -589,15 +713,15 @@ $("panelBody").addEventListener("click",e=>{const pin=e.target.closest("[data-ma
  else if(d.groupPage){groupPage=Math.max(0,groupPage+Number(d.groupPage));renderPanel(true);return}
  else if(d.passCountry){passportTab="map";mapCountry=d.passCountry;mapRegion="all";mapStatus="all";mapAirport=COUNTRIES.find(([code])=>code===d.passCountry)?.[1].find(a=>a.code!==s.home)?.code||"";renderPanel();return}
  else if(d.dispatch){if(manualDispatch(s,selection,d.dispatch,t)){picks.delete(selection);if(expandedPlane===selection)expandedPlane=null;toast("Departed for "+airportBy[d.dispatch].city+" · +5%");selection=s.planes.find(manualReady)?.id||selection;persist()}else toast("Flight no longer available");}
- else if("globalMarket" in d){marketFilter="global";fleetTab="market";renderPanel();return} else if("international" in d){marketFilter="international";fleetTab="market";renderPanel();return} else if("commercial" in d){marketFilter="commercial";fleetTab="market";renderPanel();return} else if(d.buy){if(buy(s,d.buy,d.edition==="true",t)){toast(modelBy[d.buy].name+(s.planes.at(-1)?.phase==="delivering"?" ordered · "+timeText(modelBy[d.buy].delivery):s.planes.at(-1)?.phase==="holding"?" purchased · awaiting delivery":" added to fleet"));persist()}else toast("Not available");}
+ else if("globalMarket" in d){marketFilter="global";fleetTab="market";marketQuery="";marketPage=0;renderPanel();return} else if("international" in d){marketFilter="international";fleetTab="market";marketQuery="";marketPage=0;renderPanel();return} else if("commercial" in d){marketFilter="commercial";fleetTab="market";marketQuery="";marketPage=0;renderPanel();return} else if(d.buy){if(buy(s,d.buy,d.edition==="true",t)){toast(modelBy[d.buy].name+(s.planes.at(-1)?.phase==="delivering"?" ordered · "+timeText(modelBy[d.buy].delivery):s.planes.at(-1)?.phase==="holding"?" purchased · awaiting delivery":" added to fleet"));persist()}else toast("Not available");}
  else if("buildMilestones" in d){buildMilestones=!buildMilestones;renderPanel(true);return}
  else if(d.buildDetails){buildDetailsId=buildDetailsId===d.buildDetails?"":d.buildDetails;previewId="";renderPanel(true);if(buildDetailsId)$("build-"+buildDetailsId)?.scrollIntoView?.({block:"nearest"});return}
  else if(d.preview){buildDetailsId=d.preview;previewId=previewId===d.preview?"":d.preview;renderPanel(true);return}
  else if(d.build){if(startBuild(s,d.build,t)){toast(buildingBy[d.build].name+" construction started");buildDetailsId="";previewId="";persist();updateHud(t);renderPanel();return}else toast("Cannot start construction");}
  else if("museum" in d){collectionView="museum";setTab("collection");return}
- else if("aviation" in d){fleetTab="market";marketFilter="aviation";setTab("fleet");return}
- else if("newmarket" in d){fleetTab="market";marketFilter="regional";setTab("fleet");return}
- else if(d.fleetTab){fleetTab=d.fleetTab;fleetPage=0;archivePage=0;saleMode=false;saleSelection.clear();renderPanel();return}
+ else if("aviation" in d){fleetTab="market";marketFilter="aviation";marketQuery="";marketPage=0;setTab("fleet");return}
+ else if("newmarket" in d){fleetTab="market";marketFilter="regional";marketQuery="";marketPage=0;setTab("fleet");return}
+ else if(d.fleetTab){fleetTab=d.fleetTab;fleetPage=0;marketPage=0;marketQuery="";archivePage=0;saleMode=false;saleSelection.clear();renderPanel();return}
  else if(d.choosePlane){setTab("board",+d.choosePlane);return}
  else if(d.pass){passportTab=d.pass;renderPanel();return}
  else if(d.region){passportRegion=d.region;passportCountry="all";passportTab="visited";passportSearch="";renderPanel();return}
@@ -614,8 +738,8 @@ $("panelBody").addEventListener("click",e=>{const pin=e.target.closest("[data-ma
  updateHud(t);renderPanel(true);
 });
 $("panelBody").addEventListener("input",e=>{if(e.target.id==="aircraftNickname")careerNameDraft=e.target.value;if(e.target.id==="airSearch")collectionQuery=e.target.value;if(e.target.id==="passportSearch")passportSearch=e.target.value;if(e.target.id==="newGroupName")newGroupDraft=e.target.value;if(e.target.id==="groupName")groupNameDraft=e.target.value});
-$("panelBody").addEventListener("keydown",e=>{if(e.target.id==="airSearch"&&e.key==="Enter"){collectionQuery=e.target.value;renderPanel()}if(e.target.id==="passportSearch"&&e.key==="Enter"){passportSearch=e.target.value;renderPanel()}});
-$("portraitDashboard")?.addEventListener("click",e=>{const b=e.target.closest("[data-dash]");if(!b||!s)return;if(["regional","commercial","international","global"].includes(b.dataset.dash)){fleetTab="market";marketFilter=b.dataset.dash;setTab("fleet")}else if(b.dataset.dash==="queue"){setTab("board",null,"queue")}else setTab(b.dataset.dash)});
+$("panelBody").addEventListener("keydown",e=>{if(e.target.id==="marketSearch"&&e.key==="Enter"){e.preventDefault();marketQuery=e.target.value;marketPage=0;renderPanel()}if(e.target.id==="airSearch"&&e.key==="Enter"){collectionQuery=e.target.value;renderPanel()}if(e.target.id==="passportSearch"&&e.key==="Enter"){passportSearch=e.target.value;renderPanel()}});
+$("portraitDashboard")?.addEventListener("click",e=>{const b=e.target.closest("[data-dash]");if(!b||!s)return;if(["regional","commercial","international","global"].includes(b.dataset.dash)){fleetTab="market";marketFilter=b.dataset.dash;marketPage=0;marketQuery="";setTab("fleet")}else if(b.dataset.dash==="queue"){setTab("board",null,"queue")}else setTab(b.dataset.dash)});
 window.addEventListener("resize",()=>{if(s&&tab==="airport")renderPortraitDashboard(now(),revenueSummary(s,now()))});
 window.addEventListener("pagehide",()=>{if(s){advance(s,now());persist()}});document.addEventListener("visibilitychange",()=>{activityAt=now();if(s){advance(s,now());persist();if(!document.hidden){updateHud(now());renderPanel(true)}}});
 startAirportArt();
