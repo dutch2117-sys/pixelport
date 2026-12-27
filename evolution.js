@@ -210,11 +210,11 @@ function bindMapCamera(canvas){
  cam.setViewport=(bounds,width,height,adaptive=false)=>{
   k=bounds;w=width;h=height;const key=[k.w,k.h,w,h].join(":");
   if(adaptive&&auto&&key!==lastLayout){
-   // Wide phone screens have limited vertical room. Start enlarged on expanded campuses;
-   // keep the original airfield in view and let the user drag down to new districts.
-   const fit=Math.min(w/k.w,h/k.h);
-   cam.zoom=k.w>ART_W&&w/h>2.3?Math.max(1,Math.min(3,w/k.w/fit)):1;
-   cam.cx=ART_W/2;cam.cy=ART_H/2;
+   // Use a proportional cover camera by default; no stretched campus or dark bars.
+   // The user can pinch, pan, or choose Fit in the navigation drawer.
+   const fit=Math.min(w/k.w,h/k.h),cover=Math.max(w/k.w,h/k.h);
+   cam.zoom=cover/fit;
+   cam.cx=ART_W/2;cam.cy=k.h/2;
   }
   lastLayout=key;return update()
  };
@@ -223,7 +223,7 @@ function bindMapCamera(canvas){
   return [(e.clientX-r.left)*w/(r.width||w),(e.clientY-r.top)*h/(r.height||h)];
  }
  function zoom(f,x=w/2,y=h/2){
-  auto=false;const z=clamp(f,1,Math.max(3,Math.min(6,Math.max(w/k.w,h/k.h)/cam.fit))),oldScale=cam.scale;
+  auto=false;const z=clamp(f,1,Math.max(3,Math.max(w/k.w,h/k.h)/cam.fit*1.5)),oldScale=cam.scale;
   const ax=(x-cam.x)/oldScale-k.edge,ay=(y-cam.y)/oldScale;
   cam.zoom=z;const scale=cam.fit*z;
   cam.cx=ax+(w/2-x)/scale;cam.cy=ay+(h/2-y)/scale;update();

@@ -23,9 +23,8 @@ setTab("passport");passportTab="visited";renderPanel();A($( "panelBody").innerHT
 persist();A.equal(JSON.parse(localStorage.getItem(SAVE_KEY)).facilities.earned.parking,s.facilities.earned.parking);
 console.log("PASS 0.2.2 UI: route decision labels/sort, business construction/payback, income report, Passport sorting, save");
 
-// Mobile portrait dashboard and regional purchase/navigation.
-setTab("airport");A($("portraitDashboard").innerHTML.includes("Regional aircraft collection"));A($("portraitDashboard").innerHTML.includes("Ready to dispatch"));
-$("portraitDashboard").listeners.click({target:{closest:()=>({dataset:{dash:"regional"}})}});A.equal(tab,"fleet");A.equal(marketFilter,"regional");A($( "panelBody").innerHTML.includes("King Air 350"));A($( "panelBody").innerHTML.includes("Airbus A220-100"));A(!$( "panelBody").innerHTML.includes('data-buy="c172"'));
+// Full-screen navigation and regional purchase.
+setTab("airport");A($("panel").hidden);A($("nav").hidden);$("menuToggle").onclick();A(!$("nav").hidden);A(!$("navBackdrop").hidden);$("nav").listeners.click({target:{closest:()=>({dataset:{tab:"fleet"}})}});A.equal(tab,"fleet");A($("nav").hidden);A(!$("panel").hidden);fleetTab="market";marketFilter="regional";renderPanel();A($("panelBody").innerHTML.includes("King Air 350"));A($("panelBody").innerHTML.includes("Airbus A220-100"));A(!$("panelBody").innerHTML.includes('data-buy="c172"'));
 Object.assign(s.build,{run:4,terminal:2});s.credits=1000000;renderPanel();
 $("panelBody").listeners.click({target:{closest:()=>({dataset:{buy:"kingair",edition:"false"},disabled:false})}});A(s.owned.kingair);
 $("panelBody").listeners.change({target:{id:"marketFilter",value:"jet"}});A.equal(marketFilter,"jet");A($( "panelBody").innerHTML.includes('data-buy="erj145"'));A(!$( "panelBody").innerHTML.includes('data-buy="kingair"'));
@@ -101,7 +100,7 @@ $("fleetBadge").onclick();A.equal(tab,"board");A.equal(flightView,"queue");A($("
 move(started+120000+HOUR_MS);tick();A(holdingEarned(s)>0);
 setTab("income");A($("panelBody").innerHTML.includes("Holding aircraft"));A(!$("panelBody").innerHTML.includes("NaN"));
 setTab("fleet");click({fleetTab:"groups"});newGroupDraft="Manual fleet";click({createGroup:""});change("groupAuto","off");A.equal(s.groups[0].autoDispatch,false);
-setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.7.1"));
+setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.7.2"));
 const oldMotion=reducedGroundMotion;click({groundMotion:""});A.equal(reducedGroundMotion,!oldMotion);click({groundMotion:""});A.equal(reducedGroundMotion,oldMotion);
 setTab("board",s.planes[0].id);const firstRoute=options(s,s.planes[0],Date.now())[0];click({dispatch:firstRoute.code});A.equal(waitingPlane.phase,"ready");A.equal(s.flights,1);A.equal(groundStatus(s).queued,0);
 setTab("board");click({flightView:"queue"});A($("panelBody").innerHTML.includes("No aircraft waiting"));
@@ -178,7 +177,7 @@ s=initial("PEA",Date.now());s.seed=42;s.credits=1e10;for(const b of BUILDINGS)s.
 setTab("traffic");click({trafficView:"partners"});A($("panelBody").innerHTML.includes("Airline proposals"));
 const po=partnerOffers(s,Date.now()).find(x=>x.kind==="passenger");click({partnerSign:po.id});A.equal(s.partners.agreements.length,1);A($("panelBody").innerHTML.includes("Auto-renew off"));click({partnerAuto:po.airline});A(s.partners.agreements[0].auto);
 setTab("income");A($("panelBody").innerHTML.includes("Including airline partnerships"));click({activity:""});A($("panelBody").innerHTML.includes("Passengers served"));setTab("build");change("buildView","commercial");A(!$("panelBody").innerHTML.includes('id="build-logistics"'));change("buildStatus","completed");A($("panelBody").innerHTML.includes("Logistics district"));
-setTab("traffic");click({partnerStop:po.airline});A.equal(s.partners.agreements.length,0);
+setTab("partners");click({partnerStop:po.airline});A.equal(s.partners.agreements.length,0);
 console.log("PASS 0.6.5–0.6.6 UI airline offers, signing, renewal, ending, activity report and district construction");
 
 // Construction Board: maxed facilities hidden, compact rows, sorting, active jobs, details and deep links.
@@ -221,6 +220,12 @@ setTab("fleet");click({fleetTab:"market"});change("marketFilter","all");A(!$("pa
 $("panelBody").listeners.keydown({target:{id:"marketSearch",value:"A380"},key:"Enter",preventDefault(){}});A.equal(marketPage,0);A.equal(($("panelBody").innerHTML.match(/data-buy=/g)||[]).length,1);A($("panelBody").innerHTML.includes("Airbus A380-800"));click({marketClear:""});A.equal(marketQuery,"");A.equal(($("panelBody").innerHTML.match(/data-buy=/g)||[]).length,20);
 const late=initial("PEA",Date.now());for(const b of BUILDINGS)late.build[b.id]=b.max;late.build.aerospace=1;late.flights=8000;const prep=guideExpansion(late);A.equal(prep.plan.steps[0].id,"aerospace");A(buildRequirement(late,buildingBy.aerospace).includes("30 completed research flights"));
 console.log("PASS 0.7.1 guide dependency chain, active job, all four goal modes, exact upgrade effects, market paging and search, late research gate, no mutation");
+// Release 0.7.2: drawer direct links, close behavior, partnership kind switch, agreement access.
+setTab("airport");$("menuToggle").onclick();A.equal($("menuToggle").attrs["aria-expanded"],"true");$("navBackdrop").onclick();A($("nav").hidden);
+for(const name of ["board","fleet","build","partners","traffic","passport","collection","income","settings"]){$("menuToggle").onclick();$("nav").listeners.click({target:{closest:()=>({dataset:{tab:name}})}});A.equal(tab,name);A(!$("panel").hidden);A($("nav").hidden);$("closePanel").onclick();A.equal(tab,"airport");A($("panel").hidden)}
+s=initial("PEA",Date.now());Object.assign(s.build,{run:8,commercial:3,freight:3,regional:3,terminal:6,cargo:4,jetmaint:4,passengerhub:2,cargohub:2,certification:1,internationalcert:1});s.flights=6000;s.operations.autoDispatch=false;advance(s,Date.now());const beforeNav=JSON.stringify(s);setTab("partners");A($("panelBody").innerHTML.includes('data-partner-kind="passenger"'));A($("panelBody").innerHTML.includes("2 agreements"));const pOffer=partnerOffers(s,Date.now()).find(x=>x.kind==="passenger"),cOffer=partnerOffers(s,Date.now()).find(x=>x.kind==="cargo");A(pOffer&&cOffer);A($("panelBody").innerHTML.includes(pOffer.id));A(!$("panelBody").innerHTML.includes(cOffer.id));click({partnerKind:"cargo"});A($("panelBody").innerHTML.includes(cOffer.id));A(!$("panelBody").innerHTML.includes(pOffer.id));A.equal(beforeNav,JSON.stringify(s));click({partnerSign:cOffer.id});A.equal(s.partners.agreements[0].kind,"cargo");click({partnerAuto:cOffer.airline});A(s.partners.agreements[0].auto);click({partnerKind:"passenger"});click({partnerSign:pOffer.id});A.equal(s.partners.agreements.length,2);setTab("income");A($("panelBody").innerHTML.includes("Manage partnerships"));click({trafficView:"partners"});A.equal(tab,"partners");click({partnerBuild:"passengerhub"});A.equal(tab,"build");A.equal(buildDetailsId,"passengerhub");
+console.log("PASS 0.7.2 drawer routes, full-screen panel close, two partnership types, sign/renew and gate upgrade links");
+
 
 
 

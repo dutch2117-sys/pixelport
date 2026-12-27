@@ -26,6 +26,7 @@ for(const id of ["globalcert","widegate","globalfreight","globalservices","resea
 s.planes=Array.from({length:48},(_,i)=>({model:MODELS[i%24].id,id:i+1,phase:"ready",due:due+DAY_MS}));
 frameAt(due+3600300,800);shot("hub.png");assert.equal(campus(s.build).stage,2);
 const k=campus(s.build),p=FRONT_PLOTS.terminal;
+world.events.wheel({clientX:ART_W/2,clientY:ART_H/2,deltaY:5000,preventDefault(){}});
 const fit=airportCameraLayout(k,ART_W,ART_H);
 const probe={clientX:fit.x+(p.x+p.w/2+k.edge)*fit.scale,clientY:fit.y+(p.y+p.h-20)*fit.scale};
 world.events.wheel({...probe,deltaY:-350,preventDefault(){}});
@@ -128,7 +129,7 @@ console.log("PASS 0.6.7 static museum display and no active-stand occupancy");
    assert(cam.zoom>1);assert(Math.abs(cam.sw/k.w-cam.sh/k.h)<1e-9);
    mock.width=h;mock.height=w;cam.setViewport(k,h,w);testPoint();assert(cam.zoom>1);
    mock.events.wheel({...evt(768,k.h/2),deltaY:5000,preventDefault(){}});assert.equal(cam.zoom,1);testPoint();
-   cam.resetAuto();mock.width=w;mock.height=h;cam.setViewport(k,w,h,true);assert.equal(cam.zoom>1,k.w>ART_W&&w/h>2.3);
+   cam.resetAuto();mock.width=w;mock.height=h;cam.setViewport(k,w,h,true);assert(cam.sw>=w-1e-6&&cam.sh>=h-1e-6);assert(Math.abs(cam.sw/k.w-cam.sh/k.h)<1e-9);
    mock.events.wheel({...evt(768,k.h/2),deltaY:5000,preventDefault(){}});cam.setViewport(k,w,h,true);assert.equal(cam.zoom,1);
   }
  }
@@ -138,8 +139,8 @@ console.log("PASS 0.6.7 static museum display and no active-stand occupancy");
  s=partnerState;setTime(s.last);cb.shift()(2400);shot("mobile-hub-default.png");
  world.events.wheel({clientX:466,clientY:155,deltaY:5000,preventDefault(){}});cb.shift()(2500);shot("mobile-hub-fit.png");
  const before=JSON.stringify(s);world.events.wheel({clientX:466,clientY:155,deltaY:-650,preventDefault(){}});cb.shift()(2700);shot("mobile-hub-explore.png");assert.equal(JSON.stringify(s),before);
- world.events.wheel({clientX:466,clientY:155,deltaY:5000,preventDefault(){}});setViewport(390,183);cb.shift()(3000);shot("mobile-portrait.png");
- assert.equal(world.width,390);assert.equal(world.height,183);
+ world.events.wheel({clientX:466,clientY:155,deltaY:5000,preventDefault(){}});setViewport(390,720);cb.shift()(3000);shot("mobile-portrait.png");
+ assert.equal(world.width,390);assert.equal(world.height,720);
  console.log("PASS 0.6.8.1 uniform overview, zoom, rotation and plot transforms at five viewport sizes for four airport development stages");
 }
 

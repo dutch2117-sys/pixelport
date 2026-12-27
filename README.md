@@ -1,9 +1,11 @@
-# Pixelport 0.7.1 — Compact Fleet & Construction Guide
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.7.1 single-airport prototype. No build dependencies.
+# Pixelport 0.7.2 — Full-screen Interface
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.7.2 single-airport prototype. No build dependencies.
+
+0.7.2 introduces a persistent HUD, hamburger navigation, proportional full-viewport airport camera and full-screen management pages in both orientations. Passenger and cargo partnerships have their own responsive page. This is a visual-only update, preserving economy, progression, and saved games; 0.8 gameplay is not included.
 
 0.7.1 simplifies the aircraft market and owned fleet and adds a four-goal construction guide with prerequisite-aware recommendations, cost/time/blocker information and upgrade impact labels. Existing economy, airport visuals and saves are unchanged.
 
-* `index.html`: full-page landscape UI
+* `index.html`: full-screen portrait and landscape UI
 * `style.css`: responsive styling
 * `data.js`: 466 original rounded geographic airport records plus base aircraft and upgrades, upgrade definitions and simulated events
 * `destinations.js`: 534 additional real airport records; 1,000 total. Loaded only by Classic. Source: [OpenFlights airport database](https://github.com/jpatokal/openflights/blob/master/data/airports.dat) (OurAirports-derived records; database attribution and license at [OpenFlights data](https://openflights.org/data.php)). Rounded for gameplay, historical source, not current airport operational information.

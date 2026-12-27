@@ -1,11 +1,20 @@
 # Pixelport — Living Game Memory
 
-**Last updated:** 2026-12-26  
-**Current release:** 0.7.1 Compact Fleet & Construction Guide
+**Last updated:** 2026-12-27  
+**Current release:** 0.7.2 Full-screen Interface
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
 
 This is Pixelport's durable design record. Consult this document and the current repository before planning or changing the game. It records user-approved decisions, the current prototype, and unimplemented feedback separately. Update it when a decision is made or an authorized change ships. Do not treat an idea, balancing example, or playtest note as permission to implement it.
+
+## 0.7.2 implemented — Full-screen Interface (visual update only)
+
+- User reported the Visiting Aircraft / Airline partners proposals layout collapsed airline names to single letters in portrait. User approved portrait and landscape mockups: persistent slim top information bar and hamburger menu at top left, no bottom navigation or airport dashboard overlays, management pages occupy all space below the header. User explicitly does NOT want 0.8 gameplay development yet.
+- Airport is a full-viewport canvas below the HUD. Proportional cover camera defaults to filling the available viewport, with pinch/scroll zoom, drag to pan, and Fit/Explore controls in the drawer. Cover can crop the outskirts in portrait or on advanced campuses; Fit intentionally shows the complete campus at its original aspect ratio. Building/aircraft artwork and positions are unchanged.
+- Drawer links directly to Airport, Flights (ready badge), Fleet, Build, Airline partners, Visiting aircraft, Flight passport, Collection, Income report, Settings. Gate/visitor and camera controls moved into drawer. Close buttons, backdrop and Escape return to the appropriate view; tapping the current hourly income still opens the income report.
+- Partnerships now have their own full-screen page and Passenger/Cargo tabs, compact gate capacity status, upgrade link, active agreements and proposals. Responsive grid prevents long rates from crowding names. Existing signing, renewal, end-agreement and fee/lease timing remain unchanged. Income report links directly to partnerships.
+- All management pages use the full available viewport in both orientations; existing Flight Board and Construction controls are retained. No economy, save format, progression, aircraft or Version 2 changes. Version 0.8 remains reserved for later gameplay development.
+- Automated UI and canvas regression suites pass, including direct navigation, both partnership types, gate links and proportional camera tests across five viewport sizes. Real iPhone testing remains necessary.
 
 ## 0.7.1 implemented — Compact Fleet & Construction Guide
 
