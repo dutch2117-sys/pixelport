@@ -158,6 +158,27 @@ console.log("PASS overhead renderer: starting, visitor approach/stand/departure,
  console.log("PASS 0.7 expanded global district, 24 dedicated visual stands and 13 distinct sprites");
 }
 
+{
+ const jan=Date.UTC(2026,0,15,12),jul=Date.UTC(2026,6,15,12),apr=Date.UTC(2026,3,15,12),oct=Date.UTC(2026,9,15,12);
+ assert.equal(localClimate("PEA",jan,0).season,"winter");assert.equal(localClimate("PEA",apr,0).season,"spring");assert.equal(localClimate("PEA",jul,0).season,"summer");assert.equal(localClimate("PEA",oct,0).season,"autumn");assert.equal(localClimate("SYD",jul,0).season,"winter");assert.equal(winterGround(localClimate("SYD",jul,0)),false);assert.equal(winterGround(localClimate("PEA",jan,0)),true);assert.equal(localClimate("SYD",jan,0).season,"summer");assert.equal(localClimate("SIN",jan,0).season,"summer");
+ const w=seasonalTerrain({season:"winter"}),su=seasonalTerrain({season:"summer"});assert.notEqual(w,su);assert.equal(w,seasonalTerrain({season:"winter"}));
+ const seq=createRunwaySequencer(),b={...initial("PEA",t).build,run:8,apron:10,regional:4},g=runwayGeometry(b),p0={id:1,model:"c172"},p1={id:2,model:"c172"},p2={id:3,model:"c172"};
+ const before=JSON.stringify([p0,p1,p2]);seq.begin(t);
+ runwayJob(seq,"owned",p0,modelBy.c172,ownedStand(b,0),b,g,true,t);runwayJob(seq,"owned",p1,modelBy.c172,ownedStand(b,1),b,g,true,t);runwayJob(seq,"visitor",p2,modelBy.c172,outerStand(b,0),b,g,false,t,true);
+ const a=seq.step(t);assert.equal(a.actors.length,2);assert.equal(a.waiting.length,1);assert.equal(new Set(a.actors.map(x=>x.runway)).size,2);
+ runwayJob(seq,"owned",p1,modelBy.c172,ownedStand(b,1),b,g,true,t);
+ assert.equal(seq.step(t+5000).waiting.length,1);const next=seq.step(t+10000);assert.equal(next.actors.length,1);assert.equal(next.actors[0].p.id,2);assert.equal(next.waiting.length,0);assert.equal(JSON.stringify([p0,p1,p2]),before);
+ // Actual renderer: simultaneous batch sends and a visitor all use a single runway lane without state mutation.
+ const record=[],originalDraw=drawActor;drawActor=(ctx,item,g)=>{record.push(item);originalDraw(ctx,item,g)};
+ s=initial("PEA",Date.now());s.operations.autoDispatch=false;s.credits=1e6;
+ for(let i=0;i<3;i++)assert(buy(s,"c172",false,s.last));
+ setTime(s.last);cb.shift()(4000);const dispatchTime=s.last;
+ for(const p of s.planes)assert(manualDispatch(s,p.id,options(s,p,dispatchTime)[0].code,dispatchTime));
+ const state=JSON.stringify(s);for(let i=0;i<5;i++){record.length=0;setTime(dispatchTime+i*10000);cb.shift()(4100+i*100);assert(record.filter(a=>a.runway===0).length<=1);if(i===0)assert.equal(record.filter(a=>a.runway===0).length,1)}
+ assert.equal(JSON.stringify(s),state);drawActor=originalDraw;
+ console.log("PASS 0.7.3 four local seasons and hemisphere, cached terrain, simultaneous arrival/departure FIFO, independent runways, actual batch rendering and untouched timestamps");
+}
+
 `;
 vm.runInNewContext(code,{assert,assets,world,console,Math,Date:FakeDate,Map,Set,Intl,document:{getElementById:id=>id==="world"?world:null,createElement:()=>createCanvas(1,1)},requestAnimationFrame:f=>callbacks.push(f),cb:callbacks,setTime:t=>clock=t,setViewport:(width,height)=>viewport={left:0,top:0,width,height},shot:f=>fs.writeFileSync(f,world.toBuffer('image/png')),saveThumb:c=>fs.writeFileSync('thumb.png',c.toBuffer('image/png'))});
 })().catch(e=>{console.error(e);process.exit(1)});

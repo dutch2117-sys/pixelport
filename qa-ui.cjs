@@ -100,7 +100,7 @@ $("fleetBadge").onclick();A.equal(tab,"board");A.equal(flightView,"queue");A($("
 move(started+120000+HOUR_MS);tick();A(holdingEarned(s)>0);
 setTab("income");A($("panelBody").innerHTML.includes("Holding aircraft"));A(!$("panelBody").innerHTML.includes("NaN"));
 setTab("fleet");click({fleetTab:"groups"});newGroupDraft="Manual fleet";click({createGroup:""});change("groupAuto","off");A.equal(s.groups[0].autoDispatch,false);
-setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.7.2"));
+setTab("settings");A($("panelBody").innerHTML.includes("Auto dispatch"));A($("panelBody").innerHTML.includes("0.7.3"));
 const oldMotion=reducedGroundMotion;click({groundMotion:""});A.equal(reducedGroundMotion,!oldMotion);click({groundMotion:""});A.equal(reducedGroundMotion,oldMotion);
 setTab("board",s.planes[0].id);const firstRoute=options(s,s.planes[0],Date.now())[0];click({dispatch:firstRoute.code});A.equal(waitingPlane.phase,"ready");A.equal(s.flights,1);A.equal(groundStatus(s).queued,0);
 setTab("board");click({flightView:"queue"});A($("panelBody").innerHTML.includes("No aircraft waiting"));
@@ -228,6 +228,13 @@ console.log("PASS 0.7.2 drawer routes, full-screen panel close, two partnership 
 
 
 
+
+s=initial("PEA",Date.now());s.operations.autoDispatch=false;setTab("airport");
+$("menuToggle").onclick();$("nav").listeners.click({target:{closest:()=>({dataset:{tab:"events"}})}});A.equal(tab,"events");A($("panelBody").innerHTML.includes("Regional demand"));A($("panelBody").innerHTML.includes("Heritage airshow"));
+click({worldHost:"flyin"});A.equal(s.worldEvents.active.type,"flyin");A($("panelBody").innerHTML.includes("12 visiting aircraft services"));
+for(let i=0;i<12;i++)worldEventMovement(s,modelBy.c172,Date.now(),true);
+advance(s,Date.now());renderPanel();const claim=s.worldEvents.pending[0];A($("panelBody").innerHTML.includes("Claim 4,000 AC"));const balance=s.credits;click({worldClaim:claim.id});A.equal(s.credits,balance+4000);A(!$("panelBody").innerHTML.includes("Claim 4,000 AC"));click({worldBoard:""});A.equal(tab,"board");
+console.log("PASS 0.7.3 events navigation, demand, eligibility, active progress, claim and Flight Board link");
 
 `;
 const context={assert,console,Math,Date:FakeDate,Map,Set,Intl,document:{getElementById:id=>elements[id],createElement:tag=>tag==='canvas'?createCanvas(1,1):mk(tag),querySelectorAll:()=>[],addEventListener(){},activeElement:null,documentElement:mk('html')},window:{addEventListener(){}},requestAnimationFrame(){},setInterval(){},setTimeout(){},clearTimeout(){},localStorage:{setItem:(k,v)=>local.set(k,v),getItem:k=>local.get(k)||null,removeItem:k=>local.delete(k)},move:t=>clock=t,AbortSignal:{},URLSearchParams,fetch:async()=>({ok:false}),navigator:{},matchMedia:q=>({matches:q.includes("orientation: portrait")}),confirm:()=>true};

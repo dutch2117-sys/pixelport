@@ -1,11 +1,20 @@
 # Pixelport — Living Game Memory
 
-**Last updated:** 2026-12-27  
-**Current release:** 0.7.2 Full-screen Interface
+**Last updated:** 2026-12-30  
+**Current release:** 0.7.3 Living Aviation World
 **Primary repository:** [dutch2117-sys/pixelport](https://github.com/dutch2117-sys/pixelport)  
 **Playable build:** [GitHub Pages](https://dutch2117-sys.github.io/pixelport/)
 
 This is Pixelport's durable design record. Consult this document and the current repository before planning or changing the game. It records user-approved decisions, the current prototype, and unimplemented feedback separately. Update it when a decision is made or an authorized change ships. Do not treat an idea, balancing example, or playtest note as permission to implement it.
+
+## 0.7.3 implemented — Living Aviation World
+
+- User authorized 0.7.3 and specifically requested seasonal airport visuals (winter in Iowa) and a single aircraft occupying each runway at a time visually, with trip countdowns starting immediately on dispatch. Preserve the single-airport Classic game and do not start 0.8.
+- New hamburger navigation page **Aviation events**: three-day deterministic regional demand windows; home region +12%, a rotating other region +25%. Strongest of the existing destination event or regional demand applies (not additive); actual booked payout remains locked on dispatch. Fixed contracts and schedules unchanged. Flight Board marks regional opportunities and links to world events from filters.
+- Optional hosted events: community fly-in (12 completed visitor services, 4,000 AC), regional travel festival (16 owned passenger flights, 18,000 AC), heritage airshow (10 historical or military owned flights, 30,000 AC), cargo trade expo (12 owned cargo flights, 42,000 AC), international aviation summit (24 owned commercial flights, 1,000,000 AC). Appropriate facilities/active aircraft required; one event per 72-hour world cycle and at most one running, 72 hours from activation, no fees/failure penalties. Count completed movements while offline, save progress, claim once; unclaimed completed rewards never expire. Rewards are separate one-time bonuses, not operating income. Event names/banners appear near relevant facility. These numerical values are initial balancing decisions, not user-confirmed final targets.
+- Seasonal scenery follows the home airport's local calendar and hemisphere, with frosted snowy terrain in colder winter locations such as Pella, muted winter terrain in milder climates, spring greens, summer greens, autumn warm colors, distinct active weather effects; tropical/desert climates remain mostly summer-toned. Actual weather and season affect visuals only. Cached recoloring preserves pixel-art textures and clear pavement.
+- Render-only runway animation FIFO sequences owned flights, visiting aircraft, airline partners, arrivals and departures. One motion per runway at a time; larger campus can operate both separately. Aircraft wait at available stands visually; flight timers, ground capacity, payout and holding rules remain unchanged. Large queues compress animations, and stale/offscreen animations are not replayed after long gaps or prolonged overload. No offline animation state is stored.
+- Existing save slots migrate without resets. No changes to aircraft/building costs or ordinary flight timers; regional bonus may affect actual route choice and earnings. Tests: Classic simulation and offline parity, UI, seasonal and batch-rendering tests, independent Version 2 suite. Physical iPhone appearance and long-term reward balancing still require playtesting. 0.8 is not included.
 
 ## 0.7.2 implemented — Full-screen Interface (visual update only)
 

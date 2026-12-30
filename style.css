@@ -372,3 +372,9 @@ button[data-sale-pick][aria-pressed=true],button[data-sale-mode][aria-pressed=tr
  .partnerRate b{font-size:13px}
 }
 @media(max-width:350px) and (orientation:portrait){.partnerRow{grid-template-columns:40px minmax(0,1fr)}.partnerRow .planeIcon{width:40px}.partnerActions{grid-column:2;grid-row:3;justify-content:flex-start;max-width:none}.partnerRate{grid-column:2}}
+
+/* Living aviation world */
+.world-demand-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line,#45616a)}
+.world-demand-row small,.world-history{display:block;margin-top:4px}.world-demand-row strong{white-space:nowrap}
+.world-live progress{width:100%;height:12px;accent-color:#a8d98b;margin:0 0 10px}
+.world-offer .row,.world-live .row,.world-demand .row{flex-wrap:wrap}

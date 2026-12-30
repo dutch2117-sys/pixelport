@@ -378,5 +378,28 @@ console.log("PASS "+AIRPORTS.length+" airports; manual bonus, range, offline sim
  console.log("PASS 0.7 global gates, 13 models, legacy migration, 2-day certification, deliveries, widebody hubs, research contracts and offline parity");
  }
 
+ {
+  // 0.7.3 demand and hosted events: deterministic window, highest bonus, fixed flight pay and real offline completion.
+  const w=initial("PEA",t);w.seed=42;w.operations.autoDispatch=false;
+  const d=worldDemand(w.home,t),same=worldDemand(w.home,t+1000);
+  assert.deepEqual(d,same);assert.notEqual(worldDemand(w.home,d.end).international.region,d.international.region);
+  assert.equal(demandRoute(w.home,t,{region:"North America",boost:1}).boost,1.12);
+  assert.equal(demandRoute(w.home,t,{region:d.international.region,boost:1}).boost,1.25);
+  assert.equal(demandRoute(w.home,t,{region:"North America",boost:1.75,event:"Airshow"}).event,"Airshow");
+  assert.equal(demandRoute(w.home,t,{region:"North America",boost:1.75}).boost,1.75);
+  assert(boardFor(w.home,t).some(a=>a.demand));
+  assert(!hostEvent(w,"airshow",t));assert(hostEvent(w,"flyin",t));assert(!hostEvent(w,"flyin",t));
+  const copy=JSON.parse(JSON.stringify(w));advance(w,t+WORLD_WINDOW+DAY_MS);
+  for(let tm=t+HOUR_MS;tm<=t+WORLD_WINDOW+DAY_MS;tm+=HOUR_MS)advance(copy,tm);
+  assert.deepEqual(w.worldEvents,copy.worldEvents);assert.equal(w.credits,copy.credits);assert.equal(w.worldEvents.completed,1);
+  const pending=w.worldEvents.pending[0];assert.equal(pending.progress,pending.target);
+  const old=w.credits,earned=w.earned;assert(claimWorldEvent(w,pending.id,w.last));assert.equal(w.credits,old+pending.reward);assert.equal(w.earned,earned);assert(!claimWorldEvent(w,pending.id,w.last));assert.equal(w.worldEvents.totalEarned,pending.reward);
+  const expired=initial("PEA",t);expired.traffic.nextArrival=t+10*DAY_MS;expired.operations.autoDispatch=false;assert(hostEvent(expired,"flyin",t));advance(expired,t+WORLD_WINDOW+1);assert.equal(expired.worldEvents.active,null);assert.equal(expired.worldEvents.pending.length,0);assert.equal(expired.worldEvents.history[0].status,"expired");
+  const oldSave=initial("PEA",t);delete oldSave.worldEvents;advance(oldSave,t);assert.equal(oldSave.worldEvents.active,null);assert.equal(oldSave.worldEvents.totalEarned,0);
+  const own=initial("PEA",t);own.build.terminal=3;own.operations.autoDispatch=false;assert(hostEvent(own,"tourism",t));
+  const r=options(own,own.planes[0],t)[0];assert(manualDispatch(own,1,r.code,t));const stored=own.planes[0].pay;advance(own,own.planes[0].due);assert.equal(own.worldEvents.active.progress,1);assert(own.earned>=stored);
+  console.log("PASS 0.7.3 regional demand, capped overlapping boosts, flight payout, event eligibility, offline parity, expiry, save migration and exactly-once claim");
+ }
+
 }
 `;vm.runInNewContext(code,{A:assert,console,Math,Date,Map,Set});

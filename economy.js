@@ -65,7 +65,7 @@ function shopSale(id,l,m,pax){
 }
 const SHOP_IDS=["retail","lounge","warehouse","fuel","cafe","parking","hotel","mall","premium","logistics"];
 function processMovement(s,m,t,guest,firstDay,partner=false){
- ensureActivity(s);const pax=passengerLoad(m),cargo=cargoLoad(m),activity=s.activity;activity.passengers+=pax;activity.cargo+=cargo;if(guest){activity.guestPassengers+=pax;activity.guestCargo+=cargo}if(partner){activity.partnerPassengers+=pax;activity.partnerCargo+=cargo}
+ ensureActivity(s);worldEventMovement(s,m,t,guest);const pax=passengerLoad(m),cargo=cargoLoad(m),activity=s.activity;activity.passengers+=pax;activity.cargo+=cargo;if(guest){activity.guestPassengers+=pax;activity.guestCargo+=cargo}if(partner){activity.partnerPassengers+=pax;activity.partnerCargo+=cargo}
  const a=s.study;if(!a)return;
  a.passengers+=pax;if(guest)a.guests+=pax;
  let total=0;for(const id of SHOP_IDS){
@@ -96,3 +96,63 @@ function salesForecast(s,t){
  return sales;
 }
 function businessEstimate(s,t){return facilityHourly(s)+Object.values(salesForecast(s,t)).reduce((a,b)=>a+b,0)}
+
+/* 0.7.3: regional demand is deterministic and hosted events use absolute timestamps. */
+const WORLD_WINDOW=72*3600000;
+const WORLD_REGIONS=["North America","South America","Europe","Africa","Asia","Oceania"];
+const WORLD_TRENDS=["Tourism surge","Trade season","Aviation festival","Business travel"];
+function worldDemand(home,t){
+ const cycle=Math.floor(t/WORLD_WINDOW),region=airportBy[home]?.region||"North America";
+ const far=WORLD_REGIONS.filter(r=>r!==region),other=far[((cycle%far.length)+far.length)%far.length];
+ return {cycle,end:(cycle+1)*WORLD_WINDOW,local:{region,bonus:1.12,label:"Regional travel"},international:{region:other,bonus:1.25,label:WORLD_TRENDS[((cycle%4)+4)%4]}};
+}
+function demandRoute(home,t,a){
+ const d=worldDemand(home,t),trend=[d.local,d.international].find(r=>r.region===a.region);
+ if(!trend||a.circuit)return a;
+ const previous=a.boost||1;
+ return {...a,boost:Math.max(previous,trend.bonus),event:previous>trend.bonus?a.event:trend.label+" +"+Math.round((trend.bonus-1)*100)+"%",demand:trend.label,demandBonus:trend.bonus};
+}
+const HOST_EVENTS=[
+ {id:"flyin",name:"Community fly-in",description:"Welcome visiting aircraft to your airport.",goal:"visiting aircraft services",target:12,reward:4000,requires:{run:1},kind:"visitor"},
+ {id:"tourism",name:"Regional travel festival",description:"Bring travelers home on your own passenger aircraft.",goal:"owned passenger flights",target:16,reward:18000,requires:{terminal:3},kind:"passenger"},
+ {id:"airshow",name:"Heritage airshow",description:"Showcase your active historical and military aircraft.",goal:"owned historical or military flights",target:10,reward:30000,requires:{museum:1},kind:"heritage"},
+ {id:"cargo",name:"Cargo trade expo",description:"Demonstrate the airport's freight capabilities.",goal:"owned cargo flights",target:12,reward:42000,requires:{cargo:2},kind:"cargo"},
+ {id:"summit",name:"International aviation summit",description:"Complete commercial passenger or cargo services.",goal:"owned commercial flights",target:24,reward:1000000,requires:{internationalcert:1},kind:"commercial"}
+];
+function ensureWorldEvents(s){
+ const w=s.worldEvents;
+ if(!w||w.version!==1||!Array.isArray(w.pending)||!Array.isArray(w.history))s.worldEvents={version:1,active:null,pending:[],history:[],lastCycle:null,completed:0,totalEarned:0};
+ return s.worldEvents;
+}
+function hostMatches(o,m,guest){
+ if(o.kind==="visitor")return guest;
+ if(guest)return false;
+ if(o.kind==="heritage")return ["Historical","Military"].includes(m.cat);
+ if(o.kind==="cargo")return m.cat==="Cargo";
+ if(o.kind==="commercial")return !!m.commercial;
+ return passengerLoad(m)>0&&m.cat!=="Cargo";
+}
+function hostRequirements(s,o){
+ const missing=Object.entries(o.requires).filter(([id,l])=>(s.build[id]||0)<l).map(([id,l])=>buildingBy[id].name+" "+l);
+ if(o.kind!=="visitor"&&!s.planes.some(p=>p.phase!=="delivering"&&hostMatches(o,modelFor(p),false)))missing.push("An eligible active aircraft");
+ return missing;
+}
+function hostEvent(s,id,t){
+ advance(s,t);const w=ensureWorldEvents(s),o=HOST_EVENTS.find(x=>x.id===id),cycle=Math.floor(t/WORLD_WINDOW);
+ if(!o||w.active||w.lastCycle===cycle||hostRequirements(s,o).length)return false;
+ w.lastCycle=cycle;w.active={id:cycle+":"+id,type:id,start:t,end:t+WORLD_WINDOW,progress:0,target:o.target,reward:o.reward};return true;
+}
+function worldEventMovement(s,m,t,guest){
+ const a=s.worldEvents?.active;if(!a||a.progress>=a.target||t<a.start||t>a.end)return;
+ const o=HOST_EVENTS.find(x=>x.id===a.type);if(o&&hostMatches(o,m,guest))a.progress++;
+}
+function finishWorldEvents(s,t){
+ const w=ensureWorldEvents(s),a=w.active;if(!a)return;
+ if(a.progress>=a.target){w.pending.push({...a});w.completed++;w.active=null}
+ else if(t>=a.end){w.history.unshift({type:a.type,status:"expired",time:a.end});w.history=w.history.slice(0,12);w.active=null}
+}
+function claimWorldEvent(s,id,t){
+ advance(s,t);const w=ensureWorldEvents(s),i=w.pending.findIndex(a=>a.id===id);if(i<0)return false;
+ const a=w.pending.splice(i,1)[0];s.credits+=a.reward;w.totalEarned+=a.reward;
+ w.history.unshift({type:a.type,status:"claimed",time:t,reward:a.reward});w.history=w.history.slice(0,12);return true;
+}

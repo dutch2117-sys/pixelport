@@ -53,8 +53,8 @@ function label(c,text,x,y,theme="dark"){
 }
 function localClimate(home,time,code){const a=airportBy[home]||airportBy.PEA;let month=+new Intl.DateTimeFormat("en-US",{timeZone:a.tz,month:"numeric"}).format(time);if(a.lat<0)month=((month+5)%12)+1;
  const desert=["PHX","TUS","LAS","DXB","DOH","CAI","AUH","ABQ","RAK"].includes(a.code);
- const snow=weatherName(code).type==="snow",season=snow?"snow":Math.abs(a.lat)<23||desert?"summer":month>=9&&month<=11?"autumn":month===12||month<=2?"winter":"summer";
- return {season,desert,wet:weatherName(code).type==="rain"};
+ const snow=weatherName(code).type==="snow",season=snow?"snow":Math.abs(a.lat)<23||desert?"summer":month>=9&&month<=11?"autumn":month===12||month<=2?"winter":month<=5?"spring":"summer";
+ return {season,desert,frost:snow||season==="winter"&&Math.abs(a.lat)>=38,wet:weatherName(code).type==="rain"};
 }
 
 function runwayGeometry(b){const lv=clamp(b.run||1,1,8),margin=[0,199,155,111,76,62,48,33,24][lv],top=522-(lv-1)*2-Math.max(0,lv-6)*6,bottom=Math.min(606,602+(lv-1));return {left:margin,right:ART_W-margin,top,bottom,foot:(top+bottom)/2,lv}}
@@ -70,28 +70,60 @@ function standLayout(b){
 }
 function ownedStand(b,i){const l=standLayout(b);return {x:l.left+(centerFirst(l.o,i)+.5)*l.cell,y:l.two?332:365,w:l.cell-12,size:l.two?Math.min(78,l.cell-13):Math.min(115,l.cell-14)}}
 function guestStand(b,i){const l=standLayout(b);return {x:l.left+((l.two?(Math.max(l.o,l.v)-l.v)/2:l.o)+centerFirst(l.v,i)+.5)*l.cell,y:l.two?417:365,w:l.cell-12,size:l.two?Math.min(78,l.cell-13):Math.min(115,l.cell-14)}}
+// Seasonal terrain is cached by art revision; runway and buildings are rendered on top.
+let seasonalTerrainCache=new Map(),seasonalTerrainRevision=-1;
+function winterGround(cl){return cl.season==="snow"||cl.season==="winter"&&cl.frost!==false}
+function seasonalTerrain(cl){
+ if(!ART.landscape||cl.season==="summer")return ART.landscape;
+ if(seasonalTerrainRevision!==ART.revision){seasonalTerrainCache.clear();seasonalTerrainRevision=ART.revision}
+ const seasonKey=cl.season==="winter"&&!winterGround(cl)?"mild-winter":cl.season;
+ if(seasonalTerrainCache.has(seasonKey))return seasonalTerrainCache.get(seasonKey);
+ const tile=document.createElement("canvas");tile.width=ART_W;tile.height=ART_H;
+ const pen=tile.getContext("2d");pen.drawImage(ART.landscape,0,0,ART_W,ART_H);
+ try{
+  const pixels=pen.getImageData(0,0,ART_W,ART_H),a=pixels.data;
+  for(let i=0;i<a.length;i+=4){
+   const r=a[i],g=a[i+1],b=a[i+2];if(g<r*.87||g<b*1.10||g-r<5&&g-b<14)continue;
+   const light=.25*r+.60*g+.15*b;
+   if(winterGround(cl)){
+    // Pale snow over grass, cooler evergreen shadows; actual snowfall appears brighter.
+    const frost=cl.season==="snow"?24:5,v=clamp(86+light*.83+frost,0,244);
+    a[i]=clamp(v-9,0,255);a[i+1]=clamp(v+3,0,255);a[i+2]=clamp(v+13,0,255);
+   }else if(cl.season==="autumn"){
+    const warm=clamp((g-45)/165,0,1);
+    a[i]=clamp(r+42+warm*20,0,255);a[i+1]=clamp(g*.81+8,0,255);a[i+2]=clamp(b*.68+9,0,255);
+   }else if(seasonKey==="mild-winter"){
+    a[i]=clamp(r+11,0,255);a[i+1]=clamp(g*.84+7,0,255);a[i+2]=clamp(b+10,0,255);
+   }else if(cl.season==="spring"){
+    a[i]=clamp(r+7,0,255);a[i+1]=clamp(g*1.09+7,0,255);a[i+2]=clamp(b+9,0,255);
+   }
+  }
+  pen.putImageData(pixels,0,0);
+ }catch{return ART.landscape}
+ seasonalTerrainCache.set(seasonKey,tile);return tile;
+}
 function backScene(c,cl,w=ART_W,h=ART_H){
- fill(c,0,0,w,h,"#80b745");
- if(ART.landscape){
-  if(w===ART_W&&h===ART_H)c.drawImage(ART.landscape,0,0,ART_W,ART_H);
+ const cold=winterGround(cl),landscape=seasonalTerrain(cl);
+ fill(c,0,0,w,h,cold?"#c6d8df":cl.season==="autumn"?"#b19d52":"#80b745");
+ if(landscape){
+  if(w===ART_W&&h===ART_H)c.drawImage(landscape,0,0,ART_W,ART_H);
   else{
    // Tile the original terrain and tree border without rescaling the artwork.
    const border=96,iw=ART_W-2*border,ih=ART_H-2*border;
    for(let x=border;x<w-border;){const tw=Math.min(iw,w-border-x);
-    for(let y=border;y<h-border;){const th=Math.min(ih,h-border-y);c.drawImage(ART.landscape,border,border,tw,th,x,y,tw,th);y+=th}
-    c.drawImage(ART.landscape,border,0,tw,border,x,0,tw,border);
-    c.drawImage(ART.landscape,border,ART_H-border,tw,border,x,h-border,tw,border);x+=tw;
+    for(let y=border;y<h-border;){const th=Math.min(ih,h-border-y);c.drawImage(landscape,border,border,tw,th,x,y,tw,th);y+=th}
+    c.drawImage(landscape,border,0,tw,border,x,0,tw,border);
+    c.drawImage(landscape,border,ART_H-border,tw,border,x,h-border,tw,border);x+=tw;
    }
    for(let y=border;y<h-border;){const th=Math.min(ih,h-border-y);
-    c.drawImage(ART.landscape,0,border,border,th,0,y,border,th);
-    c.drawImage(ART.landscape,ART_W-border,border,border,th,w-border,y,border,th);y+=th;
+    c.drawImage(landscape,0,border,border,th,0,y,border,th);
+    c.drawImage(landscape,ART_W-border,border,border,th,w-border,y,border,th);y+=th;
    }
-   for(const dx of [0,1])for(const dy of [0,1])c.drawImage(ART.landscape,dx*(ART_W-border),dy*(ART_H-border),border,border,dx*(w-border),dy*(h-border),border,border);
+   for(const dx of [0,1])for(const dy of [0,1])c.drawImage(landscape,dx*(ART_W-border),dy*(ART_H-border),border,border,dx*(w-border),dy*(h-border),border,border);
   }
- }else for(let i=0;i<2500*w*h/(ART_W*ART_H);i++){const x=rng(i*4)*w,y=rng(i*4+1)*h;fill(c,x,y,3,3,i%2?"#8ac34b":"#79a939")}
- if(cl.season==="snow")fill(c,0,0,w,h,"#e9f5efc0");
- else if(cl.season==="autumn")fill(c,0,0,w,h,"#c3a34e39");
- else if(cl.season==="winter")fill(c,0,0,w,h,"#d7e6b333");
+ }else for(let i=0;i<2500*w*h/(ART_W*ART_H);i++){const x=rng(i*4)*w,y=rng(i*4+1)*h;fill(c,x,y,3,3,cold?(i%2?"#d8e5e7":"#b7cbd5"):cl.season==="autumn"?(i%2?"#c9ac5c":"#9a873f"):i%2?"#8ac34b":"#79a939")}
+ if(cl.season==="snow")fill(c,0,0,w,h,"#e9f5ef30");
+ else if(winterGround(cl))fill(c,0,0,w,h,"#dbe9f021");
  else if(cl.desert)fill(c,0,0,w,h,"#ceb27b55");
 }
 function pavement(c,x,y,w,h,top,bottom){
@@ -116,7 +148,7 @@ function taxiPath(c,g,a){
  c.moveTo(a.right-55,a.taxi);c.quadraticCurveTo(a.right+9,a.taxi,a.right+9,a.taxi+25);c.lineTo(a.right+9,g.top+4);
 }
 function drawAirfield(c,b,cl){
- const a=apronGeometry(b),g=runwayGeometry(b),snow=cl.season==="snow",pave=cl.wet?"#777d85":"#98969f";
+ const a=apronGeometry(b),g=runwayGeometry(b),snow=winterGround(cl),pave=cl.wet?"#777d85":"#98969f";
  // Landside access road, car park, and perimeter fence.
  pavement(c,592,0,66,112,"#85858c","#64666e");
  c.save();c.setLineDash([12,10]);line(c,625,4,625,85,"#fcfaf0",3);c.restore();
@@ -214,8 +246,8 @@ function drawRegionalFacility(c,id,p,lv){
 }
 function drawStructure(c,id,p,lv,job,cl){
  if(!lv){
-  c.save();fill(c,p.x,p.y,p.w,p.h,cl.season==="snow"?"#e5eee054":"#9fcd5538");c.lineWidth=3;c.strokeStyle=job?"#ffdc7a":"#fff7dd";c.setLineDash([11,7]);c.strokeRect(p.x+2,p.y+2,p.w-4,p.h-4);c.restore();
-  c.save();c.font="bold 33px ui-monospace,monospace";c.fillStyle="#fffce7";c.textAlign="center";c.fillText(job?"⚒":"+",p.x+p.w/2,p.y+p.h/2+4);c.restore();
+  c.save();fill(c,p.x,p.y,p.w,p.h,(winterGround(cl))?"#e5eee054":"#9fcd5538");c.lineWidth=3;c.strokeStyle=job?"#ffdc7a":(winterGround(cl))?"#748b91":"#fff7dd";c.setLineDash([11,7]);c.strokeRect(p.x+2,p.y+2,p.w-4,p.h-4);c.restore();
+  c.save();c.font="bold 33px ui-monospace,monospace";c.fillStyle=(winterGround(cl))?"#456874":"#fffce7";c.textAlign="center";c.fillText(job?"⚒":"+",p.x+p.w/2,p.y+p.h/2+4);c.restore();
   label(c,job?"BUILDING":p.name,p.x+p.w/2,p.y+p.h-13,job?"build":"empty");return
  }
  if(evolvedBuilding(c,id,p,lv))return;
@@ -230,7 +262,7 @@ function drawStructure(c,id,p,lv,job,cl){
   for(let x=p.x+10;x<p.x+p.w-12;x+=28)fill(c,x,base-h+12,18,Math.min(20,h-17),"#477e99");
  }
  const r=FACILITY_SPRITES[id];if(ART.facilities&&r)c.drawImage(ART.facilities,...r,q.x,q.y,q.w,q.h);else drawBuildingFallback(c,id,q.x,q.y,q.w,q.h);
- if(cl.season==="snow")ellipse(c,q.x+q.w*.5,base-2,q.w*.44,5,"#f5faf4be");
+ if(winterGround(cl))ellipse(c,q.x+q.w*.5,base-2,q.w*.44,5,"#f5faf4be");
  if(job){label(c,"BUILDING • L"+job.level,p.x+p.w/2,base-8,"build");line(c,p.x+p.w*.83,q.y-3,p.x+p.w*.83,base,"#eec155",3);line(c,p.x+p.w*.83,q.y-3,p.x+p.w*.3,q.y-3,"#eec155",3)}
  else label(c,p.name+" · "+lv,p.x+p.w/2,base-7);
 }
@@ -365,10 +397,45 @@ function drawMuseumExhibits(c,exhibits){
  for(let i=0;i<Math.min(3,exhibits.length);i++){const p=exhibits[i],x=39,y=108+i*30;rectangle(c,20,y-13,38,28,2,"#bac0b7","#e6e3bf",1);paintPlane(c,x,y,modelFor(p),30,0,p.edition)}
  label(c,"EXHIBITS "+exhibits.length,47,202);
 }
+function createRunwaySequencer(){
+ const pending=[],active=[null,null],seen=new Map();
+ let previous=null;
+ return {
+  reset(){pending.length=0;active.fill(null);seen.clear();previous=null},
+  begin(t){if(previous!==null&&(t<previous||t-previous>30000))this.reset();previous=t},
+  request(job){if(seen.has(job.key))return;seen.set(job.key,job.nominal);pending.push(job)},
+  step(t){
+   for(let lane=0;lane<2;lane++)if(active[lane]&&t>=active[lane].start+active[lane].duration)active[lane]=null;
+   // Ignore stale visual history after a long fleet burst; never alter actual flight state.
+   for(let i=pending.length-1;i>=0;i--)if(t-pending[i].nominal>600000)pending.splice(i,1);
+   pending.sort((a,b)=>a.nominal-b.nominal||a.key.localeCompare(b.key));
+   for(let lane=0;lane<2;lane++)if(!active[lane]){
+    const i=pending.findIndex(j=>j.lane===lane&&!active.some(a=>a?.actorKey===j.actorKey));if(i>=0){
+     const n=pending.filter(j=>j.lane===lane).length,job=pending.splice(i,1)[0];
+     active[lane]={...job,start:t,duration:n>18?3500:n>7?5500:10000};
+    }
+   }
+   for(const [key,time] of seen)if(t-time>660000)seen.delete(key);
+   const running=active.filter(Boolean),busy=new Set([...running,...pending].map(j=>j.actorKey));
+   return {actors:running.map(j=>({...pointAlong(j.nodes,(t-j.start)/j.duration),p:j.p,m:j.m,guest:j.guest,size:j.stand.size,actorKey:j.actorKey,runway:j.lane})),busy,waiting:pending.filter(j=>j.departing),active:running};
+  }
+ }
+}
+function runwayJob(seq,kind,p,m,stand,b,g,departing,nominal,remote=false,nodes=null){
+ const actorKey=kind+":"+p.id,partner=kind==="partner",lane=(partner||remote)&&campus(b).stage===2?1:0;
+ seq.request({key:actorKey+":"+(departing?"D":"A")+":"+nominal,actorKey,p:{...p},m,guest:kind!=="owned",stand,departing,nominal,lane,nodes:nodes||(remote?remotePath(b,stand,departing):routeNodes(g,stand,departing,b))});
+}
+function airportEventDecor(c,event,b){
+ if(!event)return;const o=HOST_EVENTS.find(x=>x.id===event.type);if(!o)return;
+ const p=FRONT_PLOTS[event.type==="airshow"?"museum":event.type==="cargo"?"cargo":"terminal"]||FRONT_PLOTS.terminal,x=p.x+p.w/2,y=p.y+p.h+12;
+ // Small banners by the host facility, not over the apron or runway.
+ for(const dx of [-44,44]){line(c,x+dx,y-18,x+dx,y+1,"#415365",2);fill(c,x+dx,y-18,12,7,event.type==="airshow"?"#e8ad48":"#61c9cf")}
+ label(c,o.name.toUpperCase(),x,y+3,"build");
+}
 function startAirportArt(){
  const canvas=document.getElementById("world"),ctx=canvas.getContext("2d");canvas.width=ART_W;canvas.height=ART_H;ctx.imageSmoothingEnabled=true;
  const base=document.createElement("canvas");base.width=ART_W;base.height=ART_H;const bg=base.getContext("2d");bg.imageSmoothingEnabled=true;
- const cam=bindMapCamera(canvas),lastStand=new Map(),guestSlots=new Map();let oldGame=null;
+ const cam=bindMapCamera(canvas),lastStand=new Map(),guestSlots=new Map(),sequencer=createRunwaySequencer();let oldGame=null,geometryKey="";
  let baseKey="",climateKey="",climate=null,light={dark:0,warm:0,night:false},lastFrame=0,lastSizing=-1000;
  function resizeViewport(){
   const r=canvas.getBoundingClientRect?.();if(!r||r.width<=0||r.height<=0)return;
@@ -381,29 +448,38 @@ function startAirportArt(){
   const t=Date.now(),b=s?s.build:Object.fromEntries(BUILDINGS.map(x=>[x.id,x.start])),home=s?s.home:"PEA",wt=weatherName(weather.code).type,jobs=s?s.jobs:[];
   const nextClimate=[home,Math.floor(t/15000),weather.code,weather.temp,weather.sunrise,weather.sunset].join("|");
   if(nextClimate!==climateKey||!climate){climateKey=nextClimate;climate=localClimate(home,t,weather.code);light=dayLighting(t)}
-  const nextKey=[ART.revision,home,JSON.stringify(b),JSON.stringify(climate),JSON.stringify(jobs.map(j=>[j.id,j.level])),JSON.stringify(s?.careers?.museum.map(p=>[p.id,p.model,p.edition])||[])].join("|");
+  const nextKey=[ART.revision,home,JSON.stringify(b),JSON.stringify(climate),JSON.stringify(jobs.map(j=>[j.id,j.level])),JSON.stringify(s?.careers?.museum.map(p=>[p.id,p.model,p.edition])||[]),s?.worldEvents?.active?.type||""].join("|");
   const k=campus(b);
-  if(nextKey!==baseKey){base.width=k.w;base.height=k.h;bg.translate(k.edge,0);sceneBase(bg,b,climate,light.night,jobs);drawMuseumExhibits(bg,s?.careers?.museum);baseKey=nextKey}
+  if(nextKey!==baseKey){base.width=k.w;base.height=k.h;bg.translate(k.edge,0);sceneBase(bg,b,climate,light.night,jobs);drawMuseumExhibits(bg,s?.careers?.museum);airportEventDecor(bg,s?.worldEvents?.active,b);baseKey=nextKey}
   if(oldGame!==s)cam.resetAuto();cam.setViewport(k,canvas.width,canvas.height,true);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.translate(cam.x,cam.y);ctx.scale(cam.scale,cam.scale);ctx.beginPath();ctx.rect(0,0,k.w,k.h);ctx.clip();ctx.drawImage(base,0,0);ctx.translate(k.edge,0);
   const g=runwayGeometry(b),actors=[],fleet=s?s.planes:[];
   const standCount=ownedStandCount(b);
-  if(oldGame!==s){lastStand.clear();guestSlots.clear();oldGame=s}
+  if(oldGame!==s){lastStand.clear();guestSlots.clear();sequencer.reset();oldGame=s}
+  const geometry=[b.run,b.apron,b.regional,b.commercial,b.freight,b.globalcert,b.widegate,b.globalfreight].join(":");if(geometry!==geometryKey){sequencer.reset();geometryKey=geometry}sequencer.begin(t);
   const layout=apronAssignments(fleet,s?.traffic?.active||[],b,t,lastStand,guestSlots);
   for(const p of fleet){
-   const ix=layout.get(p.id);
+   const ix=layout.get(p.id),elapsed=t-p.started,left=p.due-t;
    if(ix===undefined)continue;
-   const remote=ix>=standCount?outerStand(b,ix-standCount):null;
-   if(p.phase==="ready"){
-    const where=remote||{...ownedStand(b,ix),angle:0};
-    actors.push({...where,p,m:modelFor(p),parked:true,alt:0});
-   }else{
-    const item=renderOwned(p,t,ix,b,g,remote);
-    if(item)actors.push(item);
+   const remote=ix>=standCount?outerStand(b,ix-standCount):null,stand=remote||ownedStand(b,ix);
+   if(p.phase==="ready")actors.push({...stand,p,m:modelFor(p),parked:true,alt:0,actorKey:"owned:"+p.id});
+   else if(p.phase==="flying"){
+    if(elapsed>=0&&elapsed<15000)runwayJob(sequencer,"owned",p,modelFor(p),stand,b,g,true,p.started,!!remote);
+    else if(left>=0&&left<15000)runwayJob(sequencer,"owned",p,modelFor(p),stand,b,g,false,p.due-15000,!!remote);
    }
   }
-  let circles=0;for(const p of fleet){if(p.phase==="holding"&&p.holdReason==="arrival"){actors.push(renderHolding(p,t,circles++,b,g));if(circles>=4)break}}
-  if(s?.traffic)for(const v of s.traffic.active){const slot=guestSlots.get(v.id);const a=renderVisitor(v,t,b,g,slot>=standCount?outerStand(b,slot-standCount):null);if(a)actors.push(a)}
-  if(s?.partners)for(const v of s.partners.active)actors.push(renderPartner(v,t,b));
+  let circles=0;for(const p of fleet){if(p.phase==="holding"&&p.holdReason==="arrival"){actors.push({...renderHolding(p,t,circles++,b,g),actorKey:"owned:"+p.id});if(circles>=4)break}}
+  function visitorMotion(v,kind,stand,remote,nodes){
+   const elapsed=t-v.arrival,left=v.due-t,m=visitorModel(v);if(elapsed<0||left<0)return;
+   if(elapsed<VISIT_TAXI_MS)runwayJob(sequencer,kind,v,m,stand,b,g,false,v.arrival,remote,nodes&&[...nodes].reverse());
+   else if(left<VISIT_TAXI_MS)runwayJob(sequencer,kind,v,m,stand,b,g,true,v.due-VISIT_TAXI_MS,remote,nodes);
+   else actors.push({...stand,p:v,m,guest:true,parked:true,alt:0,actorKey:kind+":"+v.id});
+  }
+  if(s?.traffic)for(const v of s.traffic.active){const slot=guestSlots.get(v.id),remote=slot>=standCount?outerStand(b,slot-standCount):null;visitorMotion(v,"visitor",remote||guestStand(b,v.stand),!!remote,null)}
+  if(s?.partners)for(const v of s.partners.active){const stand=partnerStand(b,v),outer=v.kind==="cargo"?1536+k.edge-86:86-k.edge,far=v.kind==="cargo"?-k.edge:1536+k.edge;visitorMotion(v,"partner",stand,true,[[stand.x,stand.y],[stand.x,1236],[outer,1236],[outer,929],[far,929],[far,820,110]])}
+  const motion=sequencer.step(t);
+  for(let i=actors.length-1;i>=0;i--)if(motion.busy.has(actors[i].actorKey))actors.splice(i,1);
+  for(const j of motion.waiting)if(!actors.some(a=>a.parked&&Math.hypot(a.x-j.stand.x,a.y-j.stand.y)<35))actors.push({...j.stand,p:j.p,m:j.m,guest:j.guest,parked:true,alt:0,actorKey:j.actorKey});
+  actors.push(...motion.actors);
   if(!s){const p={model:"c172",edition:false};actors.push({...ownedStand(b,2),p,m:modelFor(p),angle:0,parked:true,alt:0})}
   if(!reducedGroundMotion)groundTraffic(ctx,b,k,ts,actors);
   actors.sort((a,b)=>(a.y+(a.alt||0))-(b.y+(b.alt||0)));for(const item of actors)drawActor(ctx,item,g);

@@ -1,5 +1,7 @@
-# Pixelport 0.7.2 — Full-screen Interface
-Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.7.2 single-airport prototype. No build dependencies.
+# Pixelport 0.7.3 — Living Aviation World
+Original browser-based idle airport tycoon. This GitHub repository contains the Pixelport 0.7.3 single-airport prototype. No build dependencies.
+
+0.7.3 introduces rotating three-day regional demand (+12% home region, +25% rotating international region), optional hosted aviation events with offline progress and separately claimable rewards, local seasonal scenery, and visual-only runway sequencing for owned, visiting and partner aircraft. Trip countdowns, saved payouts and holding mechanics are unchanged by animations. Existing saves migrate automatically, with no 0.8 features. See GAME_MEMORY.md for details and initial balancing assumptions.
 
 0.7.2 introduces a persistent HUD, hamburger navigation, proportional full-viewport airport camera and full-screen management pages in both orientations. Passenger and cargo partnerships have their own responsive page. This is a visual-only update, preserving economy, progression, and saved games; 0.8 gameplay is not included.
 

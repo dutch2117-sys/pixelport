@@ -27,7 +27,7 @@ function boardFor(home,t,expanded=false){const key=home+":"+Math.floor(t/BOARD_M
    for(let i=0;i<count;i++)add(pool[i]);
   }
  }
- const board=selected.slice(0,expanded==="global"?49:expanded==="international"?27:expanded?21:14).sort((a,b)=>a.miles-b.miles).map(a=>{const roll=rand(key+":"+a.code+":event"),event=roll<.24?EVENTS[Math.floor(rand(key+":"+a.code+":type")*EVENTS.length)]:null;return {...a,event:event?event[0]:"",boost:event?event[1]:1}});boardCache.set(cacheKey,board);if(boardCache.size>180)boardCache.delete(boardCache.keys().next().value);return board;
+ const board=selected.slice(0,expanded==="global"?49:expanded==="international"?27:expanded?21:14).sort((a,b)=>a.miles-b.miles).map(a=>{const roll=rand(key+":"+a.code+":event"),event=roll<.24?EVENTS[Math.floor(rand(key+":"+a.code+":type")*EVENTS.length)]:null;return demandRoute(home,t,{...a,event:event?event[0]:"",boost:event?event[1]:1})});boardCache.set(cacheKey,board);if(boardCache.size>180)boardCache.delete(boardCache.keys().next().value);return board;
 }
 function specialFor(t){const i=Math.floor(t/SPECIAL_MS), candidates=["c172","pa28","cub","t6","c182","spitfire","dc3","c208"];return candidates[((i%candidates.length)+candidates.length)%candidates.length]}
 function specialOffers(t){const pool=MODELS.filter(m=>m.tier),i=Math.floor(t/SPECIAL_MS);return [specialFor(t),pool[((i%pool.length)+pool.length)%pool.length].id,AVIATION[((i%AVIATION.length)+AVIATION.length)%AVIATION.length].id,[...COMMERCIAL,...INTERNATIONAL][((i%20)+20)%20].id,GLOBAL_FLEET[((i%GLOBAL_FLEET.length)+GLOBAL_FLEET.length)%GLOBAL_FLEET.length].id]}
@@ -161,7 +161,7 @@ function facilityEarned(s){return Object.values(s.facilities?.earned||{}).reduce
 function newFacilities(t){return {version:1,since:t,earned:Object.fromEntries(PASSIVE_BUILDINGS.map(b=>[b.id,0])),carry:Object.fromEntries(PASSIVE_BUILDINGS.map(b=>[b.id,0]))}}
 function newLedger(t){return {version:1,since:t,days:{}}}
 function ensureEconomy(s,t){
- ensureServices(s);ensurePartners(s);ensureActivity(s);ensureCareers(s);
+ ensureServices(s);ensurePartners(s);ensureActivity(s);ensureCareers(s);ensureWorldEvents(s);
  ensureFleetGroups(s);
  if(hasOperations(s)){const o=s.operations;o.autoDispatch=o.autoDispatch!==false;if(!Number.isFinite(o.holdingEarned)||o.holdingEarned<0)o.holdingEarned=0;if(!Number.isSafeInteger(o.nextQueueId)||o.nextQueueId<1)o.nextQueueId=1;}
  for(const p of s.planes)if(!p.career)p.career={flights:0,earned:0,since:s.last,places:{}};
@@ -238,7 +238,7 @@ function sortedDestinations(s,sort,region="all",query=""){
  return rows.sort((a,b)=>cmp(a,b)||a.a.code.localeCompare(b.a.code));
 }
 
-function initial(home,now=Date.now()){const state={version:1,home,credits:50,earned:0,flights:0,nextId:2,planes:[{id:1,model:"c172",edition:false,phase:"ready",readySince:now,due:now+WAIT[0]*60000}],build:Object.fromEntries(BUILDINGS.map(b=>[b.id,b.start])),jobs:[],starterDeal:true,strategy:"random",groups:[],nextGroupId:1,visits:{},owned:{c172:true},achievements:{},last:now,created:now,seed:Math.floor(Math.random()*1e9),traffic:newTraffic(now),facilities:newFacilities(now),ledger:newLedger(now),operations:newOperations()};state.study=newStudy(state,now);ensureServices(state);ensurePartners(state);ensureActivity(state);ensureCareers(state);state.planes[0].purchaseCost=0;state.planes[0].purchased=now;state.planes[0].career={flights:0,earned:0,since:now,places:{}};return state}
+function initial(home,now=Date.now()){const state={version:1,home,credits:50,earned:0,flights:0,nextId:2,planes:[{id:1,model:"c172",edition:false,phase:"ready",readySince:now,due:now+WAIT[0]*60000}],build:Object.fromEntries(BUILDINGS.map(b=>[b.id,b.start])),jobs:[],starterDeal:true,strategy:"random",groups:[],nextGroupId:1,visits:{},owned:{c172:true},achievements:{},last:now,created:now,seed:Math.floor(Math.random()*1e9),traffic:newTraffic(now),facilities:newFacilities(now),ledger:newLedger(now),operations:newOperations()};state.study=newStudy(state,now);ensureServices(state);ensurePartners(state);ensureActivity(state);ensureCareers(state);ensureWorldEvents(state);state.planes[0].purchaseCost=0;state.planes[0].purchased=now;state.planes[0].career={flights:0,earned:0,since:now,places:{}};return state}
 function waiting(s){return WAIT[Math.max(0,Math.min(6,(s.build.ground||1)-1))]*60000}
 function price(s,m,edition=false){if(!edition&&s.starterDeal&&["c172","pa28"].includes(m.id))return 200;const n=s.planes.filter(p=>p.model===m.id&&p.edition===edition).length;return Math.round(m.price*(edition?1.6:1)*Math.min(2.5,1.08**n)/10)*10}
 function requirement(s,m,visitor=false){if(m.experimental&&visitor)return "Research aircraft only";if(!visitor&&m.global&&reputation(s)<2500+(m.level-1)*750)return "Reputation "+(2500+(m.level-1)*750);if(!visitor&&m.commercial&&!m.global&&reputation(s)<(m.international?500:200)+(m.level-1)*150)return "Reputation "+((m.international?500:200)+(m.level-1)*150);if(s.build.run<m.run)return "Runway "+m.run;if(m.museum&&s.build.museum<m.museum)return "Museum "+m.museum;if(m.military&&s.build.military<m.military)return "Military center "+m.military;if(m.cargo&&s.build.cargo<m.cargo)return "Cargo terminal "+m.cargo;for(const [id,level] of Object.entries(m.requires||{}))if((s.build[id]||0)<level)return buildingBy[id].name+" "+level;return ""}
@@ -250,7 +250,7 @@ function buildCost(s,b){const l=s.build[b.id],n=Math.max(0,l-b.start);if(b.id===
  return Math.round(b.price*b.growth**n*factor/10)*10}
 function buildTime(s,b){return Math.round(b.secs*2.32**Math.max(0,s.build[b.id]-b.start))*1000}
 function startBuild(s,id,t){const b=buildingBy[id];if(!b||buildRequirement(s,b)||s.build[id]>=b.max||s.jobs.some(j=>j.id===id)||s.jobs.length>=slots(s)||s.credits<buildCost(s,b))return false;s.credits-=buildCost(s,b);if(s.study)s.study.construction+=buildCost(s,b);s.jobs.push({id,end:t+buildTime(s,b),start:t,level:s.build[id]+1});return true}
-function options(s,p,t){const m=modelFor(p), board=boardFor(s.home,t,boardStage(s));let eligible=board.filter(a=>routeAllowed(m,a));if(!eligible.length){const alt=nearby(s.home).find(a=>routeAllowed(m,a));eligible=alt?[{...alt,boost:1,event:""}]:[{...airportBy[s.home],miles:25,boost:1,event:"Local circuit",circuit:true}]};return eligible}
+function options(s,p,t){const m=modelFor(p), board=boardFor(s.home,t,boardStage(s));let eligible=board.filter(a=>routeAllowed(m,a));if(!eligible.length){const alt=nearby(s.home).find(a=>routeAllowed(m,a));eligible=alt?[demandRoute(s.home,t,{...alt,boost:1,event:""})]:[{...airportBy[s.home],miles:25,boost:1,event:"Local circuit",circuit:true}]};return eligible}
 function quote(s,p,a,manual=false){const m=modelFor(p);let duration=Math.max(120,Math.round(2*a.miles/m.speed*3600/12));let base=Math.max(100,Math.round(100*(Math.max(30,a.miles)/35)**1.08));let bonus=1+Math.max(0,s.build.hangar-1)*.04+Math.max(0,s.build.apron-1)*.03;
  if(m.cat==="General"||m.cat==="Regional")bonus+=Math.max(0,s.build.terminal-1)*.1;
  if(m.cat==="Regional")bonus+=(s.build.regional||0)*.08;
@@ -332,7 +332,7 @@ function advance(s,now){ensureEconomy(s,now);const migration=!hasOperations(s);i
   if(ctx.enabled){ctx.capacity=ownedCapacity(s.build);fillGround(s,lim,firstDay,ctx)}
  }
  if(ctx.enabled)for(const p of s.planes)if(p.phase==="holding")accrueHolding(s,p,now,firstDay);
- s.last=now;if(legacy)s.traffic=newTraffic(now);if(migration)s.operations=newOperations();if(!s.study)s.study=newStudy(s,now);achieve(s,now);updateCareerGoals(s);pruneCareerPeriods(s,now);return now-old;
+ s.last=now;if(legacy)s.traffic=newTraffic(now);if(migration)s.operations=newOperations();if(!s.study)s.study=newStudy(s,now);achieve(s,now);updateCareerGoals(s);pruneCareerPeriods(s,now);finishWorldEvents(s,now);return now-old;
 }
 function manualDispatch(s,planeId,code,now){advance(s,now);const p=s.planes.find(p=>p.id===planeId);if(!p||!manualReady(p))return false;const a=options(s,p,now).find(a=>a.code===code);if(!a)return false;return takeoff(s,p,a,now,true,pruneLedger(s,now),groundContext(s))}
 function hourly(s,t=Date.now()){const groups=new Map();let total=0;for(const p of s.planes){if(p.phase==="delivering"||p.phase==="holding"||!autoEnabled(s,p))continue;if(p.service){total+=serviceRateEstimate(s,p,t);continue}const strat=effectiveStrategy(s,p),k=p.model+":"+!!p.edition+":"+strat+":"+(p.groupId||"");let g=groups.get(k);if(g)g.count++;else groups.set(k,{p,count:1})}
